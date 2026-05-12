@@ -11,6 +11,8 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
+  flutter_svg: ^1.0.0
+  google_fonts: ^8.1.0
 
 dev_dependencies:
   flutter_test:
@@ -23,6 +25,9 @@ flutter:
 
   assets:
     - assets/logo.png
+    - assets/
+    - assets/svgs/
+    - assets/svgs/Navbar-bg.svg
 
 flutter_launcher_icons:
   android: true
