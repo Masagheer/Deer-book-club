@@ -14,7 +14,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Flutter Demo',
       theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: const Color.fromARGB(255, 255, 255, 255)),
+        colorScheme: .fromSeed(seedColor: const Color.fromARGB(100, 231, 66, 101)),
       ),
       home: OnBoardingPage(),
       debugShowCheckedModeBanner: false,
@@ -29,6 +29,7 @@ class OnBoardingPage extends StatelessWidget{
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: Stack(
         children: [
           // Main scrollable content
