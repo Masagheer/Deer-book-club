@@ -14,7 +14,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Flutter Demo',
       theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: const Color.fromARGB(100, 231, 66, 101)),
+        colorScheme: .fromSeed(seedColor: const Color(0xFFE74265)),
       ),
       home: OnBoardingPage(),
       debugShowCheckedModeBanner: false,
@@ -123,7 +123,7 @@ class OnBoardingPage extends StatelessWidget{
                 ),
                 child: const CircleAvatar(
                   radius: 30,
-                  backgroundColor: Colors.pink,
+                  backgroundColor: Color(0xFFE74265),
                   child: Icon(
                     Icons.arrow_forward_ios,
                     color: Colors.white,
