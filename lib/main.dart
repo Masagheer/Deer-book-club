@@ -126,7 +126,7 @@ class OnBoardingPage extends StatelessWidget{
                     Navigator.push(
                       context, 
                       MaterialPageRoute(
-                        builder: (context) => const MyHomePage(),
+                        builder: (context) => const LoginPage(),
                       ),
                     );
                   },
@@ -158,14 +158,14 @@ class OnBoardingPage extends StatelessWidget{
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key});
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<LoginPage> createState() => _LoginPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
+class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -176,7 +176,7 @@ class _MyHomePageState extends State<MyHomePage> {
             mainAxisAlignment: .center,
             crossAxisAlignment: .start,
             children: [
-              SizedBox(height: 60,),
+              SizedBox(height: 30,),
 
               // heading
               Text("Welcome,",
@@ -288,7 +288,14 @@ class _MyHomePageState extends State<MyHomePage> {
 
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(onPressed: () {}, 
+                child: TextButton(onPressed: () {
+                  Navigator.push(
+                    context, 
+                    MaterialPageRoute(
+                      builder: (context) => const ForgetPassword(),
+                    ),
+                  );
+                }, 
                   child: Text("Forgot Password?",
                     style: GoogleFonts.figtree(
                       color: Colors.black,
@@ -385,7 +392,13 @@ class _MyHomePageState extends State<MyHomePage> {
                 alignment: AlignmentGeometry.center,
                 child: 
                   TextButton(
-                    onPressed: () {}, 
+                    onPressed: () {
+                      Navigator.push(
+                        context, 
+                        MaterialPageRoute(
+                          builder: (context) => const SignUpPage()),
+                      );
+                    }, 
                     child: RichText(
                       text: TextSpan(
                         children: [
@@ -398,7 +411,7 @@ class _MyHomePageState extends State<MyHomePage> {
                             )
                           ),
                           TextSpan(
-                            text: "Sign UP",
+                            text: "Sign Up",
                             style: GoogleFonts.figtree(
                               color: Color(0xFFEC3E60),
                               fontSize: 14,
@@ -417,6 +430,102 @@ class _MyHomePageState extends State<MyHomePage> {
                     // )
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Sign Up Page
+class SignUpPage extends StatefulWidget {
+  const SignUpPage({super.key});
+
+  @override
+  State<SignUpPage> createState() => _SignPageState();
+}
+
+class _SignPageState extends State<SignUpPage> {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Padding(padding: EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            mainAxisAlignment: .center,
+            crossAxisAlignment: .start,
+            children: [
+              SizedBox(height: 30,),
+
+              // Heading & Subtitle
+              HeadingAndSubtitle(
+                heading: "Create a new account,",
+                subtitle: "Sign up and Get Started",
+              ),
+              SizedBox(height: 50,),
+
+              // Nickname
+              CustomInputField(label: "Nickname"),
+              SizedBox(height:12,),
+
+              // Email
+              CustomInputField(label: "Email"),
+              SizedBox(height:12,),
+
+              // Gender
+              CustomInputField(label: "Gender"),
+              SizedBox(height:12,),
+
+              // Password
+              CustomInputField(label: "Password"),
+              SizedBox(height: 50,),
+
+              // CTA Button
+              GradientButton(label: "Register",),
+              SizedBox(height: 10,),
+              ConnectWithGoogle(),
+
+              SizedBox(height: 90,),
+
+              // Go to Login
+              Align(
+                alignment: AlignmentGeometry.center,
+                child: 
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context, 
+                        MaterialPageRoute(
+                          builder: (context) => const LoginPage(),
+                        ),
+                      );
+                    }, 
+                    child: RichText(
+                      text: TextSpan(
+                        children: [
+                          TextSpan(
+                            text: "I already have an account, ",
+                            style: GoogleFonts.figtree(
+                              color: Colors.black,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            )
+                          ),
+                          TextSpan(
+                            text: "Sign In",
+                            style: GoogleFonts.figtree(
+                              color: Color(0xFFEC3E60),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            )
+                          ),
+                        ],
+                      )
+                    ),
+                ),
+              ),
 
             ],
           ),
@@ -426,4 +535,258 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 }
 
+// Forget Password Page
+class ForgetPassword extends StatefulWidget {
+  const ForgetPassword({super.key});
+
+  @override
+  State<ForgetPassword> createState() => _ForgetPasswordState();
+}
+
+class _ForgetPasswordState extends State<ForgetPassword> {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Padding(padding: EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            mainAxisAlignment: .start,
+            crossAxisAlignment: .start,
+            children: [
+              Align(
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  children: [
+                    Image.asset('assets/Arrow_back.png',
+                    width: 7,
+                    height: 12,
+                    ),
+                    SizedBox(width: 1),
+                    TextButton(onPressed: () {
+                      Navigator.push(
+                        context, 
+                        MaterialPageRoute(
+                          builder: (context) => const LoginPage(),
+                        ),
+                      );
+                    }, 
+                    child: Text("Go Back",
+                      style: GoogleFonts.figtree(
+                        fontSize: 15,
+                        color: Colors.black,
+                      ),
+                    )
+                    )
+                  ],
+                ),
+              ),
+              SizedBox(height: 25,),
+
+              // Heading & Subtitle
+              HeadingAndSubtitle(
+                heading: "Enter your Email",
+                subtitle: "Enter the email linked to your account",
+              ),
+              SizedBox(height: 180,),
+
+              // Email
+              CustomInputField(label: "Email"),
+              SizedBox(height: 10,),
+
+              // CTA Button
+              GradientButton(label: "Enter",),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+// Heading & Subtitle
+class HeadingAndSubtitle extends StatelessWidget{
+  final String heading;
+  final String subtitle;
+
+  const HeadingAndSubtitle({
+    super.key,
+    required this.heading,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context){
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // heading
+        Text(heading,
+        style: GoogleFonts.breeSerif(
+          color: Colors.black,
+          fontSize: 28
+        ),
+        ),
+
+        // Subtitle
+        Text(subtitle,
+        style: GoogleFonts.figtree(
+          color: Color(0xFFA2A2A2),
+          fontSize: 17,
+          fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+// InputFormField Widget
+class CustomInputField extends StatelessWidget{
+  final String label;
+
+  const CustomInputField({
+    super.key,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context){
+    return TextFormField(
+      style: GoogleFonts.breeSerif(
+        fontSize: 15,
+        color: Colors.black,
+      ),
+
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: GoogleFonts.figtree(
+          fontSize: 14,
+          color: Color(0xFFA2A2A2),
+        ),
+
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(
+            color: Color(0xFFE6E6E6),
+            width: 1.0,
+          )
+        ),
+
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(
+            color: Color(0xFFF16E88),
+            width: 1.0,
+          )
+        ),
+
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: 22,
+          vertical: 13,
+        )
+      ),
+    );
+  }
+}
+
+// Gradient button
+class GradientButton extends StatelessWidget{
+  final String label;
+
+  const GradientButton({
+    super.key,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context){
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          gradient: LinearGradient(
+            colors: [
+              Color(0xFFEC3E60),
+              Color(0xFFEC3E60),
+              Color(0xFFFDD1D1),
+            ],
+          ),
+        ),
+        child: ElevatedButton(
+          onPressed: () {}, 
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+          ),
+          child: Text(label,
+            style: GoogleFonts.figtree(
+              fontSize: 15,
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ), 
+      ), 
+    );
+  }
+}
+
+
+// Connect with Google button
+class ConnectWithGoogle extends StatelessWidget{
+
+  const ConnectWithGoogle({
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context){
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          gradient: LinearGradient(
+            colors: [
+              Color(0xFFECF0F3),
+              Color(0xFFECF0F3),
+            ],
+          ),
+        ),
+        child: ElevatedButton(
+          onPressed: () {}, 
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+          ),
+          child: Row (
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Image.asset('assets/google-icon.png',
+              width: 20,
+              height: 20,
+              ),
+              SizedBox(width: 10,),
+              Text("Connect with Google",
+                style: GoogleFonts.figtree(
+                  fontSize: 15,
+                  color: Color(0xFFEC3E60),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ), 
+      ), 
+    );
+    }
+  }
 
