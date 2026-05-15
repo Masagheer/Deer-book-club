@@ -51,7 +51,7 @@ class OnBoardingPage extends StatelessWidget{
                     "Read together,\nin real time",
                     textAlign: TextAlign.center,
                     style: GoogleFonts.breeSerif(
-                      fontSize: 32,
+                      fontSize: 34,
                       height: 1.0,
                       color: Colors.black,
                     ),
@@ -66,7 +66,7 @@ class OnBoardingPage extends StatelessWidget{
                       textAlign: TextAlign.center,
                       style: GoogleFonts.figtree(
                         fontSize: 15,
-                        height: 1.5,
+                        height: 1.3,
                         color: Color(0xFFA2A2A2)
                       ),
                     ),
@@ -176,7 +176,7 @@ class _MyHomePageState extends State<MyHomePage> {
             mainAxisAlignment: .center,
             crossAxisAlignment: .start,
             children: [
-              SizedBox(height: 50,),
+              SizedBox(height: 60,),
 
               // heading
               Text("Welcome,",
@@ -189,7 +189,7 @@ class _MyHomePageState extends State<MyHomePage> {
               Text("Sign in to continue",
               style: GoogleFonts.figtree(
                 color: Color(0xFFA2A2A2),
-                fontSize: 15,
+                fontSize: 17,
                 fontWeight: FontWeight.bold,
                 ),
               ),
@@ -248,66 +248,174 @@ class _MyHomePageState extends State<MyHomePage> {
               //   ),
               // ),
 
-              SizedBox(height:10,),
+              SizedBox(height:12,),
 
               TextFormField(
+                style: GoogleFonts.breeSerif(
+                  fontSize: 15,
+                  color: Colors.black,
+                ),
+
                 decoration: InputDecoration(
                   labelText: "Password",
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14)
+                  labelStyle: GoogleFonts.figtree(
+                    fontSize: 14,
+                    color: Color(0xFFA2A2A2),
+                  ),
+
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(
+                      color: Color(0xFFE6E6E6),
+                      width: 1.0,
+                    )
+                  ),
+
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(
+                      color: Color(0xFFF16E88),
+                      width: 1.0,
+                    )
+                  ),
+
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 13,
                   )
                 ),
               ),
 
-              TextButton(onPressed: () {}, 
-                child: Text("Forgot Password?",
-                  style: GoogleFonts.figtree(
-                    color: Colors.black,
-                    fontSize: 14,
-                    ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(onPressed: () {}, 
+                  child: Text("Forgot Password?",
+                    style: GoogleFonts.figtree(
+                      color: Colors.black,
+                      fontSize: 14,
+                      ),
+                  ),
                 ),
               ),
 
-              SizedBox(height: 100,),
-
-              // ElevatedButton(onPressed: () {}, 
-              //   child: Text("Login"),
-              // ),
+              SizedBox(height: 70,),
 
               SizedBox(
                 width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE74265),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                height: 50,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    gradient: LinearGradient(
+                      colors: [
+                        Color(0xFFEC3E60),
+                        Color(0xFFEC3E60),
+                        Color(0xFFFDD1D1),
+                      ],
                     ),
                   ),
-                  child: Text(
-                    "Sign In",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
+                  child: ElevatedButton(
+                    onPressed: () {}, 
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                    ),
+                    child: Text("Login",
+                      style: GoogleFonts.figtree(
+                        fontSize: 15,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ), 
+                ), 
+              ),
+
+              SizedBox(height: 10,),
+
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    gradient: LinearGradient(
+                      colors: [
+                        Color(0xFFECF0F3),
+                        Color(0xFFECF0F3),
+                      ],
                     ),
                   ),
+                  child: ElevatedButton(
+                    onPressed: () {}, 
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                    ),
+                    child: Row (
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Image.asset('assets/google-icon.png',
+                        width: 20,
+                        height: 20,
+                        ),
+                        SizedBox(width: 10,),
+                        Text("Connect with Google",
+                          style: GoogleFonts.figtree(
+                            fontSize: 15,
+                            color: Color(0xFFEC3E60),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ), 
+                ), 
+              ),
+
+              // ElevatedButton(onPressed: () {}, 
+              //   child: Text("Connect with Google"),
+              // ),
+
+              // Spacer(),
+
+              SizedBox(height: 90,),
+
+              Align(
+                alignment: AlignmentGeometry.center,
+                child: 
+                  TextButton(
+                    onPressed: () {}, 
+                    child: RichText(
+                      text: TextSpan(
+                        children: [
+                          TextSpan(
+                            text: "I'm a new user, ",
+                            style: GoogleFonts.figtree(
+                              color: Colors.black,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            )
+                          ),
+                          TextSpan(
+                            text: "Sign UP",
+                            style: GoogleFonts.figtree(
+                              color: Color(0xFFEC3E60),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            )
+                          ),
+                        ],
+                      )
+                    ),
+                    // child: Text("I'm a new user. Sign UP",
+                    //   style: GoogleFonts.figtree(
+                    //     color: Color(0xFFEC3E60),
+                    //     fontSize: 14,
+                    //     fontWeight: FontWeight.w500,
+                    //   )
+                    // )
                 ),
-              ),
-
-              ElevatedButton(onPressed: () {}, 
-                child: Text("Connect with Google"),
-              ),
-
-              SizedBox(height: 100,),
-
-              TextButton(onPressed: () {}, 
-                child: Text("I'm a new user. Sign UP",
-                style: GoogleFonts.figtree(
-                  color: Color(0xFFEC3E60),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ))
               ),
 
             ],
@@ -317,4 +425,5 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 }
+
 
