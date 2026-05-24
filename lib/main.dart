@@ -26,6 +26,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
+
 class OnBoardingPage extends StatelessWidget{
   const OnBoardingPage({super.key});
 
@@ -796,95 +797,6 @@ class SetNewPassword extends StatefulWidget {
 
 class _SetNewPasswordState extends State<SetNewPassword> {
 
-  void _showModalBottomSheet(BuildContext context){
-    showModalBottomSheet(
-      context: context, 
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context){
-        return SafeArea(
-          child: Container(
-            height: MediaQuery.of(context).size.height * 0.45,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-            child: Column(
-              children: [
-                // Close X
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    InkWell(
-                      onTap: () => Navigator.of(context).pop(),
-                      borderRadius: BorderRadius.circular(999),
-                      child: const CircleAvatar(
-                        radius: 30,
-                        backgroundColor: Color(0xFFEAEAEA),
-                        child: Icon(Icons.close, size: 20,),
-                      ),
-                    )
-                  ],
-                ),
-
-                const Spacer(),
-
-                const Text(
-                  "Successful!",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  "Your Password was updated\nsuccessfully",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-
-                const Spacer(),
-
-                SizedBox(
-                  height: 52,
-                  width: double.infinity,
-                  child: Ink(
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFF0496A), Color(0xFFFF8A9F)],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => Navigator.of(context).pop(),
-                      child: const Center(
-                        child: Text(
-                          "Done",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                )
-              ],
-            ),
-        ));
-      });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -922,7 +834,12 @@ class _SetNewPasswordState extends State<SetNewPassword> {
             GradientButton(
                 label: "Login",
                 onPressed: () {
-                  _showModalBottomSheet(context);
+                  SuccessBottomSheetPopup(
+                    context, 
+                    title: "Successful!", 
+                    paragraph: "Your Password was updated\n successfully",
+                    buttonText: "Done",
+                  );
                 },
               )
             ],
@@ -932,6 +849,78 @@ class _SetNewPasswordState extends State<SetNewPassword> {
     );
   }
 }
+
+void SuccessBottomSheetPopup (BuildContext context, {
+  required String title,
+  required String paragraph, 
+  required String buttonText,
+}){
+    showModalBottomSheet(
+      context: context, 
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context){
+        return SafeArea(
+          child: Container(
+            height: MediaQuery.of(context).size.height * 0.45,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            child: Column(
+              children: [
+                // Close X
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    InkWell(
+                      onTap: () => Navigator.of(context).pop(),
+                      borderRadius: BorderRadius.circular(999),
+                      child: const CircleAvatar(
+                        radius: 15,
+                        backgroundColor: Color(0xFFECF0F3),
+                        child: Icon(Icons.close, size: 20, color: Color(0xFFA2A2A2),),
+                      ),
+                    )
+                  ],
+                ),
+
+                const Spacer(),
+                // SizedBox(height: 10,),
+
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.breeSerif(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  paragraph,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.figtree(
+                    fontSize: 16,
+                    color: Colors.grey.shade600,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+
+                // const Spacer(),
+                SizedBox(height: 30,),
+
+                GradientButton(label: buttonText,
+                onPressed: (){},
+                ),
+
+                SizedBox(height: 30,),
+              ],
+            ),
+        ));
+      });
+  }
 
 
 // Heading & Subtitle
