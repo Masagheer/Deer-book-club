@@ -1091,17 +1091,26 @@ class _HomePageState extends State<HomePage>{
                         height: 5,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: const Color.fromARGB(255, 255, 255, 255),
+                          color: 
+                          selectedIndex == 0
+                          ?  Color.fromARGB(255, 255, 255, 255)
+                          : Colors.transparent,
                           borderRadius: BorderRadius.circular(20),
 
                           border: Border.all(
-                            color: Colors.white.withOpacity(0.4),
+                            color: 
+                            selectedIndex == 0
+                            ? Colors.white.withOpacity(0.4)
+                            : Colors.transparent,
                             width: 1.5,
                           ),
 
                           boxShadow: [
                             BoxShadow(
-                              color: const Color.fromARGB(255, 255, 255, 255).withOpacity(0.5),
+                              color: 
+                              selectedIndex == 0 
+                              ? Color.fromARGB(255, 255, 255, 255).withOpacity(0.5)
+                              : Colors.transparent,
                               blurRadius: 10,
                               spreadRadius: 6,
                             ),
@@ -1149,14 +1158,26 @@ class _HomePageState extends State<HomePage>{
                         decoration: BoxDecoration(
                           color: 
                           selectedIndex == 1
-                            ? Colors.white
-                            : Colors.transparent,
+                          ?  Color.fromARGB(255, 255, 255, 255)
+                          : Colors.transparent,
                           borderRadius: BorderRadius.circular(20),
+
+                          border: Border.all(
+                            color: 
+                            selectedIndex == 1
+                            ? Colors.white.withOpacity(0.4)
+                            : Colors.transparent,
+                            width: 1.5,
+                          ),
+
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFE74265).withOpacity(0.25),
-                              blurRadius: 30,
-                              spreadRadius: 5,
+                              color: 
+                              selectedIndex == 1
+                              ? Color.fromARGB(255, 255, 255, 255).withOpacity(0.5)
+                              : Colors.transparent,
+                              blurRadius: 10,
+                              spreadRadius: 6,
                             ),
                           ],
                         ),
@@ -1166,7 +1187,7 @@ class _HomePageState extends State<HomePage>{
                 
               ) 
             )
-          ),
+          )
 
           // Positioned(
           //   bottom: 45,
