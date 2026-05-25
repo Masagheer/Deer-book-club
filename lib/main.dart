@@ -2,8 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
+import 'package:flutter/services.dart';
 
 void main() {
+  // enable immersive mode - app takes full screen so no android navbar etc.
+  WidgetsFlutterBinding.ensureInitialized();
+
+  SystemChrome.setEnabledSystemUIMode(
+    SystemUiMode.immersiveSticky,
+  );
+
   runApp(const MyApp());
 }
 
@@ -970,12 +978,6 @@ class _HomePageState extends State<HomePage>{
                 ),
                 child: GestureDetector(
                   onTap: (){
-                    Navigator.push(
-                      context, 
-                      MaterialPageRoute(
-                        builder: (context) => const LoginPage(),
-                      ),
-                    );
                   },
                   child: const CircleAvatar(
                     radius: 30,
@@ -1001,12 +1003,12 @@ class _HomePageState extends State<HomePage>{
           ),
 
           Positioned(
-            top: 65,
-            left: 30,
+            bottom: 65,
+            left: 50,
             child: Center(
-              child: SvgPicture.asset('assets/svgs/Bell.svg',
-              width: 50,
-              height: 50,
+              child: SvgPicture.asset('assets/svgs/Home.svg',
+              width: 20,
+              height: 20,
               ),
             ) 
           )
