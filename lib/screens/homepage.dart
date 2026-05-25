@@ -136,7 +136,7 @@ class _HomePageState extends State<HomePage>{
                                   title: "Upload Ebook",
                                   onTap: (){}
                                 ),
-                                Divider(height: 1,),
+                                Divider(height: 1, color: Color(0xFFE6E6E6),),
 
                                 _menuButton(
                                   title: "Create Booclub",
