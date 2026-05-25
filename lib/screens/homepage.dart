@@ -95,7 +95,7 @@ class _HomePageState extends State<HomePage>{
           // FAB Menu Speed Dial
           /// MENU
           Positioned(
-            bottom: 155,
+            bottom: 145,
             left: 0,
             right: 0,
             child: IgnorePointer(
@@ -121,7 +121,7 @@ class _HomePageState extends State<HomePage>{
                             width: 220,
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(22),
+                              borderRadius: BorderRadius.circular(12),
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black12,
@@ -133,7 +133,7 @@ class _HomePageState extends State<HomePage>{
                             child: Column(
                               children: [
                                 _menuButton(
-                                  title: "upload Ebook",
+                                  title: "Upload Ebook",
                                   onTap: (){}
                                 ),
                                 Divider(height: 1,),
@@ -384,13 +384,13 @@ Widget _menuButton({
     borderRadius: BorderRadius.circular(20),
     onTap: onTap,
     child: Container(
-      height: 58,
+      height: 42,
       alignment: Alignment.center,
       child: Text(
         title,
-        style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w500,
+        style: GoogleFonts.figtree(
+          fontSize: 14,
+          // fontWeight: FontWeight.w500,
         ),
       ),
     ),
