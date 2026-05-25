@@ -1,3 +1,4 @@
+import 'package:deer_bookclub_app/screens/login_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,6 +13,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage>{
   // HOME is active
   int selectedIndex = 0;
+  bool isMenuOpen = false;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +70,7 @@ class _HomePageState extends State<HomePage>{
             ),
           ),
 
+          // Navbar SVG
           Positioned(
             bottom: -1, //negative number pushes it down more
             left: 0,
@@ -89,7 +92,113 @@ class _HomePageState extends State<HomePage>{
             ),
           ),
 
-          /// Fixed button above the SVG
+          // FAB Menu Speed Dial
+          /// MENU
+          Positioned(
+            bottom: 155,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              ignoring: !isMenuOpen,
+              child: Center(
+                child: AnimatedOpacity(
+                  opacity: isMenuOpen ? 1 : 0, 
+                  duration: Duration(milliseconds: 220),
+                  child: AnimatedScale(
+                    scale: isMenuOpen ? 1: 0.7, 
+                    duration: Duration(milliseconds: 250),
+                    curve: Curves.easeOutBack,
+                    child: AnimatedSlide(
+                      offset:isMenuOpen
+                      ? Offset.zero
+                      :  const Offset(0, 0.1),
+                      duration: const Duration(milliseconds:  250),
+                      curve: Curves.easeOut,
+                      child: Column(
+                        children: [
+                          // Main Box
+                          Container(
+                            width: 220,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(22),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black12,
+                                  blurRadius: 20,
+                                  offset: Offset(0, 8),
+                                )
+                              ]
+                            ),
+                            child: Column(
+                              children: [
+                                _menuButton(
+                                  title: "upload Ebook",
+                                  onTap: (){}
+                                ),
+                                Divider(height: 1,),
+
+                                _menuButton(
+                                  title: "Create Booclub",
+                                  onTap: (){},
+                                ),
+                              ],
+                            ),
+                          ),
+                          // pointer
+                          Center(
+                            child: Transform.translate(
+                              offset: const Offset(0, -13),
+                              child: Transform.rotate(
+                                angle: 0.785398,
+                                child: Container(
+                                  width: 18,
+                                  height: 18,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          /// FAB
+          Positioned(
+            bottom: 84,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    isMenuOpen = !isMenuOpen;
+                  });
+                },
+
+                child: AnimatedRotation(
+                  turns: isMenuOpen ? 0.125 : 0,
+                  duration: Duration(milliseconds: 250),
+
+                  child: CircleAvatar(
+                    radius: 30,
+                    backgroundColor: Color(0xFFE74265),
+                    child: Icon(Icons.close, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+
+          // Plus Pink Button
           Positioned(
             bottom: 84,
             left: 0,
@@ -109,76 +218,27 @@ class _HomePageState extends State<HomePage>{
                 ),
                 child: GestureDetector(
                   onTap: (){
+                    setState(() {
+                      isMenuOpen = !isMenuOpen;
+                    });
                   },
-                  child: CircleAvatar(
-                    radius: 30,
-                    backgroundColor: Color(0xFFE74265),
-                    child: Center(
-                      child: SvgPicture.asset('assets/svgs/Cross.svg',
-                      width: 20,
-                      )
-                    )
-                  ),
+                  child: AnimatedRotation(
+                    turns: isMenuOpen ? 0.125 : 0, 
+                    duration: Duration(milliseconds: 250),
+                      child: CircleAvatar(
+                        radius: 30,
+                        backgroundColor: Color(0xFFE74265),
+                        child: Center(
+                          child: SvgPicture.asset('assets/svgs/Cross.svg',
+                          width: 20,
+                          )
+                        )
+                      ),
+                    ),
                 )
-                // child: const CircleAvatar(
-                //   radius: 30,
-                //   backgroundColor: Color(0xFFE74265),
-                //   child: Icon(
-                //     Icons.arrow_forward_ios,
-                //     color: Colors.white,
-                //     size: 20,
-                //   ),
-                // ),
               ),
             ),
           ),
-
-          // GestureDetector(
-          //   onTap: (){
-          //     setState(() {
-          //       selectedIndex = 0;
-          //     });
-          //   },
-
-          //   child: Positioned(
-          //     bottom: 65,
-          //     left: 60,
-          //     child: Center(
-          //       child: SvgPicture.asset(
-          //         selectedIndex == 0
-          //         ? 'assets/svgs/Home.svg'
-          //         : 'assets/svgs/Home-filled.svg'
-          //         ,
-          //       width: 20,
-          //       height: 20,
-          //       ),
-          //     ) 
-          //   ),
-          // ),
-
-          // GestureDetector(
-          //   onTap: (){
-          //     setState(() {
-          //       selectedIndex = 1;
-          //     });
-          //   },
-
-          //   child: Positioned(
-          //     bottom: 65,
-          //     right: 60,
-          //     child: Center(
-          //       child: 
-          //       SvgPicture.asset(
-          //         selectedIndex == 1
-          //         ? 'assets/svgs/bookclub.svg'
-          //         : 'assets/svgs/bookclub.svg',
-          //         width: 20,
-          //         height: 20,
-          //       )
-          //       ,
-          //     ) 
-          //   ),
-          // ),
 
           // Home Icon
           Positioned(
@@ -245,7 +305,6 @@ class _HomePageState extends State<HomePage>{
             )
           ),
           // Bookclub Icon
-          // Home Icon
           Positioned(
             bottom: 25,
             right: 40,
@@ -310,46 +369,30 @@ class _HomePageState extends State<HomePage>{
             )
           )
 
-          // Positioned(
-          //   bottom: 45,
-          //   right: 40,
-          //   child: GestureDetector(
-          //     onTap: (){
-          //       setState(() {
-          //         selectedIndex = 1;
-          //       });
-          //     },
-          //     child: Container(
-          //       width: 60,
-          //       height: 60,
-          //       color: Colors.transparent,
-          //       alignment: Alignment.center,
-          //       child: SvgPicture.asset(
-          //         selectedIndex == 1
-          //         ? 'assets/svgs/bookclub-filled.svg'
-          //         : 'assets/svgs/bookclub.svg'
-          //         ,
-          //       width: 20,
-          //       height: 20,
-          //       ),
-          //     ) 
-          //   )
-          // ),
-
-          // Positioned(
-          //   bottom: 65,
-          //   right: 60,
-          //   child: Center(
-          //     child: SvgPicture.asset('assets/svgs/bookclub.svg',
-          //     width: 20,
-          //     height: 20,
-          //     ),
-          //   ) 
-          // ),
-
 
         ],
       ),
     );
   }
+}
+
+Widget _menuButton({
+  required String title,
+  required VoidCallback onTap,
+}) {
+  return InkWell(
+    borderRadius: BorderRadius.circular(20),
+    onTap: onTap,
+    child: Container(
+      height: 58,
+      alignment: Alignment.center,
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    ),
+  );
 }
