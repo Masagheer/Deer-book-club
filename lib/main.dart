@@ -1091,16 +1091,19 @@ class _HomePageState extends State<HomePage>{
                         height: 5,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: 
-                          selectedIndex == 0
-                            ? Colors.white
-                            : Colors.transparent,
+                          color: const Color.fromARGB(255, 255, 255, 255),
                           borderRadius: BorderRadius.circular(20),
+
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.4),
+                            width: 1.5,
+                          ),
+
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFE74265).withOpacity(0.25),
-                              blurRadius: 30,
-                              spreadRadius: 5,
+                              color: const Color.fromARGB(255, 255, 255, 255).withOpacity(0.5),
+                              blurRadius: 10,
+                              spreadRadius: 6,
                             ),
                           ],
                         ),
