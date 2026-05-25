@@ -311,78 +311,89 @@ class _LoginPageState extends State<LoginPage> {
 
               SizedBox(height: 70,),
 
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    gradient: LinearGradient(
-                      colors: [
-                        Color(0xFFEC3E60),
-                        Color(0xFFEC3E60),
-                        Color(0xFFFDD1D1),
-                      ],
-                    ),
-                  ),
-                  child: ElevatedButton(
-                    onPressed: () {}, 
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                    ),
-                    child: Text("Login",
-                      style: GoogleFonts.figtree(
-                        fontSize: 15,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ), 
-                ), 
-              ),
+              GradientButton(label: "Login", onPressed: (){
+                Navigator.push(context,
+                MaterialPageRoute(builder: (context) => const HomePage()));
+              }),
+
+              // SizedBox(
+              //   width: double.infinity,
+              //   height: 50,
+              //   child: DecoratedBox(
+              //     decoration: BoxDecoration(
+              //       borderRadius: BorderRadius.circular(10),
+              //       gradient: LinearGradient(
+              //         colors: [
+              //           Color(0xFFEC3E60),
+              //           Color(0xFFEC3E60),
+              //           Color(0xFFFDD1D1),
+              //         ],
+              //       ),
+              //     ),
+              //     child: ElevatedButton(
+              //       onPressed: () {}, 
+              //       style: ElevatedButton.styleFrom(
+              //         backgroundColor: Colors.transparent,
+              //         shadowColor: Colors.transparent,
+              //       ),
+              //       child: Text("Login",
+              //         style: GoogleFonts.figtree(
+              //           fontSize: 15,
+              //           color: Colors.white,
+              //           fontWeight: FontWeight.w600,
+              //         ),
+              //       ),
+              //     ), 
+              //   ), 
+              // ),
 
               SizedBox(height: 10,),
+              
+              ConnectWithGoogle(onPressed: (){
+                Navigator.push(context, 
+                  MaterialPageRoute(builder: (context) => const HomePage())
+                );
+              }),
 
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    gradient: LinearGradient(
-                      colors: [
-                        Color(0xFFECF0F3),
-                        Color(0xFFECF0F3),
-                      ],
-                    ),
-                  ),
-                  child: ElevatedButton(
-                    onPressed: () {}, 
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                    ),
-                    child: Row (
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Image.asset('assets/google-icon.png',
-                        width: 20,
-                        height: 20,
-                        ),
-                        SizedBox(width: 10,),
-                        Text("Connect with Google",
-                          style: GoogleFonts.figtree(
-                            fontSize: 15,
-                            color: Color(0xFFEC3E60),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ), 
-                ), 
-              ),
+              // SizedBox(
+              //   width: double.infinity,
+              //   height: 50,
+              //   child: DecoratedBox(
+              //     decoration: BoxDecoration(
+              //       borderRadius: BorderRadius.circular(10),
+              //       gradient: LinearGradient(
+              //         colors: [
+              //           Color(0xFFECF0F3),
+              //           Color(0xFFECF0F3),
+              //         ],
+              //       ),
+              //     ),
+              //     child: ElevatedButton(
+              //       onPressed: () {}, 
+              //       style: ElevatedButton.styleFrom(
+              //         backgroundColor: Colors.transparent,
+              //         shadowColor: Colors.transparent,
+              //       ),
+              //       child: Row (
+              //         mainAxisAlignment: MainAxisAlignment.center,
+              //         children: [
+              //           Image.asset('assets/google-icon.png',
+              //           width: 20,
+              //           height: 20,
+              //           ),
+              //           SizedBox(width: 10,),
+              //           Text("Connect with Google",
+              //             style: GoogleFonts.figtree(
+              //               fontSize: 15,
+              //               color: Color(0xFFEC3E60),
+              //               fontWeight: FontWeight.w600,
+              //             ),
+              //           ),
+              //         ],
+              //       ),
+              //     ), 
+              //   ), 
+              // ),
 
               // ElevatedButton(onPressed: () {}, 
               //   child: Text("Connect with Google"),
@@ -492,12 +503,14 @@ class _SignPageState extends State<SignUpPage> {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const LoginPage()),
+                    MaterialPageRoute(builder: (context) => const HomePage()),
                   );
                 },
               ),
               SizedBox(height: 10,),
-              ConnectWithGoogle(),
+              ConnectWithGoogle(onPressed: () {
+                Navigator.push(context, MaterialPageRoute(builder: (context) => const HomePage()));
+              },),
 
               SizedBox(height: 90,),
 
@@ -839,6 +852,9 @@ class _SetNewPasswordState extends State<SetNewPassword> {
                     title: "Successful!", 
                     paragraph: "Your Password was updated\n successfully",
                     buttonText: "Done",
+                    onPressed: () => {
+                      Navigator.push(context, MaterialPageRoute(builder: (context) => const HomePage())),
+                    },
                   );
                 },
               )
@@ -850,10 +866,161 @@ class _SetNewPasswordState extends State<SetNewPassword> {
   }
 }
 
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage>{
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          // Main scrollable content
+          SafeArea(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                children: [
+                  SizedBox(height: 70),
+
+                  Image.asset(
+                    'assets/empty_states/No_books_empty_crop.png',
+                    height: 330,
+                  ),
+
+                  SizedBox(height: 60),
+
+                  Text(
+                    "You don’t have any\n books yet",
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.breeSerif(
+                      fontSize: 34,
+                      height: 1.0,
+                      color: Colors.black,
+                    ),
+                  ),
+
+                  SizedBox(height: 18),
+
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 40),
+                    child: Text(
+                      "See your friends' progress, \nreact to highlights and\n chat inside the book.",
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.figtree(
+                        fontSize: 15,
+                        height: 1.3,
+                        color: Color(0xFFA2A2A2)
+                      ),
+                    ),
+                  ),
+
+                  Spacer(),
+
+                  // Add bottom padding so content doesn't overlap with SVG
+                  SizedBox(height: 120), 
+                ],
+              ),
+            ),
+          ),
+
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaleFactor: 1.0),
+              child: Container(
+                // color: Colors.red,
+                // width: MediaQuery.of(context).size.width + 0, // Explicit width
+                width: double.infinity,
+                // height: 100,
+                child: SvgPicture.asset(
+                  'assets/svgs/Curved-Navbar.svg',
+                  width: MediaQuery.of(context).size.width, // Match container width
+                  fit: BoxFit.fill,
+                  alignment: Alignment.center,
+                ),
+              ),
+            ),
+          ),
+
+          /// Fixed button above the SVG
+          Positioned(
+            bottom: 84,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0x40E54368), // 25% opacity
+                      offset: const Offset(0, 4),     // X:0 Y:4
+                      blurRadius: 4,                  // Blur:4
+                      spreadRadius: 0,
+                    ),
+                  ],
+                ),
+                child: GestureDetector(
+                  onTap: (){
+                    Navigator.push(
+                      context, 
+                      MaterialPageRoute(
+                        builder: (context) => const LoginPage(),
+                      ),
+                    );
+                  },
+                  child: const CircleAvatar(
+                    radius: 30,
+                    backgroundColor: Color(0xFFE74265),
+                    child: Icon(
+                      Icons.add,
+                      color: Colors.white,
+                      size: 30,
+                    ),
+                  ),
+                )
+                // child: const CircleAvatar(
+                //   radius: 30,
+                //   backgroundColor: Color(0xFFE74265),
+                //   child: Icon(
+                //     Icons.arrow_forward_ios,
+                //     color: Colors.white,
+                //     size: 20,
+                //   ),
+                // ),
+              ),
+            ),
+          ),
+
+          Positioned(
+            top: 65,
+            left: 30,
+            child: Center(
+              child: SvgPicture.asset('assets/svgs/Bell.svg',
+              width: 50,
+              height: 50,
+              ),
+            ) 
+          )
+        ],
+      ),
+    );
+  }
+}
+
 void SuccessBottomSheetPopup (BuildContext context, {
   required String title,
   required String paragraph, 
   required String buttonText,
+  required VoidCallback onPressed,
 }){
     showModalBottomSheet(
       context: context, 
@@ -878,7 +1045,7 @@ void SuccessBottomSheetPopup (BuildContext context, {
                       onTap: () => Navigator.of(context).pop(),
                       borderRadius: BorderRadius.circular(999),
                       child: const CircleAvatar(
-                        radius: 15,
+                        radius: 18,
                         backgroundColor: Color(0xFFECF0F3),
                         child: Icon(Icons.close, size: 20, color: Color(0xFFA2A2A2),),
                       ),
@@ -912,7 +1079,7 @@ void SuccessBottomSheetPopup (BuildContext context, {
                 SizedBox(height: 30,),
 
                 GradientButton(label: buttonText,
-                onPressed: (){},
+                onPressed: onPressed,
                 ),
 
                 SizedBox(height: 30,),
@@ -1061,9 +1228,11 @@ class GradientButton extends StatelessWidget {
 
 // Connect with Google button
 class ConnectWithGoogle extends StatelessWidget{
+  final VoidCallback onPressed;
 
   const ConnectWithGoogle({
     super.key,
+    required this.onPressed
   });
 
   @override
@@ -1082,7 +1251,7 @@ class ConnectWithGoogle extends StatelessWidget{
           ),
         ),
         child: ElevatedButton(
-          onPressed: () {}, 
+          onPressed: onPressed, 
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.transparent,
             shadowColor: Colors.transparent,

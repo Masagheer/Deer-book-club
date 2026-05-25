@@ -28,6 +28,7 @@ flutter:
     - assets/logo.png
     - assets/
     - assets/svgs/
+    - assets/empty_states/
     - assets/svgs/Navbar-bg.svg
 
 flutter_launcher_icons:
