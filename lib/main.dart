@@ -12,6 +12,13 @@ void main() {
     SystemUiMode.immersiveSticky,
   );
 
+  // SystemChrome.setSystemUIOverlayStyle(
+  //   const SystemUiOverlayStyle(
+  //     statusBarColor: Colors.transparent,
+  //     systemNavigationBarColor: Colors.transparent,
+  //   ),
+  // );
+
   runApp(const MyApp());
 }
 
@@ -882,6 +889,9 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage>{
+  // HOME is active
+  int selectedIndex = 0;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -938,7 +948,7 @@ class _HomePageState extends State<HomePage>{
           ),
 
           Positioned(
-            bottom: 0,
+            bottom: -1, //negative number pushes it down more
             left: 0,
             right: 0,
             child: MediaQuery(
@@ -979,14 +989,14 @@ class _HomePageState extends State<HomePage>{
                 child: GestureDetector(
                   onTap: (){
                   },
-                  child: const CircleAvatar(
+                  child: CircleAvatar(
                     radius: 30,
                     backgroundColor: Color(0xFFE74265),
-                    child: Icon(
-                      Icons.add,
-                      color: Colors.white,
-                      size: 30,
-                    ),
+                    child: Center(
+                      child: SvgPicture.asset('assets/svgs/Cross.svg',
+                      width: 20,
+                      )
+                    )
                   ),
                 )
                 // child: const CircleAvatar(
@@ -1002,16 +1012,197 @@ class _HomePageState extends State<HomePage>{
             ),
           ),
 
+          // GestureDetector(
+          //   onTap: (){
+          //     setState(() {
+          //       selectedIndex = 0;
+          //     });
+          //   },
+
+          //   child: Positioned(
+          //     bottom: 65,
+          //     left: 60,
+          //     child: Center(
+          //       child: SvgPicture.asset(
+          //         selectedIndex == 0
+          //         ? 'assets/svgs/Home.svg'
+          //         : 'assets/svgs/Home-filled.svg'
+          //         ,
+          //       width: 20,
+          //       height: 20,
+          //       ),
+          //     ) 
+          //   ),
+          // ),
+
+          // GestureDetector(
+          //   onTap: (){
+          //     setState(() {
+          //       selectedIndex = 1;
+          //     });
+          //   },
+
+          //   child: Positioned(
+          //     bottom: 65,
+          //     right: 60,
+          //     child: Center(
+          //       child: 
+          //       SvgPicture.asset(
+          //         selectedIndex == 1
+          //         ? 'assets/svgs/bookclub.svg'
+          //         : 'assets/svgs/bookclub.svg',
+          //         width: 20,
+          //         height: 20,
+          //       )
+          //       ,
+          //     ) 
+          //   ),
+          // ),
+
+          // Home Icon
           Positioned(
-            bottom: 65,
-            left: 50,
-            child: Center(
-              child: SvgPicture.asset('assets/svgs/Home.svg',
-              width: 20,
-              height: 20,
-              ),
-            ) 
-          )
+            bottom: 25,
+            left: 40,
+            child: GestureDetector(
+              onTap: (){
+                setState(() {
+                  selectedIndex = 0;
+                });
+              },
+              child: Container(
+                width: 60,
+                height: 60,
+                color: Colors.transparent,
+                alignment: Alignment.center,
+                
+                child: Column(
+                  children: [
+                      SvgPicture.asset(
+                          selectedIndex == 0
+                          ? 'assets/svgs/Home-filled.svg'
+                          : 'assets/svgs/Home.svg'
+                          ,
+                        width: 20,
+                        height: 20,
+                      ),
+                      SizedBox(height: 15,),
+                      Container(
+                        width: 5,
+                        height: 5,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: 
+                          selectedIndex == 0
+                            ? Colors.white
+                            : Colors.transparent,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFE74265).withOpacity(0.25),
+                              blurRadius: 30,
+                              spreadRadius: 5,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                )
+                
+              ) 
+            )
+          ),
+          // Bookclub Icon
+          // Home Icon
+          Positioned(
+            bottom: 25,
+            right: 40,
+            child: GestureDetector(
+              onTap: (){
+                setState(() {
+                  selectedIndex = 1;
+                });
+              },
+              child: Container(
+                width: 60,
+                height: 60,
+                color: Colors.transparent,
+                alignment: Alignment.center,
+                
+                child: Column(
+                  children: [
+                      SvgPicture.asset(
+                          selectedIndex == 1
+                          ? 'assets/svgs/bookclub-filled.svg'
+                          : 'assets/svgs/bookclub.svg'
+                          ,
+                        width: 20,
+                        height: 20,
+                      ),
+                      SizedBox(height: 15,),
+                      Container(
+                        width: 5,
+                        height: 5,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: 
+                          selectedIndex == 1
+                            ? Colors.white
+                            : Colors.transparent,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFE74265).withOpacity(0.25),
+                              blurRadius: 30,
+                              spreadRadius: 5,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                )
+                
+              ) 
+            )
+          ),
+
+          // Positioned(
+          //   bottom: 45,
+          //   right: 40,
+          //   child: GestureDetector(
+          //     onTap: (){
+          //       setState(() {
+          //         selectedIndex = 1;
+          //       });
+          //     },
+          //     child: Container(
+          //       width: 60,
+          //       height: 60,
+          //       color: Colors.transparent,
+          //       alignment: Alignment.center,
+          //       child: SvgPicture.asset(
+          //         selectedIndex == 1
+          //         ? 'assets/svgs/bookclub-filled.svg'
+          //         : 'assets/svgs/bookclub.svg'
+          //         ,
+          //       width: 20,
+          //       height: 20,
+          //       ),
+          //     ) 
+          //   )
+          // ),
+
+          // Positioned(
+          //   bottom: 65,
+          //   right: 60,
+          //   child: Center(
+          //     child: SvgPicture.asset('assets/svgs/bookclub.svg',
+          //     width: 20,
+          //     height: 20,
+          //     ),
+          //   ) 
+          // ),
+
+
         ],
       ),
     );
