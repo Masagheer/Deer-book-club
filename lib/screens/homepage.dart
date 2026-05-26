@@ -1,10 +1,10 @@
 import 'dart:ui';
-
-import 'package:deer_bookclub_app/widgets/secondary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/secondary_button.dart';
+import 'package:deer_bookclub_app/widgets/search_bar.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -33,45 +33,9 @@ class _HomePageState extends State<HomePage>{
                 children: [
                   SizedBox(height: 69,),
                   // Search bar
-                  Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECF0F3).withOpacity(0.5),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: Colors.black.withOpacity(0.1),
-                        width: 1.2,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        SvgPicture.asset(
-                          'assets/svgs/search.svg',
-                          width: 18,
-                        ),
-
-                        const SizedBox(width: 12),
-
-                        Expanded(
-                          child: TextField(
-                            decoration: InputDecoration(
-                              hintText: "Search your Library",
-                              hintStyle: GoogleFonts.figtree(
-                                fontSize: 14,
-                                color: const Color(0xFFA2A2A2),
-                              ),
-                              border: InputBorder.none,
-                            ),
-                          ),
-                        ),
-
-                        Image.asset(
-                          'assets/filter.png',
-                          width: 18,
-                        ),
-                      ],
-                    ),
+                  CustomSearchBar(
+                    placeholder: "Search your Library", 
+                    filter: true
                   ),
                   SizedBox(height: 74),
 
@@ -487,6 +451,8 @@ class _HomePageState extends State<HomePage>{
   }
 }
 
+
+// FAB speed dial Menubuttons
 Widget _menuButton({
   required String title,
   required VoidCallback onTap,
