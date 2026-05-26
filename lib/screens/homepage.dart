@@ -5,6 +5,7 @@ import 'package:deer_bookclub_app/widgets/search_bar.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
 import 'package:deer_bookclub_app/widgets/curved_navbar.dart';
 import 'package:deer_bookclub_app/widgets/main_header_tab.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -17,6 +18,7 @@ class _HomePageState extends State<HomePage>{
   // HOME is active
   int selectedIndex = 0;
   bool isMenuOpen = false;
+  final bookCount = 1;
 
   @override
   Widget build(BuildContext context) {
@@ -38,8 +40,11 @@ class _HomePageState extends State<HomePage>{
                     placeholder: "Search your Library", 
                     filter: true
                   ),
-                  
-                  HomepageEmptyState(),
+
+                  bookCount <= 0 
+                  ? HomepageEmptyState()
+                  : HomepageBookx()
+                  ,
 
                 ],
               ),
@@ -73,12 +78,11 @@ class HomepageEmptyState extends StatelessWidget{
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SizedBox(height: 74),
+        SizedBox(height: 75),
         EmptyState(
           message: "You don’t have any\n books yet", 
           imageURL: 'assets/empty_states/No_books_empty_crop.png'
         ),
-
         SizedBox(height: 75),
         GradientButton(
           label: "Upload Ebook", 
@@ -89,6 +93,157 @@ class HomepageEmptyState extends StatelessWidget{
           label: "Create Bookclub", 
           onPressed: (){} 
         ),
+      ],
+    );
+  }
+}
+
+class HomepageBookx extends StatefulWidget{
+  
+  const HomepageBookx({
+    super.key,
+  });
+
+  @override
+  State<HomepageBookx> createState() => _HomepageBooksState();
+}
+
+class _HomepageBooksState extends State<HomepageBookx>{
+  // temp books array
+  final List<Map<String, String>> books = [
+    {
+      "title":"One Dark Window",
+      "author":"Rachel Gillig",
+      "cover":"assets/bookcover.png",
+    },
+    {
+      "title":"You Like It Darker",
+      "author":"Stephen King",
+      "cover":"assets/bookcover2.png",
+    },
+    {
+      "title":"Rat Queens",
+      "author":"Kurtis J. Wiebe",
+      "cover":"assets/bookcover3.png",
+    },
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(height: 10,),
+        Text("Currently reading",
+          style: GoogleFonts.breeSerif(
+            color: Colors.black,
+            fontSize: 16,
+          ) 
+        ),
+        SizedBox(height: 10,),
+        // Our very first slider
+        Transform.translate(
+          offset: Offset(-24, 0),
+          child: SizedBox(
+            width: MediaQuery.of(context).size.width,
+            height: 270,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              padding: EdgeInsets.only(right: 24), // ← add this
+              itemCount: books.length,
+              itemBuilder: (context, index) {
+                final book = books[index];
+                return Padding(
+                  padding: EdgeInsetsGeometry.only(
+                    left: index == 0 ? 24 : 14,
+                  ),
+                  child: BookThumbnail(
+                    bookTitle: book["title"]!,
+                    bookAuthor: book["author"]!,
+                    bookCoverURL: book["cover"] as String,
+                  ),
+                );
+              }
+            ),
+          ),
+        ),
+
+        BookThumbnail(
+          bookTitle:"One Dark Window",
+          bookAuthor: "Rachel Gillig",
+          bookCoverURL: 'assets/bookcover.png',
+        ),
+        BookThumbnail(
+          bookTitle:"One Dark Window",
+          bookAuthor: "Rachel Gillig",
+          bookCoverURL: 'assets/bookcover.png',
+        ),
+      ],
+    );
+  }
+}
+
+class BookThumbnail extends StatelessWidget{
+  final String bookTitle;
+  final String bookAuthor;
+  final String bookCoverURL;
+  // final int percentage;
+
+  const BookThumbnail({
+    super.key,
+    required this.bookTitle,
+    required this.bookAuthor,
+    required this.bookCoverURL,
+    // required this.percentage,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Stack(
+          children: [
+            // Book Cover
+            Positioned(
+              child: Container(
+                width: 130,
+                height: 205,
+                clipBehavior: Clip.hardEdge,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Image.asset(bookCoverURL,
+                fit: BoxFit.cover,
+                ),
+              )
+            ),
+            // Percentage
+            // Positioned(
+            //   child: Container(
+            //     width: 110,
+            //     height: 10,
+            //     color: Colors.green,
+            //     decoration: BoxDecoration(
+            //       borderRadius: BorderRadius.circular(999),
+            //     ),
+            //   )
+            // )
+          ],
+        ),
+        Text(bookTitle, 
+          style: GoogleFonts.breeSerif(
+            fontSize: 13,
+            color: Colors.black
+          ),
+        ),
+        Text(bookAuthor, 
+          style: GoogleFonts.figtree(
+            fontSize: 11,
+            color: Color(0xFFA2A2A2)
+          ),
+        )
       ],
     );
   }
