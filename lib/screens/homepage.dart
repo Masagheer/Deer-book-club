@@ -29,26 +29,27 @@ class _HomePageState extends State<HomePage>{
         children: [
           // Main scrollable content
           SafeArea(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                children: [
-                  SizedBox(height: 69,),
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  children: [
+                    SizedBox(height: 69,),
 
-                  // Search bar
-                  CustomSearchBar(
-                    placeholder: "Search your Library", 
-                    filter: true
-                  ),
+                    // Search bar
+                    CustomSearchBar(
+                      placeholder: "Search your Library", 
+                      filter: true
+                    ),
 
-                  bookCount <= 0 
-                  ? HomepageEmptyState()
-                  : HomepageBookx()
-                  ,
-
-                ],
+                    bookCount <= 0 
+                    ? HomepageEmptyState()
+                    : HomepageBookx()
+                    ,
+                  ],
+                ),
               ),
-            ),
+            )
           ),
 
           // Navbar start
@@ -126,61 +127,74 @@ class _HomepageBooksState extends State<HomepageBookx>{
       "author":"Kurtis J. Wiebe",
       "cover":"assets/bookcover3.png",
     },
+    {
+      "title":"House Of Hollow",
+      "author":"Kurtis J. Wiebe",
+      "cover":"assets/bookcover4.png",
+    },
+    {
+      "title":"The Likeness",
+      "author":"Tana French",
+      "cover":"assets/bookcover5.png",
+    },
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.start,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: 10,),
-        Text("Currently reading",
-          style: GoogleFonts.breeSerif(
-            color: Colors.black,
-            fontSize: 16,
-          ) 
-        ),
-        SizedBox(height: 10,),
-        // Our very first slider
-        Transform.translate(
-          offset: Offset(-24, 0),
-          child: SizedBox(
-            width: MediaQuery.of(context).size.width,
-            height: 270,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              padding: EdgeInsets.only(right: 24), // ← add this
-              itemCount: books.length,
-              itemBuilder: (context, index) {
-                final book = books[index];
-                return Padding(
-                  padding: EdgeInsetsGeometry.only(
-                    left: index == 0 ? 24 : 14,
-                  ),
-                  child: BookThumbnail(
-                    bookTitle: book["title"]!,
-                    bookAuthor: book["author"]!,
-                    bookCoverURL: book["cover"] as String,
-                  ),
-                );
-              }
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(height: 10,),
+          Text("Currently reading",
+            style: GoogleFonts.breeSerif(
+              color: Colors.black,
+              fontSize: 13,
+            ) 
+          ),
+          SizedBox(height: 10,),
+          // Our very first slider
+          Transform.translate(
+            offset: Offset(-24, 0),
+            child: SizedBox(
+              width: MediaQuery.of(context).size.width,
+              height: 270,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                padding: EdgeInsets.only(right: 24), // ← add this
+                itemCount: books.length,
+                itemBuilder: (context, index) {
+                  final book = books[index];
+                  return Padding(
+                    padding: EdgeInsetsGeometry.only(
+                      left: index == 0 ? 24 : 14,
+                    ),
+                    child: BookThumbnail(
+                      bookTitle: book["title"]!,
+                      bookAuthor: book["author"]!,
+                      bookCoverURL: book["cover"] as String,
+                    ),
+                  );
+                }
+              ),
             ),
           ),
-        ),
 
-        BookThumbnail(
-          bookTitle:"One Dark Window",
-          bookAuthor: "Rachel Gillig",
-          bookCoverURL: 'assets/bookcover.png',
-        ),
-        BookThumbnail(
-          bookTitle:"One Dark Window",
-          bookAuthor: "Rachel Gillig",
-          bookCoverURL: 'assets/bookcover.png',
-        ),
-      ],
+          BookThumbnail(
+            bookTitle:"One Dark Window",
+            bookAuthor: "Rachel Gillig",
+            bookCoverURL: 'assets/bookcover.png',
+          ),
+          BookThumbnail(
+            bookTitle:"One Dark Window",
+            bookAuthor: "Rachel Gillig",
+            bookCoverURL: 'assets/bookcover.png',
+          ),
+          SizedBox(height: 160,),
+        ],
+      )
     );
   }
 }
