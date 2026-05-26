@@ -32,6 +32,7 @@ class _HomePageState extends State<HomePage>{
               child: Column(
                 children: [
                   SizedBox(height: 69,),
+
                   // Search bar
                   CustomSearchBar(
                     placeholder: "Search your Library", 
@@ -39,22 +40,27 @@ class _HomePageState extends State<HomePage>{
                   ),
                   SizedBox(height: 74),
 
-                  Image.asset(
-                    'assets/empty_states/No_books_empty_crop.png',
-                    height: 185,
+                  EmptyState(
+                    message: "You don’t have any\n books yet", 
+                    imageURL: 'assets/empty_states/No_books_empty_crop.png'
                   ),
 
-                  SizedBox(height: 14),
+                  // Image.asset(
+                  //   'assets/empty_states/No_books_empty_crop.png',
+                  //   height: 185,
+                  // ),
 
-                  Text(
-                    "You don’t have any\n books yet",
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.breeSerif(
-                      fontSize: 22,
-                      height: 1.0,
-                      color: Colors.black,
-                    ),
-                  ),
+                  // SizedBox(height: 14),
+
+                  // Text(
+                  //   "You don’t have any\n books yet",
+                  //   textAlign: TextAlign.center,
+                  //   style: GoogleFonts.breeSerif(
+                  //     fontSize: 22,
+                  //     height: 1.0,
+                  //     color: Colors.black,
+                  //   ),
+                  // ),
 
                   SizedBox(height: 75),
                   GradientButton(
@@ -451,6 +457,40 @@ class _HomePageState extends State<HomePage>{
   }
 }
 
+class EmptyState extends StatelessWidget{
+  final String message;
+  final String imageURL;
+
+  const EmptyState({
+    super.key,
+    required this.message,
+    required this.imageURL,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Image.asset(
+          imageURL,
+          height: 185,
+        ),
+
+        SizedBox(height: 14),
+
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.breeSerif(
+            fontSize: 22,
+            height: 1.0,
+            color: Colors.black,
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 // FAB speed dial Menubuttons
 Widget _menuButton({
