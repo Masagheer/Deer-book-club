@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/secondary_button.dart';
 import 'package:deer_bookclub_app/widgets/search_bar.dart';
+import 'package:deer_bookclub_app/widgets/empty_state.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -45,23 +46,6 @@ class _HomePageState extends State<HomePage>{
                     imageURL: 'assets/empty_states/No_books_empty_crop.png'
                   ),
 
-                  // Image.asset(
-                  //   'assets/empty_states/No_books_empty_crop.png',
-                  //   height: 185,
-                  // ),
-
-                  // SizedBox(height: 14),
-
-                  // Text(
-                  //   "You don’t have any\n books yet",
-                  //   textAlign: TextAlign.center,
-                  //   style: GoogleFonts.breeSerif(
-                  //     fontSize: 22,
-                  //     height: 1.0,
-                  //     color: Colors.black,
-                  //   ),
-                  // ),
-
                   SizedBox(height: 75),
                   GradientButton(
                     label: "Upload Ebook", 
@@ -72,17 +56,119 @@ class _HomePageState extends State<HomePage>{
                     label: "Create Bookclub", 
                     onPressed: (){} 
                   ),
-
-                  // Spacer(),
-
-                  // Add bottom padding so content doesn't overlap with SVG
-                  // SizedBox(height: 120), 
                 ],
               ),
             ),
           ),
 
-          // Navbar SVG
+          // Navbar start
+          CurvedNavbar(
+            selectedIndex: selectedIndex, 
+            onChanged: (index) {
+              setState(() {
+                selectedIndex = index;
+              });
+            }
+          ),
+
+          // Header
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: ClipRRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(
+                  sigmaX: 20,
+                  sigmaY: 20,
+                ),
+                child: Container(
+                  child: Padding(
+                    padding: EdgeInsets.only(left: 30, right: 30, top: 40, bottom: 10,),
+                    child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            width: 40,
+                            decoration: BoxDecoration(
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Color(0xfFE54368).withOpacity(0.1),
+                                  blurRadius: 20,
+                                  spreadRadius: 0,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: SvgPicture.asset(
+                              'assets/svgs/Bell.svg',
+                              width: 24,
+                            ),
+                          ),
+                          Text("Home",
+                          style: GoogleFonts.figtree(
+                            color: Colors.black,
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 10.8,
+                                spreadRadius: 0,
+                                offset: const Offset(0, 4),
+                              )
+                            ]
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadiusGeometry.circular(999),
+                            child: Image.asset('assets/pfp.png',
+                              width: 43,
+                              height: 43,
+                              fit: BoxFit.cover,
+                            ) 
+                          )
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CurvedNavbar extends StatefulWidget{
+  final int selectedIndex;
+  final Function(int) onChanged;
+
+  const CurvedNavbar({
+    super.key,
+    required this.selectedIndex,
+    required this.onChanged,
+  }) ;
+
+  @override
+  State<CurvedNavbar> createState() => _CustomNavbarState();
+}
+
+class _CustomNavbarState extends State<CurvedNavbar>{
+  bool isMenuOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        // Navbar SVG
           Positioned(
             bottom: -1, //negative number pushes it down more
             left: 0,
@@ -258,9 +344,10 @@ class _HomePageState extends State<HomePage>{
             left: 40,
             child: GestureDetector(
               onTap: (){
-                setState(() {
-                  selectedIndex = 0;
-                });
+                widget.onChanged(0);
+                // setState(() {
+                //   widget.selectedIndex = 0;
+                // });
               },
               child: Container(
                 width: 60,
@@ -271,7 +358,8 @@ class _HomePageState extends State<HomePage>{
                 child: Column(
                   children: [
                       SvgPicture.asset(
-                          selectedIndex == 0
+                        widget.selectedIndex == 0
+                          // selectedIndex == 0
                           ? 'assets/svgs/Home-filled.svg'
                           : 'assets/svgs/Home.svg'
                           ,
@@ -285,14 +373,16 @@ class _HomePageState extends State<HomePage>{
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: 
-                          selectedIndex == 0
+                          widget.selectedIndex == 0
+                          // selectedIndex == 0
                           ?  Color.fromARGB(255, 255, 255, 255)
                           : Colors.transparent,
                           borderRadius: BorderRadius.circular(20),
 
                           border: Border.all(
                             color: 
-                            selectedIndex == 0
+                            widget.selectedIndex == 0
+                            // selectedIndex == 0
                             ? Colors.white.withOpacity(0.4)
                             : Colors.transparent,
                             width: 1.5,
@@ -301,7 +391,8 @@ class _HomePageState extends State<HomePage>{
                           boxShadow: [
                             BoxShadow(
                               color: 
-                              selectedIndex == 0 
+                              widget.selectedIndex == 0
+                              // selectedIndex == 0 
                               ? Color.fromARGB(255, 255, 255, 255).withOpacity(0.5)
                               : Colors.transparent,
                               blurRadius: 10,
@@ -322,9 +413,10 @@ class _HomePageState extends State<HomePage>{
             right: 40,
             child: GestureDetector(
               onTap: (){
-                setState(() {
-                  selectedIndex = 1;
-                });
+                widget.onChanged(1);
+                // setState(() {
+                //   selectedIndex = 1;
+                // });
               },
               child: Container(
                 width: 60,
@@ -335,7 +427,8 @@ class _HomePageState extends State<HomePage>{
                 child: Column(
                   children: [
                       SvgPicture.asset(
-                          selectedIndex == 1
+                        widget.selectedIndex == 1
+                          // selectedIndex == 1
                           ? 'assets/svgs/bookclub-filled.svg'
                           : 'assets/svgs/bookclub.svg'
                           ,
@@ -349,14 +442,16 @@ class _HomePageState extends State<HomePage>{
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: 
-                          selectedIndex == 1
+                          widget.selectedIndex == 1
+                          // selectedIndex == 1
                           ?  Color.fromARGB(255, 255, 255, 255)
                           : Colors.transparent,
                           borderRadius: BorderRadius.circular(20),
 
                           border: Border.all(
                             color: 
-                            selectedIndex == 1
+                            widget.selectedIndex == 1
+                            // selectedIndex == 1
                             ? Colors.white.withOpacity(0.4)
                             : Colors.transparent,
                             width: 1.5,
@@ -365,7 +460,8 @@ class _HomePageState extends State<HomePage>{
                           boxShadow: [
                             BoxShadow(
                               color: 
-                              selectedIndex == 1
+                              widget.selectedIndex == 1
+                              // selectedIndex == 1
                               ? Color.fromARGB(255, 255, 255, 255).withOpacity(0.5)
                               : Colors.transparent,
                               blurRadius: 10,
@@ -380,113 +476,7 @@ class _HomePageState extends State<HomePage>{
               ) 
             )
           ),
-
-          // Header
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: ClipRRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(
-                  sigmaX: 20,
-                  sigmaY: 20,
-                ),
-                child: Container(
-                  child: Padding(
-                    padding: EdgeInsets.only(left: 30, right: 30, top: 40, bottom: 10,),
-                    child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            width: 40,
-                            decoration: BoxDecoration(
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Color(0xfFE54368).withOpacity(0.1),
-                                  blurRadius: 20,
-                                  spreadRadius: 0,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: SvgPicture.asset(
-                              'assets/svgs/Bell.svg',
-                              width: 24,
-                            ),
-                          ),
-                          Text("Home",
-                          style: GoogleFonts.figtree(
-                            color: Colors.black,
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.1),
-                                blurRadius: 10.8,
-                                spreadRadius: 0,
-                                offset: const Offset(0, 4),
-                              )
-                            ]
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadiusGeometry.circular(999),
-                            child: Image.asset('assets/pfp.png',
-                              width: 43,
-                              height: 43,
-                              fit: BoxFit.cover,
-                            ) 
-                          )
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class EmptyState extends StatelessWidget{
-  final String message;
-  final String imageURL;
-
-  const EmptyState({
-    super.key,
-    required this.message,
-    required this.imageURL,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Image.asset(
-          imageURL,
-          height: 185,
-        ),
-
-        SizedBox(height: 14),
-
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: GoogleFonts.breeSerif(
-            fontSize: 22,
-            height: 1.0,
-            color: Colors.black,
-          ),
-        ),
+          // navbar end
       ],
     );
   }
