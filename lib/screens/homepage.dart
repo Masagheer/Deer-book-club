@@ -1,7 +1,10 @@
-import 'package:deer_bookclub_app/screens/login_page.dart';
+import 'dart:ui';
+
+import 'package:deer_bookclub_app/widgets/secondary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/gradient_button.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -18,6 +21,7 @@ class _HomePageState extends State<HomePage>{
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       backgroundColor: Colors.white,
       body: Stack(
         children: [
@@ -27,44 +31,82 @@ class _HomePageState extends State<HomePage>{
               padding: EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
-                  SizedBox(height: 70),
+                  SizedBox(height: 69,),
+                  // Search bar
+                  Container(
+                    height: 48,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECF0F3).withOpacity(0.5),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: Colors.black.withOpacity(0.1),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        SvgPicture.asset(
+                          'assets/svgs/search.svg',
+                          width: 18,
+                        ),
+
+                        const SizedBox(width: 12),
+
+                        Expanded(
+                          child: TextField(
+                            decoration: InputDecoration(
+                              hintText: "Search your Library",
+                              hintStyle: GoogleFonts.figtree(
+                                fontSize: 14,
+                                color: const Color(0xFFA2A2A2),
+                              ),
+                              border: InputBorder.none,
+                            ),
+                          ),
+                        ),
+
+                        Image.asset(
+                          'assets/filter.png',
+                          width: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 74),
 
                   Image.asset(
                     'assets/empty_states/No_books_empty_crop.png',
-                    height: 330,
+                    height: 185,
                   ),
 
-                  SizedBox(height: 60),
+                  SizedBox(height: 14),
 
                   Text(
                     "You don’t have any\n books yet",
                     textAlign: TextAlign.center,
                     style: GoogleFonts.breeSerif(
-                      fontSize: 34,
+                      fontSize: 22,
                       height: 1.0,
                       color: Colors.black,
                     ),
                   ),
 
-                  SizedBox(height: 18),
-
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 40),
-                    child: Text(
-                      "See your friends' progress, \nreact to highlights and\n chat inside the book.",
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.figtree(
-                        fontSize: 15,
-                        height: 1.3,
-                        color: Color(0xFFA2A2A2)
-                      ),
-                    ),
+                  SizedBox(height: 75),
+                  GradientButton(
+                    label: "Upload Ebook", 
+                    onPressed: () {},
+                  ),
+                  SizedBox(height: 9,),
+                  SecondaryButton(
+                    label: "Create Bookclub", 
+                    onPressed: (){} 
                   ),
 
-                  Spacer(),
+                  // Spacer(),
 
                   // Add bottom padding so content doesn't overlap with SVG
-                  SizedBox(height: 120), 
+                  // SizedBox(height: 120), 
                 ],
               ),
             ),
@@ -367,9 +409,78 @@ class _HomePageState extends State<HomePage>{
                 
               ) 
             )
-          )
+          ),
 
+          // Header
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: ClipRRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(
+                  sigmaX: 20,
+                  sigmaY: 20,
+                ),
+                child: Container(
+                  child: Padding(
+                    padding: EdgeInsets.only(left: 30, right: 30, top: 40, bottom: 10,),
+                    child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            width: 40,
+                            decoration: BoxDecoration(
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Color(0xfFE54368).withOpacity(0.1),
+                                  blurRadius: 20,
+                                  spreadRadius: 0,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: SvgPicture.asset(
+                              'assets/svgs/Bell.svg',
+                              width: 24,
+                            ),
+                          ),
+                          Text("Home",
+                          style: GoogleFonts.figtree(
+                            color: Colors.black,
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
 
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 10.8,
+                                spreadRadius: 0,
+                                offset: const Offset(0, 4),
+                              )
+                            ]
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadiusGeometry.circular(999),
+                            child: Image.asset('assets/pfp.png',
+                              width: 43,
+                              height: 43,
+                              fit: BoxFit.cover,
+                            ) 
+                          )
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

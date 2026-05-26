@@ -6,6 +6,7 @@ import 'homepage.dart';
 import 'package:deer_bookclub_app/widgets/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/connect_with_google_button.dart';
 
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -83,19 +84,6 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
 
-              // TextFormField(
-              //   decoration: InputDecoration(
-              //     labelText:  "Email",
-              //     labelStyle: GoogleFonts.breeSerif(
-              //       fontSize: 16,
-              //       color: Color(0xFFA2A2A2)
-              //     ),
-              //     border: OutlineInputBorder(
-              //       borderRadius: BorderRadius.circular(14),
-              //     )
-              //   ),
-              // ),
-
               SizedBox(height:12,),
 
               TextFormField(
@@ -160,37 +148,6 @@ class _LoginPageState extends State<LoginPage> {
                 MaterialPageRoute(builder: (context) => const HomePage()));
               }),
 
-              // SizedBox(
-              //   width: double.infinity,
-              //   height: 50,
-              //   child: DecoratedBox(
-              //     decoration: BoxDecoration(
-              //       borderRadius: BorderRadius.circular(10),
-              //       gradient: LinearGradient(
-              //         colors: [
-              //           Color(0xFFEC3E60),
-              //           Color(0xFFEC3E60),
-              //           Color(0xFFFDD1D1),
-              //         ],
-              //       ),
-              //     ),
-              //     child: ElevatedButton(
-              //       onPressed: () {}, 
-              //       style: ElevatedButton.styleFrom(
-              //         backgroundColor: Colors.transparent,
-              //         shadowColor: Colors.transparent,
-              //       ),
-              //       child: Text("Login",
-              //         style: GoogleFonts.figtree(
-              //           fontSize: 15,
-              //           color: Colors.white,
-              //           fontWeight: FontWeight.w600,
-              //         ),
-              //       ),
-              //     ), 
-              //   ), 
-              // ),
-
               SizedBox(height: 10,),
               
               ConnectWithGoogle(onPressed: (){
@@ -198,52 +155,6 @@ class _LoginPageState extends State<LoginPage> {
                   MaterialPageRoute(builder: (context) => const HomePage())
                 );
               }),
-
-              // SizedBox(
-              //   width: double.infinity,
-              //   height: 50,
-              //   child: DecoratedBox(
-              //     decoration: BoxDecoration(
-              //       borderRadius: BorderRadius.circular(10),
-              //       gradient: LinearGradient(
-              //         colors: [
-              //           Color(0xFFECF0F3),
-              //           Color(0xFFECF0F3),
-              //         ],
-              //       ),
-              //     ),
-              //     child: ElevatedButton(
-              //       onPressed: () {}, 
-              //       style: ElevatedButton.styleFrom(
-              //         backgroundColor: Colors.transparent,
-              //         shadowColor: Colors.transparent,
-              //       ),
-              //       child: Row (
-              //         mainAxisAlignment: MainAxisAlignment.center,
-              //         children: [
-              //           Image.asset('assets/google-icon.png',
-              //           width: 20,
-              //           height: 20,
-              //           ),
-              //           SizedBox(width: 10,),
-              //           Text("Connect with Google",
-              //             style: GoogleFonts.figtree(
-              //               fontSize: 15,
-              //               color: Color(0xFFEC3E60),
-              //               fontWeight: FontWeight.w600,
-              //             ),
-              //           ),
-              //         ],
-              //       ),
-              //     ), 
-              //   ), 
-              // ),
-
-              // ElevatedButton(onPressed: () {}, 
-              //   child: Text("Connect with Google"),
-              // ),
-
-              // Spacer(),
 
               SizedBox(height: 90,),
 
@@ -280,13 +191,6 @@ class _LoginPageState extends State<LoginPage> {
                         ],
                       )
                     ),
-                    // child: Text("I'm a new user. Sign UP",
-                    //   style: GoogleFonts.figtree(
-                    //     color: Color(0xFFEC3E60),
-                    //     fontSize: 14,
-                    //     fontWeight: FontWeight.w500,
-                    //   )
-                    // )
                 ),
               ),
             ],
