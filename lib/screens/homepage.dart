@@ -354,141 +354,21 @@ class _HomepageBooksState extends State<HomepageBookx>{
             color: Color(0xFFE6E6E6),
           ),
           SizedBox(height: 15,),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Book Cover
-              ClipRRect(
-                borderRadius: BorderRadius.circular(5),
-                child: Image.asset(
-                  'assets/bookcover.png',
-                  width: 50,
-                  height: 72,
-                  fit: BoxFit.cover,
-                ),
-              ),
-
-              const SizedBox(width: 16),
-
-              // Right Side
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(height: 7,),
-
-                    /// TOP ROW
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-
-                        /// TITLE + AUTHOR
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "One Dark Window",
-                                style: GoogleFonts.breeSerif(
-                                  fontSize: 14,
-                                  color: Colors.black,
-                                  height: 1.1,
-                                ),
-                              ),
-
-                              const SizedBox(height: 4),
-
-                              Text(
-                                "Rachel Gillig",
-                                style: GoogleFonts.figtree(
-                                  fontSize: 12,
-                                  color: const Color(0xFFA7A7A7),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        // const SizedBox(width: 10),
-
-                        /// BOOK CLUB ICON
-                        ClipOval(
-                          child: Image.asset(
-                            'assets/bookclub-pfp.png',
-                            width: 30,
-                            height: 30,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 7),
-
-                    /// PROGRESS ROW
-                    Row(
-                      children: [
-
-                        /// PROGRESS BAR
-                        Expanded(
-                          child: Stack(
-                            children: [
-
-                              // Grey Background Bar
-                              Container(
-                                height: 5,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFD9D9D9),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                              ),
-
-                              // Pink Progress
-                              FractionallySizedBox(
-                                widthFactor: 0.36, // 36%
-                                child: Container(
-                                  height: 5,
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFFE64673),
-                                        Color(0xFFF4A6B7),
-                                      ],
-                                    ),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(width: 5),
-
-                        /// PERCENTAGE
-                        Text(
-                          "36%",
-                          style: GoogleFonts.figtree(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          BookCard(
+            title: "One Dark Window",
+            author: "Rachel Gillig",
+            bookCover: 'assets/bookcover.png',
+            progress: 0.36,
+            clubImage: 'assets/bookclub-pfp.png',
           ),
-
+          BookCard(
+            title: "One Dark Window",
+            author: "Rachel Gillig",
+            bookCover: 'assets/bookcover.png',
+            progress: 0.50,
+          ),
           SizedBox(height: 160,),
         ],
-
-        
       )
     );
   }
@@ -553,6 +433,162 @@ class BookThumbnail extends StatelessWidget{
             color: Color(0xFFA2A2A2)
           ),
         )
+      ],
+    );
+  }
+}
+
+class BookCard extends StatelessWidget{
+  final String title;
+  final String author;
+  final String bookCover;
+  final double progress;
+  final String? clubImage;
+
+  const BookCard({
+    super.key,
+    required this.title,
+    required this.author,
+    required this.bookCover,
+    required this.progress,
+    this.clubImage,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Book Cover
+        ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: Image.asset(
+            bookCover,
+            width: 50,
+            height: 72,
+            fit: BoxFit.cover,
+          ),
+        ),
+
+        const SizedBox(width: 16),
+
+        // Right Side
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: 7,),
+
+              /// TOP ROW
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+
+                  /// TITLE + AUTHOR
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: GoogleFonts.breeSerif(
+                            fontSize: 14,
+                            color: Colors.black,
+                            height: 1.1,
+                          ),
+                        ),
+
+                        const SizedBox(height: 4),
+
+                        Text(
+                          author,
+                          style: GoogleFonts.figtree(
+                            fontSize: 12,
+                            color: const Color(0xFFA7A7A7),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // const SizedBox(width: 10),
+
+                  /// BOOK CLUB ICON
+                  clubImage != null ? 
+                  ClipOval(
+                    child: Image.asset(
+                      clubImage!,
+                      width: 30,
+                      height: 30,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                  :
+                  SizedBox(width: 30, height: 30,)
+                  ,
+                ],
+              ),
+
+              const SizedBox(height: 7),
+
+              /// PROGRESS ROW
+              Row(
+                children: [
+
+                  /// PROGRESS BAR
+                  Expanded(
+                    child: Stack(
+                      children: [
+
+                        // Grey Background Bar
+                        Container(
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD9D9D9),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
+
+                        // Pink Progress
+                        FractionallySizedBox(
+                          widthFactor: progress, // 36%
+                          child: Container(
+                            height: 5,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [
+                                  Color(0xFFE64673),
+                                  Color(0xFFF4A6B7),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(width: 5),
+
+                  /// PERCENTAGE
+                  Text(
+                    "${(progress * 100).toInt()}%",
+                    style: GoogleFonts.figtree(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black,
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 20,),
+            ],
+          ),
+        ),
       ],
     );
   }
