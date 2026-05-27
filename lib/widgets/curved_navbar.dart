@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/screens/homepage.dart';
+import 'package:deer_bookclub_app/screens/bookclubs_page.dart';
 
 class CurvedNavbar extends StatefulWidget{
   final int selectedIndex;
@@ -199,6 +201,19 @@ class _CustomNavbarState extends State<CurvedNavbar>{
             left: 40,
             child: GestureDetector(
               onTap: (){
+                // Prevent reopening same page
+                if (widget.selectedIndex != 0) {
+                  Navigator.pushReplacement(
+                    context,
+                    PageRouteBuilder(
+                      pageBuilder: (context, animation, secondaryAnimation) =>
+                          HomePage(),
+
+                      transitionDuration: Duration.zero,
+                      reverseTransitionDuration: Duration.zero,
+                    ),
+                  );
+                }
                 widget.onChanged(0);
                 // setState(() {
                 //   widget.selectedIndex = 0;
@@ -268,6 +283,18 @@ class _CustomNavbarState extends State<CurvedNavbar>{
             right: 40,
             child: GestureDetector(
               onTap: (){
+                if (widget.selectedIndex != 1) {
+                  Navigator.pushReplacement(
+                    context,
+                    PageRouteBuilder(
+                      pageBuilder: (context, animation, secondaryAnimation) =>
+                          BookclubPage(),
+
+                      transitionDuration: Duration.zero,
+                      reverseTransitionDuration: Duration.zero,
+                    ),
+                  );
+                }
                 widget.onChanged(1);
                 // setState(() {
                 //   selectedIndex = 1;
