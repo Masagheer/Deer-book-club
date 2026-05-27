@@ -3,7 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 // Searchbar widget
-class CustomSearchBar extends StatelessWidget{
+class CustomSearchBar extends StatefulWidget {
   final String placeholder;
   final bool filter;
 
@@ -12,6 +12,13 @@ class CustomSearchBar extends StatelessWidget{
     required this.placeholder,
     required this.filter,
   });
+
+  @override
+  State<CustomSearchBar> createState() => _CustomSearchBarState();
+}
+
+class _CustomSearchBarState extends State<CustomSearchBar> {
+  String selectedSort = "Sort by Currently Reading";
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +45,7 @@ class CustomSearchBar extends StatelessWidget{
           Expanded(
             child: TextField(
               decoration: InputDecoration(
-                hintText: placeholder,
+                hintText: widget.placeholder,
                 hintStyle: GoogleFonts.figtree(
                   fontSize: 14,
                   color: const Color(0xFFA2A2A2),
@@ -48,10 +55,134 @@ class CustomSearchBar extends StatelessWidget{
             ),
           ),
 
-          filter ?
-          Image.asset(
-            'assets/filter.png',
-            width: 18,
+          widget.filter ?
+          GestureDetector(
+            onTap: () {
+              showModalBottomSheet(
+                context: context,
+                backgroundColor: Colors.transparent,
+                isScrollControlled: true,
+                builder: (context) {
+                  return StatefulBuilder(
+                    builder: (context, setModalState) {
+
+                      return Container(
+                        height: MediaQuery.of(context).size.height * 0.48,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(30),
+                          ),
+                        ),
+
+                        child: Column(
+                          children: [
+                            const SizedBox(height: 14),
+                                // Header 
+                            Padding( padding: const EdgeInsets.symmetric( 
+                              horizontal: 24, 
+                              vertical: 10, 
+                            ),
+                              child: Row( 
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween, 
+                                children: [ 
+                                    Text( "Sort", 
+                                    style: GoogleFonts.breeSerif( 
+                                      fontSize: 22, color: Colors.black, 
+                                      ), 
+                                    ), 
+                                    GestureDetector( 
+                                      onTap: () { 
+                                        Navigator.pop(context); 
+                                        }, 
+                                        child: Container( 
+                                          width: 42, 
+                                          height: 42, 
+                                          decoration: BoxDecoration( 
+                                            color: const Color(0xFFF0F0F0), 
+                                            shape: BoxShape.circle, 
+                                            ), 
+                                            child: const Icon( 
+                                              Icons.close, color: Color(0xFFA2A2A2), 
+                                            ), 
+                                          ), 
+                                        ), 
+                                  ], 
+                              ),
+                            ),
+                            Divider( height: 1, color: Colors.black.withOpacity(0.08), ),
+
+                            _sortOption(
+                              title: "Sort by Currently Reading",
+                              selected: selectedSort == "Sort by Currently Reading",
+                              borderOn: true,
+                              onTap: () {
+                                setModalState(() {
+                                  selectedSort = "Sort by Currently Reading";
+                                });
+                              },
+                            ),
+
+                            _sortOption(
+                              title: "Sort by Recently Added",
+                              selected: selectedSort == "Sort by Recently Added",
+                              borderOn: true,
+                              onTap: () {
+                                setModalState(() {
+                                  selectedSort = "Sort by Recently Added";
+                                });
+                              },
+                            ),
+
+                            _sortOption(
+                              title: "Sort by Reading Progress",
+                              selected: selectedSort == "Sort by Reading Progress",
+                              borderOn: true,
+                              onTap: () {
+                                setModalState(() {
+                                  selectedSort = "Sort by Reading Progress";
+                                });
+                              },
+                            ),
+
+                            _sortOption(
+                              title: "Sort by Page Count",
+                              selected: selectedSort == "Sort by Page Count",
+                              borderOn: true,
+                              onTap: () {
+                                setModalState(() {
+                                  selectedSort = "Sort by Page Count";
+                                });
+                              },
+                            ),
+
+                            _sortOption(
+                              title: "Sort by Alphabetical",
+                              selected: selectedSort == "Sort by Alphabetical",
+                              borderOn: false,
+                              onTap: () {
+                                setModalState(() {
+                                  selectedSort = "Sort by Alphabetical";
+                                });
+                              },
+                            ),
+
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              );
+            },
+            child: 
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 7, vertical: 10),
+              child: Image.asset(
+                'assets/filter.png',
+                width: 18,
+              ),
+            ),
           )
           :
           SizedBox()
@@ -60,4 +191,66 @@ class CustomSearchBar extends StatelessWidget{
       ),
     );
   }
+}
+
+Widget _sortOption({
+  required String title,
+  required VoidCallback onTap,
+  required bool borderOn,
+  bool selected = false,
+}) {
+  return GestureDetector(
+    onTap: onTap,
+    child: Container(
+      height: 55,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: BoxDecoration(
+        border: 
+        borderOn
+        ? Border(
+          bottom: BorderSide(
+            color: Colors.black.withOpacity(0.08),
+          ),
+        )
+        : null
+        ,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: GoogleFonts.breeSerif(
+              fontSize: 16,
+              color: Colors.black,
+            ),
+          ),
+
+          Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: const Color(0xFFE74265),
+                width: 1.5,
+              ),
+            ),
+            child: selected
+                ? Center(
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(0xFFE74265),
+                      ),
+                    ),
+                  )
+                : null,
+          ),
+        ],
+      ),
+    ),
+  );
 }
