@@ -110,6 +110,8 @@ class HomepageBookx extends StatefulWidget{
 }
 
 class _HomepageBooksState extends State<HomepageBookx>{
+  int showBookclub = 0;
+
   // temp books array
   final List<Map<String, String>> books = [
     {
@@ -137,6 +139,67 @@ class _HomepageBooksState extends State<HomepageBookx>{
       "author":"Tana French",
       "cover":"assets/bookcover5.png",
     },
+  ];
+
+  final List<Map<String, dynamic>> bookclubs = [
+    {
+      "bookclub_name":"Deer Bookclub",
+      "books": 
+      [
+        {
+          "title":"One Dark Window",
+          "author":"Rachel Gillig",
+          "cover":"assets/bookcover.png",
+        },
+        {
+          "title":"House of Hollow",
+          "author":"Stephen King",
+          "cover":"assets/bookcover4.png",
+        },
+        {
+          "title":"The Likeness",
+          "author":"Tana French",
+          "cover":"assets/bookcover5.png",
+        },
+      ]
+    },
+    {
+      "bookclub_name":"Second bookclub",
+      "books":
+      [
+        {
+          "title":"One Dark Window",
+          "author":"Rachel Gillig",
+          "cover":"assets/bookcover.png",
+        },
+        {
+          "title":"You Like It Darker",
+          "author":"Stephen King",
+          "cover":"assets/bookcover2.png",
+        },
+        {
+          "title":"How to sell a haunted house",
+          "author":"Grady Hendrix",
+          "cover":"assets/bookcover6.png",
+        },
+      ] 
+    },
+    {
+      "bookclub_name":"Three bookclub",
+      "books":
+      [
+        {
+          "title":"You Like It Darker",
+          "author":"Stephen King",
+          "cover":"assets/bookcover2.png",
+        },
+        {
+          "title":"How to sell a haunted house",
+          "author":"Grady Hendrix",
+          "cover":"assets/bookcover6.png",
+        },
+      ] 
+    }
   ];
 
   @override
@@ -178,6 +241,76 @@ class _HomepageBooksState extends State<HomepageBookx>{
                     ),
                   );
                 }
+              ),
+            ),
+          ),
+
+          // Bookclubs
+          Transform.translate(
+            offset: Offset(-24, 0),
+            child: SizedBox(
+              width: MediaQuery.of(context).size.width,
+              height: 50,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                padding: EdgeInsets.only(right: 10),
+                itemCount: bookclubs.length,
+                itemBuilder: (context, index){
+
+                  final bookclub = bookclubs[index];
+
+                  return Padding(
+                    padding: EdgeInsetsGeometry.only(
+                      left: index == 0 ? 24 : 5,
+                    ),
+                    child: TextButton(
+                      onPressed: () {
+                        setState(() {
+                          showBookclub = index;
+                        });
+                        showBookclub = index;
+                      }, 
+                      child: Text(bookclub["bookclub_name"],
+                      style: GoogleFonts.breeSerif(
+                        fontSize: 20,
+                        color: Colors.black,
+                      ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+
+           // Bookclubs
+          Transform.translate(
+            offset: Offset(-24, 0),
+            child: SizedBox(
+              width: MediaQuery.of(context).size.width,
+              height: 270,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                padding: EdgeInsets.only(right: 10),
+                itemCount: (bookclubs[showBookclub]["books"]as List).length,
+                itemBuilder: (context, index){
+
+                  final clubBooks = bookclubs[showBookclub]["books"] as List;
+                  final book = clubBooks[index];
+
+                  return Padding(
+                    padding: EdgeInsetsGeometry.only(
+                      left: index == 0 ? 24 : 14,
+                    ),
+                    child: BookThumbnail(
+                      bookTitle: book["title"]!, 
+                      bookAuthor: book["author"]!, 
+                      bookCoverURL: book["cover"] as String,
+                    ),
+                  );
+                },
               ),
             ),
           ),
