@@ -111,6 +111,7 @@ class HomepageBookx extends StatefulWidget{
 
 class _HomepageBooksState extends State<HomepageBookx>{
   int showBookclub = 0;
+  final ScrollController _bookclubController =  ScrollController();
 
   // temp books array
   final List<Map<String, String>> books = [
@@ -222,7 +223,7 @@ class _HomepageBooksState extends State<HomepageBookx>{
             offset: Offset(-24, 0),
             child: SizedBox(
               width: MediaQuery.of(context).size.width,
-              height: 270,
+              height: 250,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 clipBehavior: Clip.none,
@@ -254,22 +255,27 @@ class _HomepageBooksState extends State<HomepageBookx>{
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 clipBehavior: Clip.none,
-                padding: EdgeInsets.only(right: 10),
+                padding: EdgeInsets.only(right: 1),
                 itemCount: bookclubs.length,
+                controller: _bookclubController,
                 itemBuilder: (context, index){
 
                   final bookclub = bookclubs[index];
 
                   return Padding(
                     padding: EdgeInsetsGeometry.only(
-                      left: index == 0 ? 24 : 5,
+                      left: index == 0 ? 11 : 0,
                     ),
                     child: TextButton(
                       onPressed: () {
                         setState(() {
                           showBookclub = index;
                         });
-                        showBookclub = index;
+                        _bookclubController.animateTo(
+                          index * 120,
+                          duration: Duration(milliseconds: 300),
+                          curve: Curves.easeOut,
+                        );
                       }, 
                       child: Text(bookclub["bookclub_name"],
                       style: GoogleFonts.breeSerif(
@@ -283,34 +289,53 @@ class _HomepageBooksState extends State<HomepageBookx>{
               ),
             ),
           ),
+          
+          // Bookclubs slider
+          AnimatedSwitcher(
+            duration: Duration(milliseconds: 350),
+            transitionBuilder: (child, animation) {
 
-           // Bookclubs
-          Transform.translate(
-            offset: Offset(-24, 0),
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width,
-              height: 270,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                padding: EdgeInsets.only(right: 10),
-                itemCount: (bookclubs[showBookclub]["books"]as List).length,
-                itemBuilder: (context, index){
+              final slideAnimation = Tween<Offset>(
+                begin: Offset(0.05, 0),
+                end: Offset.zero,
+              ).animate(animation);
 
-                  final clubBooks = bookclubs[showBookclub]["books"] as List;
-                  final book = clubBooks[index];
+              return FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: slideAnimation,
+                  child: child,
+                ),
+              );
+            },
+            child: Transform.translate(
+              key: ValueKey(showBookclub),
+              offset: Offset(-24, 0),
+              child: SizedBox(
+                width: MediaQuery.of(context).size.width,
+                height: 270,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  padding: EdgeInsets.only(right: 10),
+                  itemCount: (bookclubs[showBookclub]["books"]as List).length,
+                  itemBuilder: (context, index){
 
-                  return Padding(
-                    padding: EdgeInsetsGeometry.only(
-                      left: index == 0 ? 24 : 14,
-                    ),
-                    child: BookThumbnail(
-                      bookTitle: book["title"]!, 
-                      bookAuthor: book["author"]!, 
-                      bookCoverURL: book["cover"] as String,
-                    ),
-                  );
-                },
+                    final clubBooks = bookclubs[showBookclub]["books"] as List;
+                    final book = clubBooks[index];
+
+                    return Padding(
+                      padding: EdgeInsetsGeometry.only(
+                        left: index == 0 ? 24 : 14,
+                      ),
+                      child: BookThumbnail(
+                        bookTitle: book["title"]!, 
+                        bookAuthor: book["author"]!, 
+                        bookCoverURL: book["cover"] as String,
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),
