@@ -13,7 +13,9 @@ import 'package:deer_bookclub_app/widgets/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/bottom_sheet_popup.dart';
 
 class BookclubPage extends StatefulWidget {
-  const BookclubPage({super.key});
+  final int? bookclubsCount;
+
+  const BookclubPage({super.key, this.bookclubsCount});
 
   @override
   State<BookclubPage> createState() => _BookclubPageState();
@@ -23,7 +25,6 @@ class _BookclubPageState extends State<BookclubPage>{
   // HOME is active
   int selectedIndex = 1;
   bool isMenuOpen = false;
-  final bookclubs = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +48,7 @@ class _BookclubPageState extends State<BookclubPage>{
                       filter: false,
                     ),
 
-                    bookclubs <= 0 
+                    widget.bookclubsCount == 0 
                     ? bookclubpageEmptyState()
                     : BookclubsListing()
                     ,
@@ -215,12 +216,16 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
                 crossAxisAlignment: .start,
                 children: [
                   SizedBox(height: 13,),
-                  SizedBox(height: 25,),
+                  SizedBox(height: 40,),
+                  
 
-                  // Email
+                  // Form
+                  BookclubImagePicker(),
+                  SizedBox(height: 30,),
                   CustomInputField(label: "Bookclub Name"),
                   SizedBox(height: 20,),
                   CustomTextareaField(label: "Bookclub Bio(optional)"),
+                  SizedBox(height: 20,),
 
                   // CTA Button
                   GradientButton(
@@ -229,7 +234,7 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
                         SuccessBottomSheetPopup(
                           context, 
                           title: "Successful!", 
-                          paragraph: "Your Password was updated\n successfully",
+                          paragraph: "Your Bookclub was created\n successfully",
                           buttonText: "Done",
                           onPressed: () => {
                             Navigator.push(
