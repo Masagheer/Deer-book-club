@@ -1,0 +1,939 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'create_new_bookclub.dart';
+import 'package:deer_bookclub_app/widgets/Fields/search_bar.dart';
+import 'package:deer_bookclub_app/widgets/empty_state.dart';
+import 'package:deer_bookclub_app/widgets/curved_navbar.dart';
+import 'package:deer_bookclub_app/widgets/headers/main_header_tab.dart';
+import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
+import 'package:deer_bookclub_app/widgets/cards/bookclub_card.dart';
+import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
+
+class BookclubPage extends StatefulWidget {
+  const BookclubPage({super.key});
+
+  @override
+  State<BookclubPage> createState() => _BookclubPageState();
+}
+
+class _BookclubPageState extends State<BookclubPage>{
+  // HOME is active
+  int selectedIndex = 1;
+  bool isMenuOpen = false;
+  int bookclubsCount = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          // Main scrollable content
+          SafeArea(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  children: [
+                    SizedBox(height: 69,),
+
+                    // Search bar
+                    CustomSearchBar(
+                      placeholder: "Search for Bookclubs", 
+                      filter: false,
+                    ),
+
+                    bookclubsCount == 0 
+                    ? BookclubpageEmptyState()
+                    : BookclubsListing()
+                    ,
+                  ],
+                ),
+              ),
+            )
+          ),
+
+          // Navbar start
+          CurvedNavbar(
+            selectedIndex: selectedIndex, 
+            onChanged: (index) {
+              setState(() {
+                selectedIndex = index;
+              });
+            }
+          ),
+
+          // Header
+          MainHeaderTab(pageName: "Bookclubs",)
+        ],
+      ),
+    );
+  }
+}
+
+class BookclubpageEmptyState extends StatelessWidget{
+  const BookclubpageEmptyState({
+    super.key
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(height: 75),
+        EmptyState(
+          message: "You don’t have any\n bookclubs yet", 
+          imageURL: 'assets/empty_states/No_books_empty_crop.png'
+        ),
+        SizedBox(height: 75),
+        PlusButton(
+          label: "Create a new bookclub", 
+          onTap: (){
+            Navigator.push(
+              context, MaterialPageRoute(
+                builder: (context) => CreateNewBookclubPage()));
+          } 
+        ),
+      ],
+    );
+  }
+}
+
+class BookclubsListing extends StatelessWidget{
+  const BookclubsListing({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+        children: [
+          SizedBox(height: 20,),
+          BookclubCard(
+            bookclubName: "Deer Bookclub",
+            bookclubImage: 'assets/default_bookclub.png',
+            currentBookx: 1,
+            isCreator: true,
+            onTap: () {
+              Navigator.push(
+                context, MaterialPageRoute(
+                  builder: (context) => BookclubDetailsPage()
+                )
+              );
+            },
+          ),
+          SizedBox(height: 10,),
+          BookclubCard(
+            bookclubName: "Deer Bookclub",
+            bookclubImage: 'assets/default_bookclub.png',
+            currentBookx: 10,
+            isCreator: false,
+            onTap: () {
+              Navigator.push(
+                context, MaterialPageRoute(
+                  builder: (context) => BookclubDetailsPage()
+                )
+              );
+            },
+          ),
+          SizedBox(height: 10,),
+          BookclubCard(
+            bookclubName: "Deet Bookclub",
+            bookclubImage: 'assets/default_bookclub.png',
+            isCreator: false,
+            onTap: () {
+              Navigator.push(
+                context, MaterialPageRoute(
+                  builder: (context) => BookclubDetailsPage()
+                )
+              );
+            },
+          ),
+          SizedBox(height: 10,),
+          PlusButton(
+            label: "Create a new bookclub", 
+            onTap: (){
+            Navigator.push(
+              context, MaterialPageRoute(
+                builder: (context) => CreateNewBookclubPage()));
+            }
+          ),
+        ],
+      );
+  }
+}
+
+class BookclubDetailsPage extends StatefulWidget{
+  const BookclubDetailsPage({
+    super.key,
+  });
+
+  @override
+  State<StatefulWidget> createState() => _BookclubDetailsState();
+}
+
+class _BookclubDetailsState extends State<StatefulWidget>{
+  final bool copied = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+
+          // SCROLLABLE CONTENT
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(
+                top: 110,
+                left: 24,
+                right: 24,
+                bottom: 140,
+              ),
+
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+
+                  // COVER IMAGE
+                  Container(
+                    width: 130,
+                    height: 130,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      'assets/default_bookclub.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // TITLE
+                  Text(
+                    "Deer Bookclub",
+                    style: GoogleFonts.breeSerif(
+                      fontSize: 24,
+                      color: Colors.black,
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  // CREATOR
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+
+                      CircleAvatar(
+                        radius: 12,
+                        backgroundImage:
+                            AssetImage('assets/pfp.png'),
+                      ),
+
+                      const SizedBox(width: 8),
+
+                      Text(
+                        "Mehad",
+                        style: GoogleFonts.breeSerif(
+                          fontSize: 16,
+                        ),
+                      ),
+
+                      const SizedBox(width: 6),
+
+                      SvgPicture.asset(
+                        "assets/svgs/badge.svg",
+                        width: 16,
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  // BIO
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 18),
+
+                    child: Text(
+                      "This is a private bookclub so please dont dm me <3",
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.breeSerif(
+                        fontSize: 14,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  // INVITE LINK
+                  GestureDetector(
+                    onTap: () {},
+
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+
+                        Text(
+                          "Invite Members via Link",
+                          style: GoogleFonts.figtree(
+                            fontSize: 16,
+                            color: const Color(0xFFE74265),
+                            decoration: TextDecoration.underline,
+                            decorationColor:
+                                const Color(0xFFE74265),
+                          ),
+                        ),
+
+                        const SizedBox(width: 10),
+
+                        Icon(
+                          Icons.content_copy_rounded,
+                          color: Color(0xFFE74265),
+                          size: 22,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 34),
+
+                  // STATS ROW
+                  Row(
+                    mainAxisAlignment:
+                        MainAxisAlignment.spaceEvenly,
+
+                    children: [
+
+                      _statItem("2", "Completed"),
+
+                      _statItem("14", "Members"),
+
+                      _statItem("1 Oct", "Created"),
+                    ],
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  Divider(
+                    color: Colors.black.withOpacity(0.08),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // CURRENT BOOK HEADER
+                  _sectionHeader(
+                    title: "Current Book",
+                    action: "View More",
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // CURRENT BOOK
+                  Column(
+                    children: [
+
+                      Container(
+                        width: 105,
+                        height: 160,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          borderRadius:
+                              BorderRadius.circular(10),
+                        ),
+
+                        child: Image.asset(
+                          'assets/book.png',
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      Text(
+                        "One Dark Window",
+                        style: GoogleFonts.breeSerif(
+                          fontSize: 16,
+                        ),
+                      ),
+
+                      Text(
+                        "Rachel Gillig",
+                        style: GoogleFonts.figtree(
+                          fontSize: 13,
+                          color: Color(0xFFA2A2A2),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 34),
+
+                  Divider(
+                    color: Colors.black.withOpacity(0.08),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // ANNOUNCEMENTS
+                  _sectionHeader(
+                    title: "Announcements",
+                    action: "View All",
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  _announcementCard(
+                    title: "Meeting this Friday at 7pm",
+                    message: "Read until Chapter 6 by next week. Discussion on Whatsapp",
+                    date: "21/2/2025",
+                    time: "07: 00 PM",
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  _announcementCard(
+                    title: "We’re extending the deadline ",
+                    message: "Thats it folks",
+                    date: "21/2/2025",
+                    time: "07: 00 PM",
+                  ),
+
+                  const SizedBox(height: 34),
+
+                  Divider(
+                    color: Colors.black.withOpacity(0.08),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // BOOK POLL
+                  _sectionHeader(
+                    title: "Book Poll",
+                    action: "View Votes",
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  _pollCard(selected: true),
+
+                  const SizedBox(height: 14),
+
+                  _pollCard(selected: false),
+
+                  const SizedBox(height: 34),
+
+                  Divider(
+                    color: Colors.black.withOpacity(0.08),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // PAST BOOKS
+                  _sectionHeader(
+                    title: "Past Books",
+                    action: "View All",
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  Row(
+                    mainAxisAlignment:
+                        MainAxisAlignment.spaceBetween,
+
+                    children: [
+
+                      _pastBook(
+                        image: "assets/bookcover.ong",
+                        title: "House Of Hollow",
+                        author: "Rachel Gillig",
+                      ),
+
+                      _pastBook(
+                        image: "assets/bookcover2.ong",
+                        title: "The Likeness",
+                        author: "Tana French",
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 34),
+
+                  Divider(
+                    color: Colors.black.withOpacity(0.08),
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // RULES
+                  Row(
+                    mainAxisAlignment:
+                        MainAxisAlignment.spaceBetween,
+
+                    children: [
+
+                      Row(
+                        children: [
+
+                          SvgPicture.asset(
+                            "assets/svgs/shield.svg",
+                            width: 18,
+                          ),
+
+                          const SizedBox(width: 10),
+
+                          Text(
+                            "Bookclub Rules",
+                            style: GoogleFonts.breeSerif(
+                              fontSize: 16,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 18,
+                        color: Color(0xFFE74265),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 26),
+
+                  Text(
+                    "Leaving the Bookclub will delete everything related to the bookclub including the books, book progress, and discussions.",
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.figtree(
+                      fontSize: 13,
+                      color: Colors.black,
+                    ),
+                  ),
+
+                  const SizedBox(height: 22),
+
+                  Text(
+                    "Leave Bookclub",
+                    style: GoogleFonts.figtree(
+                      fontSize: 15,
+                      color: Color(0xFFE74265),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // HEADER
+          GoBackHeaderTab(
+            pageName: "Bookclub Details",
+            goBackLabel: "Go Back",
+            onPressed: () {
+              Navigator.pop(context);
+            },
+            icon: 'assets/svgs/edit.svg',
+            onIconPressed: () {},
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Widget _statItem(String number, String label) {
+  return Column(
+    children: [
+      Text(
+        number,
+        style: GoogleFonts.breeSerif(
+          fontSize: 22,
+        ),
+      ),
+
+      const SizedBox(height: 4),
+
+      Text(
+        label,
+        style: GoogleFonts.figtree(
+          fontSize: 13,
+          color: Color(0xFFA2A2A2),
+        ),
+      ),
+    ],
+  );
+}
+
+Widget _sectionHeader({
+  required String title,
+  required String action,
+}) {
+  return Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+
+      Text(
+        title,
+        style: GoogleFonts.breeSerif(
+          fontSize: 18,
+        ),
+      ),
+
+      Row(
+        children: [
+
+          Text(
+            action,
+            style: GoogleFonts.figtree(
+              fontSize: 14,
+              color: Color(0xFFE74265),
+            ),
+          ),
+
+          const SizedBox(width: 6),
+
+          Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: 14,
+            color: Color(0xFFE74265),
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+Widget _announcementCard({
+  required String title,
+  required String message,
+  required String date,
+  required String time,
+}) {
+  return Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(14),
+
+    decoration: BoxDecoration(
+      color: Colors.white,
+
+      borderRadius: BorderRadius.circular(12),
+
+      border: Border.all(
+        color: Colors.black.withOpacity(0.06),
+      ),
+    ),
+
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+
+        // Pink accent bar
+        Container(
+          width: 5,
+          height: 60,
+
+          decoration: BoxDecoration(
+            color: const Color(0xFFF5B7C4),
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+
+        const SizedBox(width: 12),
+
+        // Text
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+
+              Text(
+                title,
+                style: GoogleFonts.breeSerif(
+                  fontSize: 14,
+                  color: Colors.black,
+                ),
+              ),
+
+              const SizedBox(height: 4),
+
+              Text(
+                message,
+                style: GoogleFonts.figtree(
+                  fontSize: 12,
+                  color: const Color(0xFFA2A2A2),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(width: 12),
+
+        // Date
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+
+            Text(
+              date,
+              style: GoogleFonts.figtree(
+                fontSize: 11,
+                color: const Color(0xFFA2A2A2),
+              ),
+            ),
+
+            const SizedBox(height: 4),
+
+            Text(
+              time,
+              style: GoogleFonts.figtree(
+                fontSize: 11,
+                color: const Color(0xFFA2A2A2),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _pollCard({
+  required bool selected,
+}) {
+  return Container(
+    margin: const EdgeInsets.only(bottom: 14),
+    padding: const EdgeInsets.all(12),
+
+    decoration: BoxDecoration(
+      color: Colors.white,
+
+      borderRadius: BorderRadius.circular(12),
+
+      border: Border.all(
+        color: Colors.black.withOpacity(0.06),
+      ),
+    ),
+
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+
+        // Book Cover
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.asset(
+            'assets/books/one_dark_window.png',
+            width: 58,
+            height: 88,
+            fit: BoxFit.cover,
+          ),
+        ),
+
+        const SizedBox(width: 12),
+
+        // Info
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+
+                  Expanded(
+                    child: Text(
+                      "One Dark Window",
+                      style: GoogleFonts.breeSerif(
+                        fontSize: 14,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+
+                  Container(
+                    width: 24,
+                    height: 24,
+
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+
+                      border: Border.all(
+                        color: const Color(0xFFE74265),
+                        width: 1.5,
+                      ),
+
+                      color: selected
+                          ? const Color(0xFFE74265)
+                          : Colors.transparent,
+                    ),
+
+                    child: selected
+                        ? const Icon(
+                            Icons.check,
+                            size: 14,
+                            color: Colors.white,
+                          )
+                        : null,
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 6),
+
+              RichText(
+                text: TextSpan(
+                  style: GoogleFonts.figtree(
+                    fontSize: 12,
+                    color: const Color(0xFF4B4B4B),
+                    height: 1.4,
+                  ),
+
+                  children: [
+                    const TextSpan(
+                      text:
+                          "Elspeth needs a monster. The monster needs her. Elspeth Spindle needs more than luck to stay safe. ",
+                    ),
+
+                    TextSpan(
+                      text: "more",
+                      style: GoogleFonts.figtree(
+                        color: const Color(0xFFE74265),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              // Poll progress bar
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: selected ? 0.75 : 0.15,
+                  minHeight: 6,
+                  backgroundColor: const Color(0xFFF1F1F1),
+                  valueColor: AlwaysStoppedAnimation(
+                    const Color(0xFFE74265),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _pastBook({
+  required String image,
+  required String title,
+  required String author,
+  double rating = 0,
+}) {
+  return SizedBox(
+    width: 110,
+
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+
+        // Cover
+        Stack(
+          children: [
+
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+
+              child: Image.asset(
+                image,
+                width: 110,
+                height: 165,
+                fit: BoxFit.cover,
+              ),
+            ),
+
+            // Rating badge
+            if (rating > 0)
+              Positioned(
+                top: 8,
+                right: 8,
+
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.7),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+
+                  child: Row(
+                    children: [
+
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 12,
+                        color: Color(0xFFFFD54F),
+                      ),
+
+                      const SizedBox(width: 2),
+
+                      Text(
+                        rating.toString(),
+                        style: GoogleFonts.figtree(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+
+        const SizedBox(height: 10),
+
+        // Title
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+
+          style: GoogleFonts.breeSerif(
+            fontSize: 13,
+            color: Colors.black,
+          ),
+        ),
+
+        const SizedBox(height: 2),
+
+        // Author
+        Text(
+          author,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+
+          style: GoogleFonts.figtree(
+            fontSize: 11,
+            color: const Color(0xFFA2A2A2),
+          ),
+        ),
+      ],
+    ),
+  );
+}

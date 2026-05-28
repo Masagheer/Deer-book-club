@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'signup_page.dart';
 import 'forget_password_page.dart';
-import 'homepage.dart';
-import 'package:deer_bookclub_app/widgets/gradient_button.dart';
-import 'package:deer_bookclub_app/widgets/connect_with_google_button.dart';
+import '../homepage.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/connect_with_google_button.dart';
 
 
 class LoginPage extends StatefulWidget {

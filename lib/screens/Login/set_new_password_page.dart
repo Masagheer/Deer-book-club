@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'verify_email_page.dart';
-import 'homepage.dart';
-import 'package:deer_bookclub_app/widgets/bottom_sheet_popup.dart';
-import 'package:deer_bookclub_app/widgets/page_heading.dart';
-import 'package:deer_bookclub_app/widgets/custom_input_field.dart';
-import 'package:deer_bookclub_app/widgets/gradient_button.dart';
-import 'package:deer_bookclub_app/widgets/go_back_button.dart';
+import '../homepage.dart';
+import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
+import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
+import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/go_back_button.dart';
 
 // Set New password
 class SetNewPassword extends StatefulWidget {

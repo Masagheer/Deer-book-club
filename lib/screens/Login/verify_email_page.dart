@@ -3,9 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'forget_password_page.dart';
 import 'set_new_password_page.dart';
-import 'package:deer_bookclub_app/widgets/page_heading.dart';
-import 'package:deer_bookclub_app/widgets/gradient_button.dart';
-import 'package:deer_bookclub_app/widgets/go_back_button.dart';
+import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/go_back_button.dart';
 
 // Verify email
 class VerifyEmailPage extends StatefulWidget {

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'login_page.dart';
-import 'homepage.dart';
-import 'package:deer_bookclub_app/widgets/page_heading.dart';
-import 'package:deer_bookclub_app/widgets/custom_input_field.dart';
-import 'package:deer_bookclub_app/widgets/gradient_button.dart';
-import 'package:deer_bookclub_app/widgets/connect_with_google_button.dart';
+import '../homepage.dart';
+import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
+import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/connect_with_google_button.dart';
 
 // Sign Up Page
 class SignUpPage extends StatefulWidget {

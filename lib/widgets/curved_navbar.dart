@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/screens/homepage.dart';
-import 'package:deer_bookclub_app/screens/bookclubs_page.dart';
+import 'package:deer_bookclub_app/screens/bookclub/bookclubs_page.dart';
 
 class CurvedNavbar extends StatefulWidget{
   final int selectedIndex;
