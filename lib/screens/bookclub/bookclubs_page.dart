@@ -174,6 +174,7 @@ class BookclubDetailsPage extends StatefulWidget{
 
 class _BookclubDetailsState extends State<StatefulWidget>{
   final bool copied = false;
+  int selectedIndex = 1;
 
   @override
   Widget build(BuildContext context) {
@@ -210,18 +211,18 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     ),
                   ),
 
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 12),
 
                   // TITLE
                   Text(
                     "Deer Bookclub",
                     style: GoogleFonts.breeSerif(
-                      fontSize: 20,
+                      fontSize: 18,
                       color: Colors.black,
                     ),
                   ),
 
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 2),
 
                   // CREATOR
                   Row(
@@ -269,7 +270,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     ),
                   ),
 
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 0),
 
                   // INVITE LINK
                   GestureDetector(
@@ -301,7 +302,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     ),
                   ),
 
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 20),
 
                   // STATS ROW
                   Row(
@@ -321,7 +322,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                   const SizedBox(height: 15),
 
                   Divider(
-                    color: Colors.black.withOpacity(0.08),
+                    color: Colors.black.withOpacity(0.1),
                   ),
 
                   const SizedBox(height: 15),
@@ -340,8 +341,8 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     children: [
 
                       Container(
-                        width: 149,
-                        height: 232,
+                        width: 130,
+                        height: 202,
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
                           borderRadius:
@@ -373,13 +374,13 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     ],
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
 
-                  Divider(
-                    color: Colors.black.withOpacity(0.08),
-                  ),
+                  // Divider(
+                  //   color: Colors.black.withOpacity(0.1),
+                  // ),
 
-                  const SizedBox(height: 15),
+                  // const SizedBox(height: 15),
 
                   // ANNOUNCEMENTS
                   _sectionHeader(
@@ -408,7 +409,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     time: "07: 00 PM",
                   ),
 
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 24),
 
                   // Divider(
                   //   color: Colors.black.withOpacity(0.08),
@@ -477,7 +478,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                   const SizedBox(height: 15),
 
                   Divider(
-                    color: Colors.black.withOpacity(0.08),
+                    color: Colors.black.withOpacity(0.1),
                   ),
 
                   const SizedBox(height: 10),
@@ -537,9 +538,21 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+
+                  const SizedBox(height: 40),
                 ],
               ),
             ),
+          ),
+
+          // Navbar
+          CurvedNavbar(
+            selectedIndex: selectedIndex, 
+            onChanged: (index) {
+              setState(() {
+                selectedIndex = index;
+              });
+            }
           ),
 
           // HEADER
@@ -564,7 +577,7 @@ Widget _statItem(String number, String label) {
       Text(
         number,
         style: GoogleFonts.breeSerif(
-          fontSize: 15,
+          fontSize: 17,
         ),
       ),
 
@@ -573,7 +586,7 @@ Widget _statItem(String number, String label) {
       Text(
         label,
         style: GoogleFonts.figtree(
-          fontSize: 11,
+          fontSize: 13,
           color: Color(0xFFA2A2A2),
         ),
       ),
@@ -644,77 +657,79 @@ Widget _announcementCard({
       ),
     ),
 
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
 
-        // Pink accent bar
-        Container(
-          width: 5,
-          height: 60,
+          // Pink accent bar
+          Container(
+            width: 5,
+            // height: 60,
 
-          decoration: BoxDecoration(
-            color: const Color(0xFFF5B7C4),
-            borderRadius: BorderRadius.circular(20),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5B7C4),
+              borderRadius: BorderRadius.circular(20),
+            ),
           ),
-        ),
 
-        const SizedBox(width: 12),
+          const SizedBox(width: 12),
 
-        // Text
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          // Text
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+
+                Text(
+                  title,
+                  style: GoogleFonts.breeSerif(
+                    fontSize: 14,
+                    color: Colors.black,
+                  ),
+                ),
+
+                const SizedBox(height: 4),
+
+                Text(
+                  message,
+                  style: GoogleFonts.figtree(
+                    fontSize: 12,
+                    color: const Color(0xFFA2A2A2),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 12),
+
+          // Date
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
 
               Text(
-                title,
-                style: GoogleFonts.breeSerif(
-                  fontSize: 14,
-                  color: Colors.black,
+                date,
+                style: GoogleFonts.figtree(
+                  fontSize: 11,
+                  color: const Color(0xFFA2A2A2),
                 ),
               ),
 
               const SizedBox(height: 4),
 
               Text(
-                message,
+                time,
                 style: GoogleFonts.figtree(
-                  fontSize: 12,
+                  fontSize: 11,
                   color: const Color(0xFFA2A2A2),
                 ),
               ),
             ],
           ),
-        ),
-
-        const SizedBox(width: 12),
-
-        // Date
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-
-            Text(
-              date,
-              style: GoogleFonts.figtree(
-                fontSize: 11,
-                color: const Color(0xFFA2A2A2),
-              ),
-            ),
-
-            const SizedBox(height: 4),
-
-            Text(
-              time,
-              style: GoogleFonts.figtree(
-                fontSize: 11,
-                color: const Color(0xFFA2A2A2),
-              ),
-            ),
-          ],
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
