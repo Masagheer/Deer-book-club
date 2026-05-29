@@ -173,7 +173,7 @@ class BookclubDetailsPage extends StatefulWidget{
 }
 
 class _BookclubDetailsState extends State<StatefulWidget>{
-  final bool copied = false;
+  bool copied = false;
   int selectedIndex = 1;
 
   @override
@@ -274,7 +274,23 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                   // INVITE LINK
                   GestureDetector(
-                    onTap: () {},
+                    onTap: () {
+                      setState(() {
+                        copied = true;
+
+                        // snackbar
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text("Copied",
+                            style: GoogleFonts.figtree(
+                              color: Colors.white,
+                            ),
+                            ),
+                            backgroundColor: Color(0xFFE74265),
+                          )
+                        );
+                      });
+                    },
 
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -293,7 +309,13 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                         const SizedBox(width: 7),
 
-                        Icon(
+                        copied
+                        ? Icon(
+                          Icons.done_all_rounded,
+                          color: Color(0xFFE74265),
+                          size: 17,
+                        )
+                      : Icon(
                           Icons.content_copy_rounded,
                           color: Color(0xFFE74265),
                           size: 17,
@@ -460,15 +482,23 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     children: [
 
                       _pastBook(
-                        image: "assets/bookcover.png",
+                        image: "assets/bookcover4.png",
                         title: "House Of Hollow",
                         author: "Rachel Gillig",
                       ),
 
-                      SizedBox(width: 10,),
+                      SizedBox(width: 7,),
 
                       _pastBook(
-                        image: "assets/bookcover2.png",
+                        image: "assets/bookcover3.png",
+                        title: "Rat Queens",
+                        author: "Tana French",
+                      ),
+
+                      SizedBox(width: 7,),
+
+                      _pastBook(
+                        image: "assets/bookcover5.png",
                         title: "The Likeness",
                         author: "Tana French",
                       ),
@@ -873,7 +903,7 @@ Widget _pastBook({
   double rating = 0,
 }) {
   return SizedBox(
-    width: 110,
+    width: 100,
 
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -888,8 +918,8 @@ Widget _pastBook({
 
               child: Image.asset(
                 image,
-                width: 110,
-                height: 165,
+                width: 100,
+                height: 155,
                 fit: BoxFit.cover,
               ),
             ),
@@ -937,7 +967,7 @@ Widget _pastBook({
           ],
         ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: 5),
 
         // Title
         Text(
@@ -946,7 +976,7 @@ Widget _pastBook({
           overflow: TextOverflow.ellipsis,
 
           style: GoogleFonts.breeSerif(
-            fontSize: 13,
+            fontSize: 11,
             color: Colors.black,
           ),
         ),
@@ -960,7 +990,7 @@ Widget _pastBook({
           overflow: TextOverflow.ellipsis,
 
           style: GoogleFonts.figtree(
-            fontSize: 11,
+            fontSize: 9,
             color: const Color(0xFFA2A2A2),
           ),
         ),
