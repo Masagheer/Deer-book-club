@@ -36,28 +36,45 @@ class GoBackHeaderTab extends StatelessWidget{
             child: Padding(
               padding: EdgeInsets.only(left: 30, right: 30, top: 40, bottom: 10,),
               child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    GoBackButton(
-                      label: goBackLabel,
-                      onPressed: onPressed,
+                children: [
+
+                  // LEFT
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: GoBackButton(
+                        label: goBackLabel,
+                        onPressed: onPressed,
+                      ),
                     ),
-                    SizedBox(width: 30,),
-                    Text(pageName,
+                  ),
+
+                  // CENTER TITLE
+                  Text(
+                    pageName,
                     style: GoogleFonts.figtree(
                       color: Colors.black,
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                     ),
+                  ),
+
+                  // RIGHT ICON
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: icon != null
+                          ? GestureDetector(
+                              onTap: onIconPressed,
+                              child: SvgPicture.asset(
+                                icon!,
+                                width: 20,
+                              ),
+                            )
+                          : const SizedBox(),
                     ),
-                    icon != null
-                    ? GestureDetector(
-                      onTap: onIconPressed,
-                      child: SvgPicture.asset(icon!),
-                    )
-                    : SizedBox(),
-                  ],
+                  ),
+                ],
               ),
             ),
           ),

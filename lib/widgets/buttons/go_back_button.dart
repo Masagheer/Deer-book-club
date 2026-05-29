@@ -30,7 +30,7 @@ class GoBackButton extends StatelessWidget {
               Text(
                 label,
                 style: GoogleFonts.figtree(
-                  fontSize: 15,
+                  fontSize: 13,
                   color: Colors.black,
                 ),
               ),

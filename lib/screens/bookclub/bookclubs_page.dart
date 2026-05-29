@@ -186,7 +186,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
           SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.only(
-                top: 110,
+                top: 70,
                 left: 24,
                 right: 24,
                 bottom: 140,
@@ -198,8 +198,8 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                   // COVER IMAGE
                   Container(
-                    width: 130,
-                    height: 130,
+                    width: 100,
+                    height: 100,
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
                     ),
@@ -210,18 +210,18 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 15),
 
                   // TITLE
                   Text(
                     "Deer Bookclub",
                     style: GoogleFonts.breeSerif(
-                      fontSize: 24,
+                      fontSize: 20,
                       color: Colors.black,
                     ),
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 7),
 
                   // CREATOR
                   Row(
@@ -239,7 +239,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                       Text(
                         "Mehad",
                         style: GoogleFonts.breeSerif(
-                          fontSize: 16,
+                          fontSize: 12,
                         ),
                       ),
 
@@ -247,7 +247,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                       SvgPicture.asset(
                         "assets/svgs/badge.svg",
-                        width: 16,
+                        width: 12,
                       ),
                     ],
                   ),
@@ -263,13 +263,13 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                       "This is a private bookclub so please dont dm me <3",
                       textAlign: TextAlign.center,
                       style: GoogleFonts.breeSerif(
-                        fontSize: 14,
+                        fontSize: 12,
                         color: Colors.black,
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 5),
 
                   // INVITE LINK
                   GestureDetector(
@@ -282,7 +282,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                         Text(
                           "Invite Members via Link",
                           style: GoogleFonts.figtree(
-                            fontSize: 16,
+                            fontSize: 13,
                             color: const Color(0xFFE74265),
                             decoration: TextDecoration.underline,
                             decorationColor:
@@ -290,18 +290,18 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                           ),
                         ),
 
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 7),
 
                         Icon(
                           Icons.content_copy_rounded,
                           color: Color(0xFFE74265),
-                          size: 22,
+                          size: 17,
                         ),
                       ],
                     ),
                   ),
 
-                  const SizedBox(height: 34),
+                  const SizedBox(height: 15),
 
                   // STATS ROW
                   Row(
@@ -318,18 +318,19 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     ],
                   ),
 
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 15),
 
                   Divider(
                     color: Colors.black.withOpacity(0.08),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 15),
 
                   // CURRENT BOOK HEADER
                   _sectionHeader(
                     title: "Current Book",
                     action: "View More",
+                    onTap: (){},
                   ),
 
                   const SizedBox(height: 20),
@@ -339,8 +340,8 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     children: [
 
                       Container(
-                        width: 105,
-                        height: 160,
+                        width: 149,
+                        height: 232,
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
                           borderRadius:
@@ -348,42 +349,45 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                         ),
 
                         child: Image.asset(
-                          'assets/book.png',
+                          'assets/bookcover.png',
                           fit: BoxFit.cover,
                         ),
                       ),
 
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 5),
 
                       Text(
                         "One Dark Window",
                         style: GoogleFonts.breeSerif(
-                          fontSize: 16,
+                          fontSize: 13,
                         ),
                       ),
 
                       Text(
                         "Rachel Gillig",
                         style: GoogleFonts.figtree(
-                          fontSize: 13,
+                          fontSize: 11,
                           color: Color(0xFFA2A2A2),
                         ),
                       ),
                     ],
                   ),
 
-                  const SizedBox(height: 34),
+                  const SizedBox(height: 20),
 
                   Divider(
                     color: Colors.black.withOpacity(0.08),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 15),
 
                   // ANNOUNCEMENTS
                   _sectionHeader(
                     title: "Announcements",
                     action: "View All",
+                    onTap: () {
+                      
+                    },
                   ),
 
                   const SizedBox(height: 18),
@@ -395,7 +399,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     time: "07: 00 PM",
                   ),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 0),
 
                   _announcementCard(
                     title: "We’re extending the deadline ",
@@ -404,71 +408,79 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     time: "07: 00 PM",
                   ),
 
-                  const SizedBox(height: 34),
+                  const SizedBox(height: 15),
 
-                  Divider(
-                    color: Colors.black.withOpacity(0.08),
-                  ),
+                  // Divider(
+                  //   color: Colors.black.withOpacity(0.08),
+                  // ),
 
-                  const SizedBox(height: 24),
+                  // const SizedBox(height: 24),
 
                   // BOOK POLL
                   _sectionHeader(
                     title: "Book Poll",
                     action: "View Votes",
+                    onTap: () {
+                      
+                    },
                   ),
 
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 20),
 
                   _pollCard(selected: true),
 
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 0),
 
                   _pollCard(selected: false),
 
-                  const SizedBox(height: 34),
+                  // const SizedBox(height: 15),
 
-                  Divider(
-                    color: Colors.black.withOpacity(0.08),
-                  ),
+                  // Divider(
+                  //   color: Colors.black.withOpacity(0.08),
+                  // ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
 
                   // PAST BOOKS
                   _sectionHeader(
                     title: "Past Books",
                     action: "View All",
+                    onTap: () {
+                      
+                    },
                   ),
 
                   const SizedBox(height: 20),
 
                   Row(
                     mainAxisAlignment:
-                        MainAxisAlignment.spaceBetween,
+                        MainAxisAlignment.start,
 
                     children: [
 
                       _pastBook(
-                        image: "assets/bookcover.ong",
+                        image: "assets/bookcover.png",
                         title: "House Of Hollow",
                         author: "Rachel Gillig",
                       ),
 
+                      SizedBox(width: 10,),
+
                       _pastBook(
-                        image: "assets/bookcover2.ong",
+                        image: "assets/bookcover2.png",
                         title: "The Likeness",
                         author: "Tana French",
                       ),
                     ],
                   ),
 
-                  const SizedBox(height: 34),
+                  const SizedBox(height: 15),
 
                   Divider(
                     color: Colors.black.withOpacity(0.08),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 10),
 
                   // RULES
                   Row(
@@ -481,8 +493,8 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                         children: [
 
                           SvgPicture.asset(
-                            "assets/svgs/shield.svg",
-                            width: 18,
+                            "assets/svgs/badge.svg",
+                            width: 13,
                           ),
 
                           const SizedBox(width: 10),
@@ -490,7 +502,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                           Text(
                             "Bookclub Rules",
                             style: GoogleFonts.breeSerif(
-                              fontSize: 16,
+                              fontSize: 14,
                             ),
                           ),
                         ],
@@ -504,7 +516,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     ],
                   ),
 
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 35),
 
                   Text(
                     "Leaving the Bookclub will delete everything related to the bookclub including the books, book progress, and discussions.",
@@ -537,7 +549,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
             onPressed: () {
               Navigator.pop(context);
             },
-            icon: 'assets/svgs/edit.svg',
+            icon: 'assets/svgs/edit_pen.svg',
             onIconPressed: () {},
           ),
         ],
@@ -552,16 +564,16 @@ Widget _statItem(String number, String label) {
       Text(
         number,
         style: GoogleFonts.breeSerif(
-          fontSize: 22,
+          fontSize: 15,
         ),
       ),
 
-      const SizedBox(height: 4),
+      const SizedBox(height: 0),
 
       Text(
         label,
         style: GoogleFonts.figtree(
-          fontSize: 13,
+          fontSize: 11,
           color: Color(0xFFA2A2A2),
         ),
       ),
@@ -572,6 +584,7 @@ Widget _statItem(String number, String label) {
 Widget _sectionHeader({
   required String title,
   required String action,
+  required VoidCallback onTap,
 }) {
   return Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -579,30 +592,33 @@ Widget _sectionHeader({
 
       Text(
         title,
-        style: GoogleFonts.breeSerif(
-          fontSize: 18,
+        style: GoogleFonts.figtree(
+          fontSize: 13,
         ),
       ),
 
-      Row(
-        children: [
+      GestureDetector(
+        onTap: onTap,
+        child: Row(
+          children: [
 
-          Text(
-            action,
-            style: GoogleFonts.figtree(
-              fontSize: 14,
+            Text(
+              action,
+              style: GoogleFonts.figtree(
+                fontSize: 14,
+                color: Color(0xFFE74265),
+              ),
+            ),
+
+            const SizedBox(width: 6),
+
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 13,
               color: Color(0xFFE74265),
             ),
-          ),
-
-          const SizedBox(width: 6),
-
-          Icon(
-            Icons.arrow_forward_ios_rounded,
-            size: 14,
-            color: Color(0xFFE74265),
-          ),
-        ],
+          ],
+        ),
       ),
     ],
   );
@@ -624,7 +640,7 @@ Widget _announcementCard({
       borderRadius: BorderRadius.circular(12),
 
       border: Border.all(
-        color: Colors.black.withOpacity(0.06),
+        color: Colors.black.withOpacity(0.1),
       ),
     ),
 
@@ -728,7 +744,7 @@ Widget _pollCard({
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: Image.asset(
-            'assets/books/one_dark_window.png',
+            'assets/bookcover.png',
             width: 58,
             height: 88,
             fit: BoxFit.cover,
