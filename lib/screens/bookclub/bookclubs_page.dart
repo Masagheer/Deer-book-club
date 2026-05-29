@@ -1,3 +1,4 @@
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -176,6 +177,15 @@ class _BookclubDetailsState extends State<StatefulWidget>{
   bool copied = false;
   int selectedIndex = 1;
 
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      showBookclubRulesPopup(context);
+    });
+  }
+  
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -514,37 +524,42 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                   const SizedBox(height: 10),
 
                   // RULES
-                  Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.spaceBetween,
+                  GestureDetector(
+                    onTap: () {
+                      showBookclubRulesPopup(context);
+                    },
+                    child: Row(
+                      mainAxisAlignment:
+                          MainAxisAlignment.spaceBetween,
 
-                    children: [
+                      children: [
 
-                      Row(
-                        children: [
+                        Row(
+                          children: [
 
-                          SvgPicture.asset(
-                            "assets/svgs/badge.svg",
-                            width: 13,
-                          ),
-
-                          const SizedBox(width: 10),
-
-                          Text(
-                            "Bookclub Rules",
-                            style: GoogleFonts.breeSerif(
-                              fontSize: 14,
+                            SvgPicture.asset(
+                              "assets/svgs/badge.svg",
+                              width: 13,
                             ),
-                          ),
-                        ],
-                      ),
 
-                      Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 18,
-                        color: Color(0xFFE74265),
-                      ),
-                    ],
+                            const SizedBox(width: 10),
+
+                            Text(
+                              "Bookclub Rules",
+                              style: GoogleFonts.breeSerif(
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 18,
+                          color: Color(0xFFE74265),
+                        ),
+                      ],
+                    ),
                   ),
 
                   const SizedBox(height: 35),
@@ -999,138 +1014,6 @@ class _PollCardState extends State<PollCard> {
   }
 }
 
-// Widget _pollCard({
-//   required bool selected,
-// }) {
-//   return Container(
-//     margin: const EdgeInsets.only(bottom: 14),
-//     padding: const EdgeInsets.all(12),
-
-//     decoration: BoxDecoration(
-//       color: Colors.white,
-
-//       borderRadius: BorderRadius.circular(12),
-
-//       border: Border.all(
-//         color: Colors.black.withOpacity(0.06),
-//       ),
-//     ),
-
-//     child: Row(
-//       crossAxisAlignment: CrossAxisAlignment.start,
-//       children: [
-
-//         // Book Cover
-//         ClipRRect(
-//           borderRadius: BorderRadius.circular(8),
-//           child: Image.asset(
-//             'assets/bookcover.png',
-//             width: 58,
-//             height: 88,
-//             fit: BoxFit.cover,
-//           ),
-//         ),
-
-//         const SizedBox(width: 12),
-
-//         // Info
-//         Expanded(
-//           child: Column(
-//             crossAxisAlignment: CrossAxisAlignment.start,
-//             children: [
-
-//               Row(
-//                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//                 crossAxisAlignment: CrossAxisAlignment.start,
-//                 children: [
-
-//                   Expanded(
-//                     child: Text(
-//                       "One Dark Window",
-//                       style: GoogleFonts.breeSerif(
-//                         fontSize: 14,
-//                         color: Colors.black,
-//                       ),
-//                     ),
-//                   ),
-
-//                   Container(
-//                     width: 24,
-//                     height: 24,
-
-//                     decoration: BoxDecoration(
-//                       shape: BoxShape.circle,
-
-//                       border: Border.all(
-//                         color: const Color(0xFFE74265),
-//                         width: 1.5,
-//                       ),
-
-//                       color: selected
-//                           ? const Color(0xFFE74265)
-//                           : Colors.transparent,
-//                     ),
-
-//                     child: selected
-//                         ? const Icon(
-//                             Icons.check,
-//                             size: 14,
-//                             color: Colors.white,
-//                           )
-//                         : null,
-//                   ),
-//                 ],
-//               ),
-
-//               const SizedBox(height: 6),
-
-//               RichText(
-//                 text: TextSpan(
-//                   style: GoogleFonts.figtree(
-//                     fontSize: 12,
-//                     color: const Color(0xFF4B4B4B),
-//                     height: 1.4,
-//                   ),
-
-//                   children: [
-//                     const TextSpan(
-//                       text:
-//                           "Elspeth needs a monster. The monster needs her. Elspeth Spindle needs more than luck to stay safe. ",
-//                     ),
-
-//                     TextSpan(
-//                       text: "more",
-//                       style: GoogleFonts.figtree(
-//                         color: const Color(0xFFE74265),
-//                         fontWeight: FontWeight.w600,
-//                       ),
-//                     ),
-//                   ],
-//                 ),
-//               ),
-
-//               const SizedBox(height: 10),
-
-//               // Poll progress bar
-//               ClipRRect(
-//                 borderRadius: BorderRadius.circular(999),
-//                 child: LinearProgressIndicator(
-//                   value: selected ? 0.75 : 0.15,
-//                   minHeight: 6,
-//                   backgroundColor: const Color(0xFFF1F1F1),
-//                   valueColor: AlwaysStoppedAnimation(
-//                     const Color(0xFFE74265),
-//                   ),
-//                 ),
-//               ),
-//             ],
-//           ),
-//         ),
-//       ],
-//     ),
-//   );
-// }
-
 Widget _pastBook({
   required String image,
   required String title,
@@ -1231,5 +1114,155 @@ Widget _pastBook({
         ),
       ],
     ),
+  );
+}
+
+void showBookclubRulesPopup(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+
+    builder: (context) {
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+
+          // MAIN POPUP
+          Container(
+            height: 430,
+
+            margin: const EdgeInsets.only(top: 50),
+
+            decoration: const BoxDecoration(
+              image: DecorationImage(
+                image: AssetImage(
+                  'assets/Bookcub-rules-popup.png',
+                ),
+                fit: BoxFit.cover,
+              ),
+            ),
+
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 28,
+              ),
+
+              child: Column(
+                children: [
+
+                  const SizedBox(height: 100),
+
+                  // TITLE
+                  Text(
+                    "Bookclub Rules",
+                    style: GoogleFonts.breeSerif(
+                      fontSize: 22,
+                      color: Colors.black,
+                    ),
+                  ),
+
+                  const SizedBox(height: 45),
+
+                  // RULES
+                  Text(
+                    "1. Be Respectful",
+                    textAlign: TextAlign.center,
+
+                    style: GoogleFonts.figtree(
+                      fontSize: 16,
+                      // fontWeight: FontWeight.w700,
+                      color: const Color(0xFFA2A2A2),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  Text(
+                    "2. Spoilers must be hidden.\nThey will not be tolerated.",
+                    textAlign: TextAlign.center,
+
+                    style: GoogleFonts.figtree(
+                      fontSize: 16,
+                      // fontWeight: FontWeight.w700,
+                      color: const Color(0xFFA2A2A2),
+                    ),
+                  ),
+
+                  const Spacer(),
+
+                  // DONE BUTTON
+                  GradientButton(
+                    label: "Done", 
+                    onPressed: (){
+                      Navigator.pop(context);
+                    }
+                  ),
+
+                  const SizedBox(height: 35),
+                ],
+              ),
+            ),
+          ),
+
+          // FLOATING PROFILE IMAGE
+          Positioned(
+            top: 63,
+            left: 0,
+            right: 0,
+
+            child: Center(
+              child: Container(
+                width: 63,
+                height: 63,
+
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                ),
+
+                child: Padding(
+                  padding: const EdgeInsets.all(0),
+
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/default_bookclub.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // CLOSE BUTTON
+          Positioned(
+            top: 100,
+            right: 15,
+
+            child: GestureDetector(
+              onTap: () {
+                Navigator.pop(context);
+              },
+
+              child: Container(
+                width: 34,
+                height: 34,
+
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFF1F1F1),
+                ),
+
+                child: const Icon(
+                  Icons.close,
+                  color: Color(0xFFA2A2A2),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
   );
 }
