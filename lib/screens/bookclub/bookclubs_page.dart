@@ -450,11 +450,11 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                   const SizedBox(height: 20),
 
-                  _pollCard(selected: true),
+                  PollCard(),
 
                   const SizedBox(height: 0),
 
-                  _pollCard(selected: false),
+                  PollCard(),
 
                   // const SizedBox(height: 15),
 
@@ -764,137 +764,372 @@ Widget _announcementCard({
   );
 }
 
-Widget _pollCard({
-  required bool selected,
-}) {
-  return Container(
-    margin: const EdgeInsets.only(bottom: 14),
-    padding: const EdgeInsets.all(12),
+class PollCard extends StatefulWidget {
+  const PollCard({super.key});
 
-    decoration: BoxDecoration(
-      color: Colors.white,
+  @override
+  State<PollCard> createState() => _PollCardState();
+}
 
-      borderRadius: BorderRadius.circular(12),
+class _PollCardState extends State<PollCard> {
+  bool selected = false;
+  double progress = 0.15;
 
-      border: Border.all(
-        color: Colors.black.withOpacity(0.06),
-      ),
-    ),
+  void vote() {
+    setState(() {
+      selected = !selected;
 
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+      progress = selected ? 0.75 : 0.15;
+    });
+  }
 
-        // Book Cover
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.asset(
-            'assets/bookcover.png',
-            width: 58,
-            height: 88,
-            fit: BoxFit.cover,
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: vote,
+
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOut,
+
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(12),
+
+        decoration: BoxDecoration(
+          color: Colors.white,
+
+          borderRadius: BorderRadius.circular(12),
+
+          border: Border.all(
+            color: selected
+                ? const Color(0xFFE74265).withOpacity(0.3)
+                : Colors.black.withOpacity(0.06),
           ),
+
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFFE74265)
+                        .withOpacity(0.08),
+                    blurRadius: 18,
+                    spreadRadius: 1,
+                  ),
+                ]
+              : [],
         ),
 
-        const SizedBox(width: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
 
-        // Info
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+            // COVER
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset(
+                'assets/bookcover.png',
+                width: 58,
+                height: 88,
+                fit: BoxFit.cover,
+              ),
+            ),
 
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(width: 12),
+
+            // INFO
+            Expanded(
+              child: Column(
+                crossAxisAlignment:
+                    CrossAxisAlignment.start,
                 children: [
 
-                  Expanded(
-                    child: Text(
-                      "One Dark Window",
-                      style: GoogleFonts.breeSerif(
-                        fontSize: 14,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
+                  // TITLE + RADIO
+                  Row(
+                    mainAxisAlignment:
+                        MainAxisAlignment.spaceBetween,
 
-                  Container(
-                    width: 24,
-                    height: 24,
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
 
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
+                    children: [
 
-                      border: Border.all(
-                        color: const Color(0xFFE74265),
-                        width: 1.5,
+                      Expanded(
+                        child: Text(
+                          "One Dark Window",
+                          style: GoogleFonts.breeSerif(
+                            fontSize: 14,
+                            color: Colors.black,
+                          ),
+                        ),
                       ),
 
-                      color: selected
-                          ? const Color(0xFFE74265)
-                          : Colors.transparent,
-                    ),
+                      AnimatedContainer(
+                        duration:
+                            const Duration(milliseconds: 220),
 
-                    child: selected
-                        ? const Icon(
+                        curve: Curves.easeOut,
+
+                        width: 24,
+                        height: 24,
+
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+
+                          border: Border.all(
+                            color:
+                                const Color(0xFFE74265),
+                            width: 1.5,
+                          ),
+
+                          color: selected
+                              ? const Color(0xFFE74265)
+                              : Colors.transparent,
+                        ),
+
+                        child: AnimatedScale(
+                          duration:
+                              const Duration(milliseconds: 200),
+
+                          scale: selected ? 1 : 0,
+
+                          child: const Icon(
                             Icons.check,
                             size: 14,
                             color: Colors.white,
-                          )
-                        : null,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  // DESCRIPTION
+                  RichText(
+                    text: TextSpan(
+                      style: GoogleFonts.figtree(
+                        fontSize: 12,
+                        color: const Color(0xFF4B4B4B),
+                        height: 1.4,
+                      ),
+
+                      children: [
+
+                        const TextSpan(
+                          text:
+                              "Elspeth needs a monster. The monster needs her. Elspeth Spindle needs more than luck to stay safe. ",
+                        ),
+
+                        WidgetSpan(
+                          alignment:
+                              PlaceholderAlignment.middle,
+
+                          child: GestureDetector(
+                            onTap: () {
+
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const BookclubDetailsPage(),
+                                ),
+                              );
+                            },
+
+                            child: Text(
+                              "more",
+                              style: GoogleFonts.figtree(
+                                color:
+                                    const Color(0xFFE74265),
+
+                                fontWeight:
+                                    FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // PROGRESS
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(
+                      begin: 0,
+                      end: progress,
+                    ),
+
+                    duration:
+                        const Duration(milliseconds: 450),
+
+                    curve: Curves.easeOutCubic,
+
+                    builder: (
+                      context,
+                      value,
+                      child,
+                    ) {
+                      return ClipRRect(
+                        borderRadius:
+                            BorderRadius.circular(999),
+
+                        child: LinearProgressIndicator(
+                          value: value,
+                          minHeight: 6,
+
+                          backgroundColor:
+                              const Color(0xFFF1F1F1),
+
+                          valueColor:
+                              const AlwaysStoppedAnimation(
+                            Color(0xFFE74265),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
-
-              const SizedBox(height: 6),
-
-              RichText(
-                text: TextSpan(
-                  style: GoogleFonts.figtree(
-                    fontSize: 12,
-                    color: const Color(0xFF4B4B4B),
-                    height: 1.4,
-                  ),
-
-                  children: [
-                    const TextSpan(
-                      text:
-                          "Elspeth needs a monster. The monster needs her. Elspeth Spindle needs more than luck to stay safe. ",
-                    ),
-
-                    TextSpan(
-                      text: "more",
-                      style: GoogleFonts.figtree(
-                        color: const Color(0xFFE74265),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              // Poll progress bar
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  value: selected ? 0.75 : 0.15,
-                  minHeight: 6,
-                  backgroundColor: const Color(0xFFF1F1F1),
-                  valueColor: AlwaysStoppedAnimation(
-                    const Color(0xFFE74265),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
+
+// Widget _pollCard({
+//   required bool selected,
+// }) {
+//   return Container(
+//     margin: const EdgeInsets.only(bottom: 14),
+//     padding: const EdgeInsets.all(12),
+
+//     decoration: BoxDecoration(
+//       color: Colors.white,
+
+//       borderRadius: BorderRadius.circular(12),
+
+//       border: Border.all(
+//         color: Colors.black.withOpacity(0.06),
+//       ),
+//     ),
+
+//     child: Row(
+//       crossAxisAlignment: CrossAxisAlignment.start,
+//       children: [
+
+//         // Book Cover
+//         ClipRRect(
+//           borderRadius: BorderRadius.circular(8),
+//           child: Image.asset(
+//             'assets/bookcover.png',
+//             width: 58,
+//             height: 88,
+//             fit: BoxFit.cover,
+//           ),
+//         ),
+
+//         const SizedBox(width: 12),
+
+//         // Info
+//         Expanded(
+//           child: Column(
+//             crossAxisAlignment: CrossAxisAlignment.start,
+//             children: [
+
+//               Row(
+//                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+//                 crossAxisAlignment: CrossAxisAlignment.start,
+//                 children: [
+
+//                   Expanded(
+//                     child: Text(
+//                       "One Dark Window",
+//                       style: GoogleFonts.breeSerif(
+//                         fontSize: 14,
+//                         color: Colors.black,
+//                       ),
+//                     ),
+//                   ),
+
+//                   Container(
+//                     width: 24,
+//                     height: 24,
+
+//                     decoration: BoxDecoration(
+//                       shape: BoxShape.circle,
+
+//                       border: Border.all(
+//                         color: const Color(0xFFE74265),
+//                         width: 1.5,
+//                       ),
+
+//                       color: selected
+//                           ? const Color(0xFFE74265)
+//                           : Colors.transparent,
+//                     ),
+
+//                     child: selected
+//                         ? const Icon(
+//                             Icons.check,
+//                             size: 14,
+//                             color: Colors.white,
+//                           )
+//                         : null,
+//                   ),
+//                 ],
+//               ),
+
+//               const SizedBox(height: 6),
+
+//               RichText(
+//                 text: TextSpan(
+//                   style: GoogleFonts.figtree(
+//                     fontSize: 12,
+//                     color: const Color(0xFF4B4B4B),
+//                     height: 1.4,
+//                   ),
+
+//                   children: [
+//                     const TextSpan(
+//                       text:
+//                           "Elspeth needs a monster. The monster needs her. Elspeth Spindle needs more than luck to stay safe. ",
+//                     ),
+
+//                     TextSpan(
+//                       text: "more",
+//                       style: GoogleFonts.figtree(
+//                         color: const Color(0xFFE74265),
+//                         fontWeight: FontWeight.w600,
+//                       ),
+//                     ),
+//                   ],
+//                 ),
+//               ),
+
+//               const SizedBox(height: 10),
+
+//               // Poll progress bar
+//               ClipRRect(
+//                 borderRadius: BorderRadius.circular(999),
+//                 child: LinearProgressIndicator(
+//                   value: selected ? 0.75 : 0.15,
+//                   minHeight: 6,
+//                   backgroundColor: const Color(0xFFF1F1F1),
+//                   valueColor: AlwaysStoppedAnimation(
+//                     const Color(0xFFE74265),
+//                   ),
+//                 ),
+//               ),
+//             ],
+//           ),
+//         ),
+//       ],
+//     ),
+//   );
+// }
 
 Widget _pastBook({
   required String image,
