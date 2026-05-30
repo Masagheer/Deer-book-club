@@ -17,6 +17,7 @@ class BookclubSettingsPage extends StatefulWidget{
 }
 
 class _BookclubSettingsPage extends State<BookclubSettingsPage>{
+  int ruleCount = 1;
 
   @override
   Widget build(BuildContext context) {
@@ -52,9 +53,33 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                   child: Column(
                     children: [
                       SizedBox(height: 10,),
-                      CustomInputField(label: "Rule",),
+                      Column(
+                        children: [
+                          for (int i = 0; i <= ruleCount; i++)
+                            Column(
+                              children: [
+                                SizedBox(height: 10,),
+                                PlainInputField(
+                                  placeholder: "Rule",
+                                  onClose: () {
+                                    setState(() {
+                                      ruleCount--;
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
                       SizedBox(height: 20,),
-                      PlusCircle(size: 30,),
+                      GestureDetector(
+                        onTap: (){
+                          setState(() {
+                            ruleCount++;
+                          });
+                        },
+                        child: PlusCircle(size: 30,),
+                      ),
                       SizedBox(height: 20,),
                     ],
                   ),
