@@ -1,10 +1,11 @@
-import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'create_new_bookclub.dart';
+import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
+import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
   const BookclubSettingsPage({
@@ -30,8 +31,9 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                 SizedBox(height: 53,),
                 BookclubImagePicker(imageWidth: 130, editIconWidth: 30,),
                 SizedBox(height: 40,),
-                CustomCollapsible(
+                CollapsibleArrow(
                   title: "Basic Info",
+                  type: "Arrow",
                   child: Column(
                     children: [
                       CustomInputField(label: "Bookclub Name",),
@@ -43,7 +45,21 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                       ),
                     ],
                   ),
-                )
+                ),
+                CollapsibleArrow(
+                  title: "Bookclub Rules",
+                  type: "Toggle",
+                  child: Column(
+                    children: [
+                      SizedBox(height: 10,),
+                      CustomInputField(label: "Rule",),
+                      SizedBox(height: 20,),
+                      PlusCircle(size: 30,),
+                      SizedBox(height: 20,),
+                    ],
+                  ),
+                ),
+
               ],
             ),
           ),
@@ -61,23 +77,23 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   }
 }
 
-class CustomCollapsible extends StatefulWidget{
+class CollapsibleArrow extends StatefulWidget{
   final String title;
-  // final String type;
+  final String type;
   final Widget child;
   
-  const CustomCollapsible({
+  const CollapsibleArrow({
     super.key,
     required this.title,
-    // required this.type,
+    required this.type,
     required this.child,
   });
 
   @override
-  State<CustomCollapsible> createState() => _CollapsibleArrowState();
+  State<CollapsibleArrow> createState() => _CollapsibleArrowState();
 }
 
-class _CollapsibleArrowState extends State<CustomCollapsible>{
+class _CollapsibleArrowState extends State<CollapsibleArrow>{
   bool expanded = false;
   
   @override
@@ -92,34 +108,54 @@ class _CollapsibleArrowState extends State<CustomCollapsible>{
             onTap: (){
               setState(() {
                 expanded = !expanded;
-
               });
             },
-            child: Padding(
-              padding: EdgeInsetsGeometry.only(right: 40, left: 40),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(widget.title,
-                  style: GoogleFonts.breeSerif(
-                    fontSize: 14,
-                    color: Colors.black,
-                  ),
-                  ),
-                  AnimatedRotation(
-                    turns: expanded ? 0.5 : 0, 
-                    duration: Duration(milliseconds: 250),
-                    curve: Curves.easeOut,
-                      child: SizedBox(
-                        width: 12,
-                        child: SvgPicture.asset('assets/svgs/arrow.svg',
-                        fit: BoxFit.fill,
+            child: SizedBox(
+              height: 40,
+              child: Padding(
+                padding: EdgeInsetsGeometry.only(right: 40, left: 40),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(widget.title,
+                    style: GoogleFonts.breeSerif(
+                      fontSize: 14,
+                      color: Colors.black,
+                    ),
+                    ),
+                    if (widget.type == "Arrow")
+                    // SVG
+                    AnimatedRotation(
+                      turns: expanded ? 0.5 : 0, 
+                      duration: Duration(milliseconds: 250),
+                      curve: Curves.easeOut,
+                        child: SizedBox(
+                          width: 12,
+                          child: SvgPicture.asset('assets/svgs/arrow.svg',
+                          fit: BoxFit.fill,
+                          ),
                         ),
+                      )
+                    else if (widget.type == "Toggle")
+                      Transform.scale(
+                        scale: 0.8,
+                        child: Switch(
+                        value: expanded,
+                        onChanged: (value) {
+                          setState(() {
+                            expanded = !expanded;
+                          });
+                        },
+                        activeColor: Colors.white,
+                        activeTrackColor: const Color(0xFFE74265),
+                        inactiveThumbColor: Colors.white,
+                        inactiveTrackColor: Colors.grey.shade300,
                       ),
-                    )
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
+            )
           ),
 
           // Body
@@ -127,7 +163,7 @@ class _CollapsibleArrowState extends State<CustomCollapsible>{
             duration: Duration(milliseconds: 300),
             curve: Curves.easeOut,
             child: Padding(
-              padding: EdgeInsets.only(top: 10, right: 20, left: 20),
+              padding: EdgeInsets.only(top: 0, right: 40, left: 40),
               child: expanded
                 ? widget.child
                 : SizedBox(),

@@ -51,31 +51,44 @@ class PlusButton extends StatelessWidget {
             const SizedBox(width: 18),
 
             /// Pink Plus Button
-            Container(
-              width: 25,
-              height: 25,
-
-              decoration: BoxDecoration(
-                color: const Color(0xFFE74265),
-                shape: BoxShape.circle,
-
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFE74265).withOpacity(0.35),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-
-              child: Center(
-                child: SvgPicture.asset(
-                  'assets/svgs/plus.svg',
-                  width: 10,
-                ),
-              ),
-            ),
+            PlusCircle(size: 25,),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class PlusCircle extends StatelessWidget{
+  final double size;
+
+  const PlusCircle({
+    required this.size
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+
+      decoration: BoxDecoration(
+        color: const Color(0xFFE74265),
+        shape: BoxShape.circle,
+
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFE74265).withOpacity(0.35),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+
+      child: Center(
+        child: SvgPicture.asset(
+          'assets/svgs/plus.svg',
+          width: 10,
         ),
       ),
     );
