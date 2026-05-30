@@ -36,7 +36,7 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
                   
 
                   // Form
-                  BookclubImagePicker(),
+                  BookclubImagePicker(imageWidth: 210,),
                   SizedBox(height: 30,),
                   CustomInputField(label: "Bookclub Name"),
                   SizedBox(height: 20,),
@@ -82,16 +82,21 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
 }
 
 class BookclubImagePicker extends StatefulWidget {
-  const BookclubImagePicker({super.key});
+  final double imageWidth; 
+  final double? editIconWidth;
+
+  const BookclubImagePicker({
+    super.key,
+    required this.imageWidth,
+    this.editIconWidth,
+  });
 
   @override
   State<BookclubImagePicker> createState() =>
       _BookclubImagePickerState();
 }
 
-class _BookclubImagePickerState
-    extends State<BookclubImagePicker> {
-
+class _BookclubImagePickerState extends State<BookclubImagePicker> {
   File? selectedImage;
 
   Future<void> pickImage() async {
@@ -118,40 +123,48 @@ class _BookclubImagePickerState
         children: [
 
           // Main Circle
-          Container(
-            width: 210,
-            height: 210,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFFF7D7DE),
-              image: selectedImage != null
-                  ? DecorationImage(
-                      image: FileImage(selectedImage!),
-                      fit: BoxFit.cover,
+          GestureDetector(
+            onTap: pickImage,
+            child: Container(
+              width: widget.imageWidth,
+              height: widget.imageWidth,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFFF7D7DE),
+                image: selectedImage != null
+                    ? DecorationImage(
+                        image: FileImage(selectedImage!),
+                        fit: BoxFit.cover,
+                      )
+                    : null,
+              ),
+
+              child: selectedImage == null
+                  ? ClipOval(
+                      child: Image.asset(
+                        'assets/default_bookclub.png',
+                        fit: BoxFit.cover,
+                      ),
                     )
                   : null,
-            ),
-
-            child: selectedImage == null
-                ? ClipOval(
-                    child: Image.asset(
-                      'assets/default_bookclub.png',
-                      fit: BoxFit.cover,
-                    ),
-                  )
-                : null,
+            )
           ),
 
           // Edit Button
           Positioned(
-            bottom: 8,
+            bottom: widget.imageWidth / 26.25,
             right: 8,
             child: GestureDetector(
               onTap: pickImage,
 
               child: Container(
-                width: 48,
-                height: 48,
+                width:
+                  widget.editIconWidth != null
+                  ? widget.editIconWidth
+                  : widget.imageWidth / 4.375,
+                height: widget.editIconWidth != null
+                  ? widget.editIconWidth
+                  : widget.imageWidth / 4.375,
 
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -169,7 +182,12 @@ class _BookclubImagePickerState
                 child: Center(
                   child: SvgPicture.asset(
                     'assets/svgs/edit.svg',
-                    width: 20,
+                    width: widget.editIconWidth != null
+                    ? ((widget.editIconWidth!) - 10.0)
+                    : widget.imageWidth / 8.5,
+                    height: widget.editIconWidth != null
+                    ? ((widget.editIconWidth!) - 10.0)
+                    : widget.imageWidth / 8.5,
                   ),
                 ),
               ),

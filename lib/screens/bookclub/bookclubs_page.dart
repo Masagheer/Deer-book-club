@@ -608,7 +608,11 @@ class _BookclubDetailsState extends State<StatefulWidget>{
               Navigator.pop(context);
             },
             icon: 'assets/svgs/edit_pen.svg',
-            onIconPressed: () {},
+            onIconPressed: () {
+              Navigator.push(context, 
+              MaterialPageRoute(builder: (context) => BookclubSettingsPage())
+              );
+            },
           ),
         ],
       ),
@@ -1164,50 +1168,6 @@ class BookclubRulesPopup extends StatelessWidget {
                       fit: BoxFit.fill,
                     ),
                   ),
-
-                  // // Profile Image
-                  // Positioned(
-                  //   top: 5,
-                  //   left: 0,
-                  //   right: 0,
-                  //   child: Center(
-                  //     child: Container(
-                  //       width: 60,
-                  //       height: 60,
-                  //       decoration: BoxDecoration(
-                  //         shape: BoxShape.circle,
-                  //         border: Border.all(color: Colors.white, width: 3),
-                  //       ),
-                  //       child: ClipOval(
-                  //         child: Image.asset(
-                  //           'assets/default_bookclub.png',
-                  //           fit: BoxFit.cover,
-                  //         ),
-                  //       ),
-                  //     ),
-                  //   ),
-                  // ),
-
-                  // Positioned(
-                  //   top: 52,
-                  //   right: 22,
-                  //   child: GestureDetector(
-                  //     onTap: () => Navigator.pop(context),
-                  //     child: Container(
-                  //       width: 38,
-                  //       height: 38,
-                  //       decoration: const BoxDecoration(
-                  //         color: Color(0xFFF2F2F2),
-                  //         shape: BoxShape.circle,
-                  //       ),
-                  //       child: const Icon(
-                  //         Icons.close,
-                  //         size: 18,
-                  //         color: Color(0xFFA2A2A2),
-                  //       ),
-                  //     ),
-                  //   ),
-                  // ),
                 ],
               ),
             ),
@@ -1276,8 +1236,8 @@ class BookclubRulesPopup extends StatelessWidget {
           right: 0,
           child: Center(
             child: Container(
-              width: 60,
-              height: 60,
+              width: 65,
+              height: 65,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 3),
@@ -1316,3 +1276,107 @@ class BookclubRulesPopup extends StatelessWidget {
     );
   }
 }
+
+class BookclubSettingsPage extends StatefulWidget{
+  const BookclubSettingsPage({
+    super.key,
+  });
+
+  @override
+  State<BookclubSettingsPage> createState() => _BookclubSettingsPage();
+}
+
+class _BookclubSettingsPage extends State<BookclubSettingsPage>{
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(
+        children: [
+
+          SafeArea(
+            child: Column(
+              children: [
+                SizedBox(height: 53,),
+                BookclubImagePicker(imageWidth: 130, editIconWidth: 30,),
+                CustomCollapsible(
+                  title: "Basic Info",
+                )
+              ],
+            ),
+          ),
+          // HEADER
+          GoBackHeaderTab(
+            pageName: "Bookclub Settings",
+            goBackLabel: "Go Back",
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CustomCollapsible extends StatefulWidget{
+  final String title;
+  // final String type;
+  
+  const CustomCollapsible({
+    super.key,
+    required this.title,
+    // required this.type,
+  });
+
+  @override
+  State<CustomCollapsible> createState() => _CollapsibleArrowState();
+}
+
+class _CollapsibleArrowState extends State<CustomCollapsible>{
+  bool expanded = false;
+  
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: Duration(milliseconds: 300),
+      child: Column(
+        children: [
+          // Top
+          GestureDetector(
+            onTap: (){
+              setState(() {
+                expanded = !expanded;
+              });
+            },
+            child: Padding(padding: EdgeInsetsGeometry.all(20),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(widget.title,
+                  style: GoogleFonts.breeSerif(
+                    fontSize: 15,
+                    color: Colors.black,
+                  ),
+                  ),
+                  AnimatedRotation(
+                    turns: expanded ? 0.5 : 0, 
+                    duration: Duration(milliseconds: 250),
+                    curve: Curves.easeOut,
+                      child: SizedBox(
+                        width: 12,
+                        child: SvgPicture.asset('assets/svgs/arrow.svg',
+                        fit: BoxFit.fill,
+                        ),
+                      ),
+                    )
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
