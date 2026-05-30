@@ -1301,6 +1301,10 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                 BookclubImagePicker(imageWidth: 130, editIconWidth: 30,),
                 CustomCollapsible(
                   title: "Basic Info",
+                  child: GradientButton(
+                    label: "placeholder", 
+                    onPressed: () {}
+                  ),
                 )
               ],
             ),
@@ -1322,11 +1326,13 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 class CustomCollapsible extends StatefulWidget{
   final String title;
   // final String type;
+  final Widget child;
   
   const CustomCollapsible({
     super.key,
     required this.title,
     // required this.type,
+    required this.child,
   });
 
   @override
@@ -1344,12 +1350,15 @@ class _CollapsibleArrowState extends State<CustomCollapsible>{
         children: [
           // Top
           GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: (){
               setState(() {
                 expanded = !expanded;
+
               });
             },
-            child: Padding(padding: EdgeInsetsGeometry.all(20),
+            child: Padding(
+              padding: EdgeInsetsGeometry.all(20),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -1373,6 +1382,15 @@ class _CollapsibleArrowState extends State<CustomCollapsible>{
                 ],
               ),
             ),
+          ),
+
+          // Body
+          AnimatedSize(
+            duration: Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+            child: expanded
+            ? widget.child
+            : SizedBox(),
           ),
         ],
       ),
