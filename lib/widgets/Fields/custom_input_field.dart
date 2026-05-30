@@ -51,7 +51,6 @@ class CustomInputField extends StatelessWidget{
   }
 }
 
-// InputFormField Widget
 class PlainInputField extends StatelessWidget{
   final String placeholder;
   final VoidCallback onClose;

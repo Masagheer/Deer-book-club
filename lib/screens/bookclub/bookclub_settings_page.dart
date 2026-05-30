@@ -27,65 +27,138 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         children: [
 
           SafeArea(
-            child: Column(
-              children: [
-                SizedBox(height: 53,),
-                BookclubImagePicker(imageWidth: 130, editIconWidth: 30,),
-                SizedBox(height: 40,),
-                CollapsibleArrow(
-                  title: "Basic Info",
-                  type: "Arrow",
-                  child: Column(
-                    children: [
-                      CustomInputField(label: "Bookclub Name",),
-                      SizedBox(height: 20,),
-                      CustomTextareaField(
-                        label: "Bookclub Bio(optional)", 
-                        maxLength: 60,
-                        height: 100,
-                      ),
-                    ],
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  SizedBox(height: 53,),
+                  BookclubImagePicker(imageWidth: 130, editIconWidth: 30,),
+                  SizedBox(height: 40,),
+                  CollapsibleField(
+                    title: "Basic Info",
+                    type: "Arrow",
+                    child: Column(
+                      children: [
+                        CustomInputField(label: "Bookclub Name",),
+                        SizedBox(height: 20,),
+                        CustomTextareaField(
+                          label: "Bookclub Bio(optional)", 
+                          maxLength: 60,
+                          height: 100,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                CollapsibleArrow(
-                  title: "Bookclub Rules",
-                  type: "Toggle",
-                  child: Column(
-                    children: [
-                      SizedBox(height: 10,),
-                      Column(
-                        children: [
-                          for (int i = 0; i <= ruleCount; i++)
-                            Column(
-                              children: [
-                                SizedBox(height: 10,),
-                                PlainInputField(
-                                  placeholder: "Rule",
-                                  onClose: () {
-                                    setState(() {
-                                      ruleCount--;
-                                    });
-                                  },
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                      SizedBox(height: 20,),
-                      GestureDetector(
-                        onTap: (){
-                          setState(() {
-                            ruleCount++;
-                          });
-                        },
-                        child: PlusCircle(size: 30,),
-                      ),
-                      SizedBox(height: 20,),
-                    ],
+                  CollapsibleField(
+                    title: "Bookclub Rules",
+                    type: "Toggle",
+                    child: Column(
+                      children: [
+                        SizedBox(height: 10,),
+                        Column(
+                          children: [
+                            for (int i = 0; i <= ruleCount; i++)
+                              Column(
+                                children: [
+                                  SizedBox(height: 10,),
+                                  PlainInputField(
+                                    placeholder: "Rule",
+                                    onClose: () {
+                                      setState(() {
+                                        ruleCount--;
+                                      });
+                                    },
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                        SizedBox(height: 20,),
+                        GestureDetector(
+                          onTap: (){
+                            setState(() {
+                              ruleCount++;
+                            });
+                          },
+                          child: PlusCircle(size: 30,),
+                        ),
+                        SizedBox(height: 20,),
+                      ],
+                    ),
                   ),
-                ),
+                  ListItem(
+                    title: "Create Announcement",
+                    onPressed: (){},
+                  ),
+                  ListItem(
+                    title: "Create Book Poll",
+                    onPressed: (){},
+                  ),
+                  ListItem(
+                    title: "Manage Members",
+                    onPressed: (){},
+                  ),
+                  ListItem(
+                    title: "Invite Members via Link",
+                    onPressed: (){},
+                  ),
+                  ListItem(
+                    title: "Pending Requests",
+                    type: "Notification",
+                    onPressed: (){},
+                  ),
+                  ListItem(
+                    title: "Add Previous Books",
+                    type: "Plus",
+                    onPressed: (){},
+                  ),
+                  ListItem(
+                    title: "Upload Custom Stickers",
+                    type: "Plus",
+                    onPressed: (){},
+                  ),
+                  CollapsibleField(
+                    title: "Advanced Settings",
+                    type: "Arrow",
+                    child: Column(
+                      children: [
+                        CustomInputField(label: "Bookclub Name",),
+                        SizedBox(height: 20,),
+                        CustomTextareaField(
+                          label: "Bookclub Bio(optional)", 
+                          maxLength: 60,
+                          height: 100,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 35),
+                  
+                  Padding(
+                    padding: EdgeInsets.only(right: 0, left: 0),
+                    child: Text(
+                      "Deleting the Bookclub will delete everything including \nthe books, book progress, the members and the\n discussions.",
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.figtree(
+                        fontSize: 13,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
 
-              ],
+                  const SizedBox(height: 22),
+
+                  Text(
+                    "Delete Bookclub",
+                    style: GoogleFonts.figtree(
+                      fontSize: 15,
+                      color: Color(0xFFE74265),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  const SizedBox(height: 100),
+                ],
+              ),
             ),
           ),
           // HEADER
@@ -102,23 +175,23 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   }
 }
 
-class CollapsibleArrow extends StatefulWidget{
+class CollapsibleField extends StatefulWidget{
   final String title;
-  final String type;
+  final String? type;
   final Widget child;
   
-  const CollapsibleArrow({
+  const CollapsibleField({
     super.key,
     required this.title,
-    required this.type,
+    this.type,
     required this.child,
   });
 
   @override
-  State<CollapsibleArrow> createState() => _CollapsibleArrowState();
+  State<CollapsibleField> createState() => _CollapsibleState();
 }
 
-class _CollapsibleArrowState extends State<CollapsibleArrow>{
+class _CollapsibleState extends State<CollapsibleField>{
   bool expanded = false;
   
   @override
@@ -176,7 +249,8 @@ class _CollapsibleArrowState extends State<CollapsibleArrow>{
                         inactiveThumbColor: Colors.white,
                         inactiveTrackColor: Colors.grey.shade300,
                       ),
-                    ),
+                    )
+                    ,
                   ],
                 ),
               ),
@@ -204,3 +278,80 @@ class _CollapsibleArrowState extends State<CollapsibleArrow>{
   }
 }
 
+class ListItem extends StatefulWidget{
+  final String title;
+  final String? type;
+  final VoidCallback onPressed;
+  
+  const ListItem({
+    super.key,
+    required this.title,
+    this.type,
+    required this.onPressed,
+  });
+
+  @override
+  State<ListItem> createState() => _ListItemState();
+}
+
+class _ListItemState extends State<ListItem>{
+  bool expanded = false;
+  int notificationCount = 2;
+  
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: Duration(milliseconds: 300),
+      child: Column(
+        children: [
+          // Top
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onPressed,
+            child: SizedBox(
+              height: 40,
+              child: Padding(
+                padding: EdgeInsetsGeometry.only(right: 40, left: 40),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(widget.title,
+                    style: GoogleFonts.breeSerif(
+                      fontSize: 14,
+                      color: Colors.black,
+                    ),
+                    ),
+                    if (widget.type == "Notification")
+                      Container(
+                        width: 30,
+                        height: 30,
+                        alignment: Alignment.center,
+
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          color: Color(0xFFF69FB0),
+                        ),
+                        child: Text("$notificationCount",
+                        style: GoogleFonts.figtree(
+                          color: Colors.white,
+                        ),
+                        ),
+                      )
+                    else if (widget.type == "Plus")
+                      PlusCircle(size: 30)
+                    else if (widget.type == "Empty")
+                      SizedBox(),
+                  ],
+                ),
+              ),
+            )
+          ),
+          Padding(
+            padding: EdgeInsetsGeometry.only(right: 20, left: 20),
+            child: Divider(color: Color(0xFFCCCCCC).withOpacity(0.5), thickness: 1,),
+          )
+        ],
+      ),
+    );
+  }
+}
