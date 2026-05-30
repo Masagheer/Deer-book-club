@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:deer_bookclub_app/screens/Login/login_page.dart';
+import 'package:deer_bookclub_app/screens/Auth/login_page.dart';
 import 'verify_email_page.dart';
 import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:deer_bookclub_app/screens/Login/onboarding_page.dart';
+import 'package:deer_bookclub_app/screens/Auth/onboarding_page.dart';
 
 void main() {
   // enable immersive mode - app takes full screen so no android navbar etc.
