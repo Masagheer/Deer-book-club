@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 
 class BookThumbnail extends StatelessWidget {
   final String bookTitle;
