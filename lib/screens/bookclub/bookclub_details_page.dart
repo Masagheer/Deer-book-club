@@ -4,7 +4,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'bookclub_settings_page.dart';
 import 'package:deer_bookclub_app/widgets/curved_navbar.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
-import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
+import 'package:deer_bookclub_app/widgets/cards/announcement_card.dart';
+import 'package:deer_bookclub_app/widgets/cards/book_poll_carrd.dart';
+import 'package:deer_bookclub_app/widgets/headers/section_header.dart';
+import 'package:deer_bookclub_app/widgets/cards/past_book.dart';
+import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 
 class BookclubDetailsPage extends StatefulWidget{
   const BookclubDetailsPage({
@@ -185,11 +190,20 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                     children: [
 
-                      _statItem("2", "Completed"),
+                      StatItem(
+                        number: "2",
+                        label: "Completed",
+                      ),
 
-                      _statItem("14", "Members"),
+                      StatItem(
+                        number: "14",
+                        label: "Members",
+                      ),
 
-                      _statItem("1 Oct", "Created"),
+                      StatItem(
+                        number: "1 Oct",
+                        label: "Created",
+                      ),
                     ],
                   ),
 
@@ -202,7 +216,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                   const SizedBox(height: 15),
 
                   // CURRENT BOOK HEADER
-                  _sectionHeader(
+                  SectionHeader(
                     title: "Current Book",
                     action: "View More",
                     onTap: (){},
@@ -257,7 +271,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                   // const SizedBox(height: 15),
 
                   // ANNOUNCEMENTS
-                  _sectionHeader(
+                  SectionHeader(
                     title: "Announcements",
                     action: "View All",
                     onTap: () {
@@ -267,7 +281,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                   const SizedBox(height: 18),
 
-                  _announcementCard(
+                  AnnouncementCard(
                     title: "Meeting this Friday at 7pm",
                     message: "Read until Chapter 6 by next week. Discussion on Whatsapp",
                     date: "21/2/2025",
@@ -276,7 +290,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                   const SizedBox(height: 0),
 
-                  _announcementCard(
+                  AnnouncementCard(
                     title: "We’re extending the deadline ",
                     message: "Thats it folks",
                     date: "21/2/2025",
@@ -292,7 +306,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                   // const SizedBox(height: 24),
 
                   // BOOK POLL
-                  _sectionHeader(
+                  SectionHeader(
                     title: "Book Poll",
                     action: "View Votes",
                     onTap: () {
@@ -317,7 +331,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                   const SizedBox(height: 20),
 
                   // PAST BOOKS
-                  _sectionHeader(
+                  SectionHeader(
                     title: "Past Books",
                     action: "View All",
                     onTap: () {
@@ -333,7 +347,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                     children: [
 
-                      _pastBook(
+                      PastBookCard(
                         image: "assets/bookcover4.png",
                         title: "House Of Hollow",
                         author: "Rachel Gillig",
@@ -341,7 +355,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                       SizedBox(width: 7,),
 
-                      _pastBook(
+                      PastBookCard(
                         image: "assets/bookcover3.png",
                         title: "Rat Queens",
                         author: "Tana French",
@@ -349,7 +363,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                       SizedBox(width: 7,),
 
-                      _pastBook(
+                      PastBookCard(
                         image: "assets/bookcover5.png",
                         title: "The Likeness",
                         author: "Tana French",
@@ -462,507 +476,6 @@ class _BookclubDetailsState extends State<StatefulWidget>{
   }
 }
 
-Widget _statItem(String number, String label) {
-  return Column(
-    children: [
-      Text(
-        number,
-        style: GoogleFonts.breeSerif(
-          fontSize: 17,
-        ),
-      ),
-
-      const SizedBox(height: 0),
-
-      Text(
-        label,
-        style: GoogleFonts.figtree(
-          fontSize: 13,
-          color: Color(0xFFA2A2A2),
-        ),
-      ),
-    ],
-  );
-}
-
-Widget _sectionHeader({
-  required String title,
-  required String action,
-  required VoidCallback onTap,
-}) {
-  return Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-
-      Text(
-        title,
-        style: GoogleFonts.figtree(
-          fontSize: 13,
-        ),
-      ),
-
-      GestureDetector(
-        onTap: onTap,
-        child: Row(
-          children: [
-
-            Text(
-              action,
-              style: GoogleFonts.figtree(
-                fontSize: 14,
-                color: Color(0xFFE74265),
-              ),
-            ),
-
-            const SizedBox(width: 6),
-
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 13,
-              color: Color(0xFFE74265),
-            ),
-          ],
-        ),
-      ),
-    ],
-  );
-}
-
-Widget _announcementCard({
-  required String title,
-  required String message,
-  required String date,
-  required String time,
-}) {
-  return Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.all(14),
-
-    decoration: BoxDecoration(
-      color: Colors.white,
-
-      borderRadius: BorderRadius.circular(12),
-
-      border: Border.all(
-        color: Colors.black.withOpacity(0.1),
-      ),
-    ),
-
-    child: IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-
-          // Pink accent bar
-          Container(
-            width: 5,
-            // height: 60,
-
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5B7C4),
-              borderRadius: BorderRadius.circular(20),
-            ),
-          ),
-
-          const SizedBox(width: 12),
-
-          // Text
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-
-                Text(
-                  title,
-                  style: GoogleFonts.breeSerif(
-                    fontSize: 14,
-                    color: Colors.black,
-                  ),
-                ),
-
-                const SizedBox(height: 4),
-
-                Text(
-                  message,
-                  style: GoogleFonts.figtree(
-                    fontSize: 12,
-                    color: const Color(0xFFA2A2A2),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(width: 12),
-
-          // Date
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-
-              Text(
-                date,
-                style: GoogleFonts.figtree(
-                  fontSize: 11,
-                  color: const Color(0xFFA2A2A2),
-                ),
-              ),
-
-              const SizedBox(height: 4),
-
-              Text(
-                time,
-                style: GoogleFonts.figtree(
-                  fontSize: 11,
-                  color: const Color(0xFFA2A2A2),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class PollCard extends StatefulWidget {
-  const PollCard({super.key});
-
-  @override
-  State<PollCard> createState() => _PollCardState();
-}
-
-class _PollCardState extends State<PollCard> {
-  bool selected = false;
-  double progress = 0.15;
-
-  void vote() {
-    setState(() {
-      selected = !selected;
-
-      progress = selected ? 0.75 : 0.15;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: vote,
-
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOut,
-
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(12),
-
-        decoration: BoxDecoration(
-          color: Colors.white,
-
-          borderRadius: BorderRadius.circular(12),
-
-          border: Border.all(
-            color: selected
-                ? const Color(0xFFE74265).withOpacity(0.3)
-                : Colors.black.withOpacity(0.06),
-          ),
-
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFFE74265)
-                        .withOpacity(0.08),
-                    blurRadius: 18,
-                    spreadRadius: 1,
-                  ),
-                ]
-              : [],
-        ),
-
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-
-            // COVER
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                'assets/bookcover.png',
-                width: 58,
-                height: 88,
-                fit: BoxFit.cover,
-              ),
-            ),
-
-            const SizedBox(width: 12),
-
-            // INFO
-            Expanded(
-              child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
-                children: [
-
-                  // TITLE + RADIO
-                  Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.spaceBetween,
-
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
-
-                    children: [
-
-                      Expanded(
-                        child: Text(
-                          "One Dark Window",
-                          style: GoogleFonts.breeSerif(
-                            fontSize: 14,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-
-                      AnimatedContainer(
-                        duration:
-                            const Duration(milliseconds: 220),
-
-                        curve: Curves.easeOut,
-
-                        width: 24,
-                        height: 24,
-
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-
-                          border: Border.all(
-                            color:
-                                const Color(0xFFE74265),
-                            width: 1.5,
-                          ),
-
-                          color: selected
-                              ? const Color(0xFFE74265)
-                              : Colors.transparent,
-                        ),
-
-                        child: AnimatedScale(
-                          duration:
-                              const Duration(milliseconds: 200),
-
-                          scale: selected ? 1 : 0,
-
-                          child: const Icon(
-                            Icons.check,
-                            size: 14,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 6),
-
-                  // DESCRIPTION
-                  RichText(
-                    text: TextSpan(
-                      style: GoogleFonts.figtree(
-                        fontSize: 12,
-                        color: const Color(0xFF4B4B4B),
-                        height: 1.4,
-                      ),
-
-                      children: [
-
-                        const TextSpan(
-                          text:
-                              "Elspeth needs a monster. The monster needs her. Elspeth Spindle needs more than luck to stay safe. ",
-                        ),
-
-                        WidgetSpan(
-                          alignment:
-                              PlaceholderAlignment.middle,
-
-                          child: GestureDetector(
-                            onTap: () {
-
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const BookclubDetailsPage(),
-                                ),
-                              );
-                            },
-
-                            child: Text(
-                              "more",
-                              style: GoogleFonts.figtree(
-                                color:
-                                    const Color(0xFFE74265),
-
-                                fontWeight:
-                                    FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // PROGRESS
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(
-                      begin: 0,
-                      end: progress,
-                    ),
-
-                    duration:
-                        const Duration(milliseconds: 450),
-
-                    curve: Curves.easeOutCubic,
-
-                    builder: (
-                      context,
-                      value,
-                      child,
-                    ) {
-                      return ClipRRect(
-                        borderRadius:
-                            BorderRadius.circular(999),
-
-                        child: LinearProgressIndicator(
-                          value: value,
-                          minHeight: 6,
-
-                          backgroundColor:
-                              const Color(0xFFF1F1F1),
-
-                          valueColor:
-                              const AlwaysStoppedAnimation(
-                            Color(0xFFE74265),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-Widget _pastBook({
-  required String image,
-  required String title,
-  required String author,
-  double rating = 0,
-}) {
-  return SizedBox(
-    width: 100,
-
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-
-        // Cover
-        Stack(
-          children: [
-
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-
-              child: Image.asset(
-                image,
-                width: 100,
-                height: 155,
-                fit: BoxFit.cover,
-              ),
-            ),
-
-            // Rating badge
-            if (rating > 0)
-              Positioned(
-                top: 8,
-                right: 8,
-
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.7),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-
-                  child: Row(
-                    children: [
-
-                      const Icon(
-                        Icons.star_rounded,
-                        size: 12,
-                        color: Color(0xFFFFD54F),
-                      ),
-
-                      const SizedBox(width: 2),
-
-                      Text(
-                        rating.toString(),
-                        style: GoogleFonts.figtree(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-
-        const SizedBox(height: 5),
-
-        // Title
-        Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-
-          style: GoogleFonts.breeSerif(
-            fontSize: 11,
-            color: Colors.black,
-          ),
-        ),
-
-        const SizedBox(height: 2),
-
-        // Author
-        Text(
-          author,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-
-          style: GoogleFonts.figtree(
-            fontSize: 9,
-            color: const Color(0xFFA2A2A2),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 void showBookclubRulesPopup(BuildContext context) {
   showModalBottomSheet(
     context: context,
@@ -974,147 +487,158 @@ void showBookclubRulesPopup(BuildContext context) {
   );
 }
 
-class BookclubRulesPopup extends StatelessWidget {
-  const BookclubRulesPopup({super.key});
+// void showBookclubRulesPopup(BuildContext context) {
+//   showModalBottomSheet(
+//     context: context,
+//     backgroundColor: Colors.transparent,
+//     isScrollControlled: true,
+//     builder: (context) {
+//       return const BookclubRulesPopup();
+//     },
+//   );
+// }
 
-  @override
-  Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final headerHeight = screenWidth * (66/402);
+// class BookclubRulesPopup extends StatelessWidget {
+//   const BookclubRulesPopup({super.key});
 
-    final List<String> rules = [
-      "Be respectful",
-      "Spoilers must be hidden",
-      "Spoilers must be hidden",
-      "No Bullying",
-    ];
+//   @override
+//   Widget build(BuildContext context) {
+//     final screenWidth = MediaQuery.of(context).size.width;
+//     final headerHeight = screenWidth * (66/402);
 
-    return 
-    Stack(
-      children: [
-        // Body
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+//     final List<String> rules = [
+//       "Be respectful",
+//       "Spoilers must be hidden",
+//       "Spoilers must be hidden",
+//       "No Bullying",
+//     ];
 
-            // FIXED HEADER AREA
-            SizedBox(
-              height: headerHeight,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
+//     return 
+//     Stack(
+//       children: [
+//         // Body
+//         Column(
+//           mainAxisSize: MainAxisSize.min,
+//           children: [
 
-                  Positioned.fill(
-                    child: Image.asset(
-                      'assets/popup-curved-top.png',
-                      fit: BoxFit.fill,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+//             // FIXED HEADER AREA
+//             SizedBox(
+//               height: headerHeight,
+//               child: Stack(
+//                 clipBehavior: Clip.none,
+//                 children: [
 
-            // DYNAMIC BODY
-            Container(
-              width: double.infinity,
-              color: Colors.white,
+//                   Positioned.fill(
+//                     child: Image.asset(
+//                       'assets/popup-curved-top.png',
+//                       fit: BoxFit.fill,
+//                     ),
+//                   ),
+//                 ],
+//               ),
+//             ),
 
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  28,
-                  10,
-                  28,
-                  40,
-                ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+//             // DYNAMIC BODY
+//             Container(
+//               width: double.infinity,
+//               color: Colors.white,
 
-                      Text(
-                        "Bookclub Rules",
-                        style: GoogleFonts.breeSerif(
-                          fontSize: 22,
-                          color: Colors.black,
-                        ),
-                      ),
+//               child: Padding(
+//                 padding: const EdgeInsets.fromLTRB(
+//                   28,
+//                   10,
+//                   28,
+//                   40,
+//                 ),
+//                   child: Column(
+//                     mainAxisSize: MainAxisSize.min,
+//                     children: [
 
-                      const SizedBox(height: 34),
+//                       Text(
+//                         "Bookclub Rules",
+//                         style: GoogleFonts.breeSerif(
+//                           fontSize: 22,
+//                           color: Colors.black,
+//                         ),
+//                       ),
 
-                      ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: rules.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 18),
-                        itemBuilder: (context, index) {
-                          return Text(
-                            "${index + 1}. ${rules[index]}",
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.figtree(
-                              fontSize: 14,
-                              color: const Color(0xFFA2A2A2),
-                              height: 1.4,
-                            ),
-                          );
-                        },
-                      ),
+//                       const SizedBox(height: 34),
 
-                      const SizedBox(height: 40),
+//                       ListView.separated(
+//                         shrinkWrap: true,
+//                         physics: const NeverScrollableScrollPhysics(),
+//                         itemCount: rules.length,
+//                         separatorBuilder: (_, __) => const SizedBox(height: 18),
+//                         itemBuilder: (context, index) {
+//                           return Text(
+//                             "${index + 1}. ${rules[index]}",
+//                             textAlign: TextAlign.center,
+//                             style: GoogleFonts.figtree(
+//                               fontSize: 14,
+//                               color: const Color(0xFFA2A2A2),
+//                               height: 1.4,
+//                             ),
+//                           );
+//                         },
+//                       ),
 
-                      GradientButton(
-                        label: "Done",
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-        ),
+//                       const SizedBox(height: 40),
 
-        // Profile Image
-        Positioned(
-          top: 5,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: Container(
-              width: 65,
-              height: 65,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 3),
-              ),
-              child: ClipOval(
-                child: Image.asset(
-                  'assets/default_bookclub.png',
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-          ),
-        ),
+//                       GradientButton(
+//                         label: "Done",
+//                         onPressed: () => Navigator.pop(context),
+//                       ),
+//                     ],
+//                   ),
+//                 ),
+//               ),
+//             ],
+//         ),
 
-        Positioned(
-          top: 52,
-          right: 22,
-          child: GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF2F2F2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.close,
-                size: 18,
-                color: Color(0xFFA2A2A2),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
+//         // Profile Image
+//         Positioned(
+//           top: 5,
+//           left: 0,
+//           right: 0,
+//           child: Center(
+//             child: Container(
+//               width: 65,
+//               height: 65,
+//               decoration: BoxDecoration(
+//                 shape: BoxShape.circle,
+//                 border: Border.all(color: Colors.white, width: 3),
+//               ),
+//               child: ClipOval(
+//                 child: Image.asset(
+//                   'assets/default_bookclub.png',
+//                   fit: BoxFit.cover,
+//                 ),
+//               ),
+//             ),
+//           ),
+//         ),
+
+//         Positioned(
+//           top: 52,
+//           right: 22,
+//           child: GestureDetector(
+//             onTap: () => Navigator.pop(context),
+//             child: Container(
+//               width: 38,
+//               height: 38,
+//               decoration: const BoxDecoration(
+//                 color: Color(0xFFF2F2F2),
+//                 shape: BoxShape.circle,
+//               ),
+//               child: const Icon(
+//                 Icons.close,
+//                 size: 18,
+//                 color: Color(0xFFA2A2A2),
+//               ),
+//             ),
+//           ),
+//         ),
+//       ],
+//     );
+//   }
+// }

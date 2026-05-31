@@ -6,6 +6,8 @@ import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
+import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
+import 'package:deer_bookclub_app/widgets/tiles/settings_list_item.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
   const BookclubSettingsPage({
@@ -85,33 +87,33 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                       ],
                     ),
                   ),
-                  ListItem(
+                  SettingsListItem(
                     title: "Create Announcement",
                     onPressed: (){},
                   ),
-                  ListItem(
+                  SettingsListItem(
                     title: "Create Book Poll",
                     onPressed: (){},
                   ),
-                  ListItem(
+                  SettingsListItem(
                     title: "Manage Members",
                     onPressed: (){},
                   ),
-                  ListItem(
+                  SettingsListItem(
                     title: "Invite Members via Link",
                     onPressed: (){},
                   ),
-                  ListItem(
+                  SettingsListItem(
                     title: "Pending Requests",
                     type: "Notification",
                     onPressed: (){},
                   ),
-                  ListItem(
+                  SettingsListItem(
                     title: "Add Previous Books",
                     type: "Plus",
                     onPressed: (){},
                   ),
-                  ListItem(
+                  SettingsListItem(
                     title: "Upload Custom Stickers",
                     type: "Plus",
                     onPressed: (){},
@@ -281,252 +283,6 @@ class _CollapsibleState extends State<CollapsibleField>{
             child: Divider(color: Color(0xFFCCCCCC).withOpacity(0.5), thickness: 1,),
           )
         ],
-      ),
-    );
-  }
-}
-
-class ListItem extends StatefulWidget{
-  final String title;
-  final String? type;
-  final VoidCallback onPressed;
-  
-  const ListItem({
-    super.key,
-    required this.title,
-    this.type,
-    required this.onPressed,
-  });
-
-  @override
-  State<ListItem> createState() => _ListItemState();
-}
-
-class _ListItemState extends State<ListItem>{
-  bool expanded = false;
-  int notificationCount = 2;
-  
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: Duration(milliseconds: 300),
-      child: Column(
-        children: [
-          // Top
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onPressed,
-            child: SizedBox(
-              height: 40,
-              child: Padding(
-                padding: EdgeInsetsGeometry.only(right: 40, left: 40),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(widget.title,
-                    style: GoogleFonts.breeSerif(
-                      fontSize: 14,
-                      color: Colors.black,
-                    ),
-                    ),
-                    if (widget.type == "Notification")
-                      Container(
-                        width: 30,
-                        height: 30,
-                        alignment: Alignment.center,
-
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          color: Color(0xFFF69FB0),
-                        ),
-                        child: Text("$notificationCount",
-                        style: GoogleFonts.figtree(
-                          color: Colors.white,
-                        ),
-                        ),
-                      )
-                    else if (widget.type == "Plus")
-                      PlusCircle(size: 30)
-                    else if (widget.type == "Empty")
-                      SizedBox(),
-                  ],
-                ),
-              ),
-            )
-          ),
-          Padding(
-            padding: EdgeInsetsGeometry.only(right: 20, left: 20),
-            child: Divider(color: Color(0xFFCCCCCC).withOpacity(0.5), thickness: 1,),
-          )
-        ],
-      ),
-    );
-  }
-}
-
-class CheckBox extends StatefulWidget {
-  final String title;
-  final String desc;
-  final bool? checked;
-
-  const CheckBox({
-    super.key,
-    required this.title,
-    required this.desc,  
-    this.checked,
-  });
-
-  @override
-  State<CheckBox> createState() => _CheckBoxState();
-}
-
-// checkbox
-class _CheckBoxState extends State<CheckBox> {
-  bool selected = false;
-
-  @override
-  void initState() {
-    super.initState();
-
-    widget.checked != null ? selected = true : selected = false;
-  }
-
-  void vote() {
-    setState(() {
-      selected = !selected;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: vote,
-
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOut,
-
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(12),
-
-        decoration: BoxDecoration(
-          color: Colors.white,
-
-          borderRadius: BorderRadius.circular(12),
-
-          // border: Border.all(
-          //   color: selected
-          //       ? const Color(0xFFE74265).withOpacity(0.3)
-          //       : Colors.black.withOpacity(0.06),
-          // ),
-
-          // boxShadow: selected
-          //     ? [
-          //         BoxShadow(
-          //           color: const Color(0xFFE74265)
-          //               .withOpacity(0.08),
-          //           blurRadius: 18,
-          //           spreadRadius: 1,
-          //         ),
-          //       ]
-          //     : [],
-        ),
-
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-
-            // INFO
-            Expanded(
-              child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
-                children: [
-
-                  // TITLE + RADIO
-                  Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.spaceBetween,
-
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
-
-                    children: [
-
-                      Expanded(
-                        child: Text(
-                          widget.title,
-                          style: GoogleFonts.figtree(
-                            fontSize: 13,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-
-                      AnimatedContainer(
-                        duration:
-                            const Duration(milliseconds: 220),
-
-                        curve: Curves.easeOut,
-
-                        width: 24,
-                        height: 24,
-
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-
-                          border: Border.all(
-                            color:
-                                const Color(0xFFE74265),
-                            width: 1.5,
-                          ),
-
-                          color: selected
-                              ? const Color(0xFFE74265)
-                              : Colors.transparent,
-                        ),
-
-                        child: AnimatedScale(
-                          duration:
-                              const Duration(milliseconds: 200),
-
-                          scale: selected ? 1 : 0,
-
-                          child: const Icon(
-                            Icons.check,
-                            size: 14,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 6),
-
-                  // DESCRIPTION
-                  RichText(
-                    text: TextSpan(
-                      style: GoogleFonts.figtree(
-                        fontSize: 11,
-                        color: const Color(0xFF4B4B4B),
-                        height: 1.4,
-                      ),
-
-                      children: [
-
-                        TextSpan(
-                          text:
-                              widget.desc,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

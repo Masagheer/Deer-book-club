@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+
+void showBookclubRulesPopup(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (context) {
+      return const BookclubRulesPopup();
+    },
+  );
+}
+
+class BookclubRulesPopup extends StatelessWidget {
+  const BookclubRulesPopup({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final headerHeight = screenWidth * (66/402);
+
+    final List<String> rules = [
+      "Be respectful",
+      "Spoilers must be hidden",
+      "Spoilers must be hidden",
+      "No Bullying",
+    ];
+
+    return 
+    Stack(
+      children: [
+        // Body
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+
+            // FIXED HEADER AREA
+            SizedBox(
+              height: headerHeight,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/popup-curved-top.png',
+                      fit: BoxFit.fill,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // DYNAMIC BODY
+            Container(
+              width: double.infinity,
+              color: Colors.white,
+
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  28,
+                  10,
+                  28,
+                  40,
+                ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+
+                      Text(
+                        "Bookclub Rules",
+                        style: GoogleFonts.breeSerif(
+                          fontSize: 22,
+                          color: Colors.black,
+                        ),
+                      ),
+
+                      const SizedBox(height: 34),
+
+                      ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: rules.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 18),
+                        itemBuilder: (context, index) {
+                          return Text(
+                            "${index + 1}. ${rules[index]}",
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.figtree(
+                              fontSize: 14,
+                              color: const Color(0xFFA2A2A2),
+                              height: 1.4,
+                            ),
+                          );
+                        },
+                      ),
+
+                      const SizedBox(height: 40),
+
+                      GradientButton(
+                        label: "Done",
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+        ),
+
+        // Profile Image
+        Positioned(
+          top: 5,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              width: 65,
+              height: 65,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 3),
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/default_bookclub.png',
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        Positioned(
+          top: 52,
+          right: 22,
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF2F2F2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.close,
+                size: 18,
+                color: Color(0xFFA2A2A2),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
