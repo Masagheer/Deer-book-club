@@ -414,22 +414,22 @@ class _CheckBoxState extends State<CheckBox> {
 
           borderRadius: BorderRadius.circular(12),
 
-          border: Border.all(
-            color: selected
-                ? const Color(0xFFE74265).withOpacity(0.3)
-                : Colors.black.withOpacity(0.06),
-          ),
+          // border: Border.all(
+          //   color: selected
+          //       ? const Color(0xFFE74265).withOpacity(0.3)
+          //       : Colors.black.withOpacity(0.06),
+          // ),
 
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFFE74265)
-                        .withOpacity(0.08),
-                    blurRadius: 18,
-                    spreadRadius: 1,
-                  ),
-                ]
-              : [],
+          // boxShadow: selected
+          //     ? [
+          //         BoxShadow(
+          //           color: const Color(0xFFE74265)
+          //               .withOpacity(0.08),
+          //           blurRadius: 18,
+          //           spreadRadius: 1,
+          //         ),
+          //       ]
+          //     : [],
         ),
 
         child: Row(
@@ -456,8 +456,8 @@ class _CheckBoxState extends State<CheckBox> {
                       Expanded(
                         child: Text(
                           widget.title,
-                          style: GoogleFonts.breeSerif(
-                            fontSize: 14,
+                          style: GoogleFonts.figtree(
+                            fontSize: 13,
                             color: Colors.black,
                           ),
                         ),
@@ -508,7 +508,7 @@ class _CheckBoxState extends State<CheckBox> {
                   RichText(
                     text: TextSpan(
                       style: GoogleFonts.figtree(
-                        fontSize: 12,
+                        fontSize: 11,
                         color: const Color(0xFF4B4B4B),
                         height: 1.4,
                       ),
