@@ -8,6 +8,7 @@ import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
 import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
 import 'package:deer_bookclub_app/widgets/tiles/settings_list_item.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
+import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
   const BookclubSettingsPage({
@@ -141,32 +142,13 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                       ],
                     ),
                   ),
-                  const SizedBox(height: 35),
-                  
-                  Padding(
-                    padding: EdgeInsets.only(right: 0, left: 0),
-                    child: Text(
-                      "Deleting the Bookclub will delete everything including \nthe books, book progress, the members and the\n discussions.",
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.figtree(
-                        fontSize: 13,
-                        color: Colors.black,
-                      ),
-                    ),
+
+                  Footer(
+                    description: "Deleting the Bookclub will delete everything including \nthe books, book progress, the members and the\n discussions.",
+                    link: "Leave Bookclub",
+                    spacing: 22,
+                    onTap: () {},
                   ),
-
-                  const SizedBox(height: 22),
-
-                  Text(
-                    "Delete Bookclub",
-                    style: GoogleFonts.figtree(
-                      fontSize: 15,
-                      color: Color(0xFFE74265),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 100),
                 ],
               ),
             ),

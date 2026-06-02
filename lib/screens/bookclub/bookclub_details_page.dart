@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/widgets/headers/section_header.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
 import 'current_book_page.dart';
+import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 
 class BookclubDetailsPage extends StatefulWidget{
   const BookclubDetailsPage({
@@ -245,29 +246,13 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     ),
                   ),
 
-                  const SizedBox(height: 35),
-
-                  Text(
-                    "Leaving the Bookclub will delete everything related to the bookclub including the books, book progress, and discussions.",
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.figtree(
-                      fontSize: 13,
-                      color: Colors.black,
-                    ),
+                  Footer(
+                    description: "Leaving the Bookclub will delete everything related to the bookclub including the books, book progress, and discussions.",
+                    link: "Leave Bookclub",
+                    spacing: 10,
+                    onTap: () {},
                   ),
-
-                  const SizedBox(height: 22),
-
-                  Text(
-                    "Leave Bookclub",
-                    style: GoogleFonts.figtree(
-                      fontSize: 15,
-                      color: Color(0xFFE74265),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 40),
+                  
                 ],
               ),
             ),

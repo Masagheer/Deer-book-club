@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 
 class BookThumbnail extends StatelessWidget {
   final String bookTitle;
@@ -10,6 +9,7 @@ class BookThumbnail extends StatelessWidget {
   final String? bookSize;
   final double? progress;
   final String? starRating;
+  final bool? isEditable;
 
   BookThumbnail({
     super.key,
@@ -19,6 +19,7 @@ class BookThumbnail extends StatelessWidget {
     this.bookSize,
     this.progress,
     this.starRating,
+    this.isEditable,
   });
 
   final List<Map<String, double>> bookSizes = [
@@ -130,6 +131,29 @@ class BookThumbnail extends StatelessWidget {
                     ),
                   ],
                 ),
+              )
+              : SizedBox()
+              ,
+
+              // edit btn
+              isEditable != null && isEditable == true
+              ? Positioned(
+                top: 5,
+                right: 5,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: SvgPicture.asset('assets/svgs/edit.svg',
+                    width: 15,
+                    height: 15,
+                    ),
+                  ),
+                )
               )
               : SizedBox()
               ,

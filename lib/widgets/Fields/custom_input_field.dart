@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 // InputFormField Widget
@@ -21,31 +20,32 @@ class CustomInputField extends StatelessWidget{
 
       decoration: InputDecoration(
         labelText: label,
+
         labelStyle: GoogleFonts.figtree(
           fontSize: 14,
-          color: Color(0xFFA2A2A2),
+          color: const Color(0xFFA2A2A2),
         ),
 
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(
+          borderSide: const BorderSide(
             color: Color(0xFFE6E6E6),
-            width: 1.0,
-          )
+            width: 1.2,
+          ),
         ),
 
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(
+          borderSide: const BorderSide(
             color: Color(0xFFF16E88),
-            width: 1.0,
-          )
+            width: 1.2,
+          ),
         ),
 
-        contentPadding: EdgeInsets.symmetric(
+        contentPadding: const EdgeInsets.symmetric(
           horizontal: 22,
           vertical: 13,
-        )
+        ),
       ),
     );
   }

@@ -1,11 +1,14 @@
 import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'bookclub_settings_page.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/cards/continue_reading_card.dart';
+import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
+import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
+import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
+import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 
 class CurrentBookPage extends StatelessWidget{
 
@@ -114,32 +117,13 @@ class CurrentBookPage extends StatelessWidget{
                     ),
                   ],
 
-                  const SizedBox(height: 35),
-                  
-                  Padding(
-                    padding: EdgeInsets.only(right: 0, left: 0),
-                    child: Text(
-                      "Deleting the Bookclub will delete everything including \nthe books, book progress, the members and the\n discussions.",
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.figtree(
-                        fontSize: 13,
-                        color: Colors.black,
-                      ),
-                    ),
+                  Footer(
+                    description: "Deleting the Bookclub will delete everything",
+                    link: "DNF Book",
+                    onTap: () {},
+                    spacing: 0,
                   ),
 
-                  const SizedBox(height: 22),
-
-                  Text(
-                    "DNF Book",
-                    style: GoogleFonts.figtree(
-                      fontSize: 15,
-                      color: Color(0xFFE74265),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 100),
                 ],
               ),
             ),
@@ -166,7 +150,7 @@ class CurrentBookPage extends StatelessWidget{
           
           // HEADER
           GoBackHeaderTab(
-            pageName: "Bookclub Details",
+            pageName: "Current Book",
             goBackLabel: "Go Back",
             onPressed: () {
               Navigator.pop(context);
@@ -174,7 +158,7 @@ class CurrentBookPage extends StatelessWidget{
             icon: 'assets/svgs/edit_pen.svg',
             onIconPressed: () {
               Navigator.push(context, 
-              MaterialPageRoute(builder: (context) => BookclubSettingsPage())
+              MaterialPageRoute(builder: (context) => CurrentBookSettingsPage())
               );
             },
           ),
@@ -185,3 +169,116 @@ class CurrentBookPage extends StatelessWidget{
   }
 }
 
+class CurrentBookSettingsPage extends StatelessWidget{
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(
+                top: 60,
+                left: 5,
+                right: 5,
+                bottom: 140,
+              ),
+
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // SizedBox(height: 20,),
+                  BookThumbnail(
+                    bookTitle: "One Dark Window", 
+                    bookAuthor: "Rachel Gillig", 
+                    bookCoverURL: 'assets/bookcover.png',
+                    bookSize: "normal",
+                    isEditable: true,
+                  ),
+
+                  SizedBox(height: 20,),
+
+                  CollapsibleField(
+                    title: "Basic Info",
+                    type: "Arrow",
+                    child: Column(
+                      children: [
+                        SizedBox(height: 30,),
+                        CustomInputField(label: "Book Name",),
+                        SizedBox(height: 20,),
+                        CustomTextareaField(
+                          label: "Description", 
+                          maxLength: 60,
+                          height: 100,
+                        ),
+                        SizedBox(height: 30,),
+                      ],
+                    ),
+                  ),
+
+                  CollapsibleField(
+                    title: "Required Chapters",
+                    type: "Arrow",
+                    child: Column(
+                      children: [
+                        SizedBox(height: 30,),
+                        CustomInputField(label: "Start Chapter",),
+                        SizedBox(height: 20,),
+                        CustomInputField(label: "End Chapter",),
+                        SizedBox(height: 30,),
+                      ],
+                    ),
+                  ),
+
+                  CollapsibleField(
+                    title: "Advanced Settings",
+                    type: "Arrow",
+                    child: Column(
+                      children: [
+                          CheckBox(
+                          title: "Mark current book as DNF",
+                          desc: "If not everyone has finished the book, mark it as finished to start reading the next book",
+                          ),
+                        SizedBox(height: 20,),
+                        CustomTextareaField(
+                          label: "Add Note(optional)", 
+                          maxLength: 60,
+                          height: 100,
+                        ),
+                        SizedBox(height: 40,),
+                      ],
+                    ),
+                  ),
+
+                  Footer(
+                    description: "We’ve decided not to continue this book",
+                    link: "DNF Book",
+                    onTap: () {},
+                  )
+                ],
+              ),
+            ),
+          ),
+          
+          // HEADER
+          GoBackHeaderTab(
+            pageName: "Current Book Settings",
+            goBackLabel: "Cancel",
+            onPressed: () {
+              Navigator.pop(context);
+            },
+            // icon: 'assets/svgs/edit_pen.svg',
+            // onIconPressed: () {
+            //   Navigator.push(context, 
+            //   MaterialPageRoute(builder: (context) => BookclubSettingsPage())
+            //   );
+            // },
+          ),
+
+        ],
+      ),
+    );
+  }
+}
