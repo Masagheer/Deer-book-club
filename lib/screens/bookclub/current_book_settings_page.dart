@@ -157,32 +157,46 @@ class RequiredChaptersState extends State<RequiredChapters>{
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            SizedBox(
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  selectedType = ReadingType.chapters;
+                });
+              },
               // width: 70,
-                child:  Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text("Chapters",
-                  style: GoogleFonts.breeSerif(
-                    fontSize: 13,
-                  ),
-                  ),
-                  const SizedBox(width: 10),
-                  CustomRadio(
-                    selected: selectedType == ReadingType.chapters,
-                    size: 20,
-                    onTap: () {
-                      setState(() {
-                        selectedType = ReadingType.chapters;
-                      });
-                    },
-                  ),
-                ],
+                child:  Container(
+                  width: 40,
+                  height: 40,
+                  child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text("Chapters",
+                    style: GoogleFonts.breeSerif(
+                      fontSize: 13,
+                    ),
+                    ),
+                    const SizedBox(width: 30),
+                    CustomRadio(
+                      selected: selectedType == ReadingType.chapters,
+                      size: 20,
+                      onTap: () {
+                        setState(() {
+                          selectedType = ReadingType.chapters;
+                        });
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(width: 40),
-            SizedBox(
+            const SizedBox(width: 10),
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  selectedType = ReadingType.chapters;
+                });
+              },
               // width: 70,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -193,7 +207,7 @@ class RequiredChaptersState extends State<RequiredChapters>{
                     fontSize: 13,
                   ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 30),
                   CustomRadio(
                     selected: selectedType == ReadingType.page,
                     size: 20,

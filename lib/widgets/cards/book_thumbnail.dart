@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 
-class BookThumbnail extends StatelessWidget {
+class BookThumbnail extends StatefulWidget {
   final String bookTitle;
   final String bookAuthor;
   final String bookCoverURL;
@@ -11,7 +14,7 @@ class BookThumbnail extends StatelessWidget {
   final String? starRating;
   final bool? isEditable;
 
-  BookThumbnail({
+  const BookThumbnail({
     super.key,
     required this.bookTitle,
     required this.bookAuthor,
@@ -21,6 +24,43 @@ class BookThumbnail extends StatelessWidget {
     this.starRating,
     this.isEditable,
   });
+
+  @override
+  State<BookThumbnail> createState() => _BookThumbnailState();
+}
+
+class _BookThumbnailState extends State<BookThumbnail> {
+  File? selectedBookCover;
+
+  Future<void> pickImage() async{
+    final pickedFile = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
+    if (pickedFile != null){
+      setState(() {
+        selectedBookCover = File(pickedFile.path);
+      });
+    }
+  }
+  // final String bookTitle;
+  // final String bookAuthor;
+  // final String bookCoverURL;
+  // final String? bookSize;
+  // final double? progress;
+  // final String? starRating;
+  // final bool? isEditable;
+
+  // BookThumbnail({
+  //   super.key,
+  //   required this.bookTitle,
+  //   required this.bookAuthor,
+  //   required this.bookCoverURL,
+  //   this.bookSize,
+  //   this.progress,
+  //   this.starRating,
+  //   this.isEditable,
+  // });
 
   final List<Map<String, double>> bookSizes = [
     // small
@@ -46,13 +86,13 @@ class BookThumbnail extends StatelessWidget {
   ];
 
   double getWidth() {
-    if (bookSize == "small"){
+    if (widget.bookSize == "small"){
       return bookSizes[0]["width"]!;
-    }else if (bookSize == "normal"){
+    }else if (widget.bookSize == "normal"){
       return bookSizes[1]["width"]!;
-    }else if (bookSize == "large"){
+    }else if (widget.bookSize == "large"){
       return bookSizes[2]["width"]!;
-    }else if (bookSize == "x-large"){
+    }else if (widget.bookSize == "x-large"){
       return bookSizes[3]["width"]!;
     }else{
       return bookSizes[1]["width"]!;
@@ -60,13 +100,13 @@ class BookThumbnail extends StatelessWidget {
   }
 
   double getHeight() {
-    if (bookSize == "small"){
+    if (widget.bookSize == "small"){
       return bookSizes[0]["height"]!;
-    }else if (bookSize == "normal"){
+    }else if (widget.bookSize == "normal"){
       return bookSizes[1]["height"]!;
-    }else if (bookSize == "large"){
+    }else if (widget.bookSize == "large"){
       return bookSizes[2]["height"]!;
-    }else if (bookSize == "x-large"){
+    }else if (widget.bookSize == "x-large"){
       return bookSizes[3]["height"]!;
     }else{
       return bookSizes[1]["height"]!;
@@ -94,14 +134,19 @@ class BookThumbnail extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Image.asset(
-                  bookCoverURL,
-                  fit: BoxFit.cover,
-                ),
+                child: 
+                  selectedBookCover != null 
+                  ? Image.file(selectedBookCover!,
+                    fit: BoxFit.cover,
+                    ) 
+                  : Image.asset(widget.bookCoverURL,
+                      fit: BoxFit.cover,
+                    )
+                ,
               ),
 
               /// PROGRESS BAR
-              progress != null
+              widget.progress != null
               ? Positioned(
                 left: 12,
                 right: 12,
@@ -120,7 +165,7 @@ class BookThumbnail extends StatelessWidget {
 
                     /// WHITE PROGRESS
                     FractionallySizedBox(
-                      widthFactor: progress!,
+                      widthFactor: widget.progress!,
                       child: Container(
                         height: 5,
                         decoration: BoxDecoration(
@@ -136,30 +181,33 @@ class BookThumbnail extends StatelessWidget {
               ,
 
               // edit btn
-              isEditable != null && isEditable == true
+              widget.isEditable != null && widget.isEditable == true
               ? Positioned(
                 top: 5,
                 right: 5,
-                child: Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: SvgPicture.asset('assets/svgs/edit.svg',
-                    width: 15,
-                    height: 15,
+                child: GestureDetector(
+                  onTap: pickImage,
+                  child:  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
                     ),
-                  ),
-                )
+                    child: Center(
+                      child: SvgPicture.asset('assets/svgs/edit.svg',
+                      width: 15,
+                      height: 15,
+                      ),
+                    ),
+                  )
+                ),
               )
               : SizedBox()
               ,
 
               // StarRating
-              starRating != null
+              widget.starRating != null
               ? Positioned(
                 top: 5,
                 right: 5,
@@ -170,7 +218,7 @@ class BookThumbnail extends StatelessWidget {
                     height: 10,
                     ),
                     SizedBox(width: 5),
-                    Text(starRating as String,
+                    Text(widget.starRating as String,
                     style: GoogleFonts.breeSerif(
                       fontSize: 13,
                       color: Colors.white
@@ -190,7 +238,7 @@ class BookThumbnail extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  bookTitle,
+                  widget.bookTitle,
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
@@ -204,7 +252,7 @@ class BookThumbnail extends StatelessWidget {
                 const SizedBox(height: 2),
 
                 Text(
-                  bookAuthor,
+                  widget.bookAuthor,
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
