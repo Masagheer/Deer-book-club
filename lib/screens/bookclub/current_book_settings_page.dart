@@ -6,6 +6,7 @@ import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class CurrentBookSettingsPage extends StatelessWidget{
 
@@ -140,55 +141,120 @@ enum ReadingType {
 
 class RequiredChaptersState extends State<RequiredChapters>{
   ReadingType selectedType = ReadingType.chapters;
+
+  bool isChapter(){
+    if (selectedType == ReadingType.chapters){
+      return true;
+    }else{
+      return false;
+    }
+  }
   
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            CorrectRatioButton(
-              selected: selectedType == ReadingType.chapters,
-              size: 20,
-              onTap: () {
-                setState(() {
-                  selectedType = ReadingType.chapters;
-                });
-              },
+            SizedBox(
+              // width: 70,
+                child:  Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text("Chapters",
+                  style: GoogleFonts.breeSerif(
+                    fontSize: 13,
+                  ),
+                  ),
+                  const SizedBox(width: 10),
+                  CustomRadio(
+                    selected: selectedType == ReadingType.chapters,
+                    size: 20,
+                    onTap: () {
+                      setState(() {
+                        selectedType = ReadingType.chapters;
+                      });
+                    },
+                  ),
+                ],
+              ),
             ),
-
-            const SizedBox(width: 10),
-
-            const Text("Chapters"),
-
             const SizedBox(width: 40),
-
-            CorrectRatioButton(
-              selected: selectedType == ReadingType.page,
-              size: 20,
-              onTap: () {
-                setState(() {
-                  selectedType = ReadingType.page;
-                });
-              },
+            SizedBox(
+              // width: 70,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text("Page Numbers",
+                  style: GoogleFonts.breeSerif(
+                    fontSize: 13,
+                  ),
+                  ),
+                  const SizedBox(width: 10),
+                  CustomRadio(
+                    selected: selectedType == ReadingType.page,
+                    size: 20,
+                    onTap: () {
+                      setState(() {
+                        selectedType = ReadingType.page;
+                      });
+                    },
+                  ),
+                ],
+              ),
             ),
-
-            const SizedBox(width: 10),
-
-            const Text("Page Numbers"),
+            
           ],
-        )
+        ),
+
+        SizedBox(height: 40,),
+
+        // chapters
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(isChapter() ? "Chapters" : "Pages",
+            style: GoogleFonts.breeSerif(
+              fontSize: 12,
+            ),
+            ),
+            Row(
+              children: [
+                SizedBox(
+                  width: 90,
+                  child: CustomInputField(
+                    label: "Start",
+                  ),
+                ),
+                SizedBox(width: 10,),
+                SizedBox(
+                  width: 90,
+                  child: CustomInputField(
+                    label: "End",
+                  ),
+                ),
+              ],
+              
+            ),
+          ],
+        ),
+
+
       ],
     );
   }
 }
 
-class CorrectRatioButton extends StatelessWidget{
+class CustomRadio extends StatelessWidget{
   final VoidCallback onTap;
   final bool selected; 
   final double? size;
 
-  const CorrectRatioButton({
+  const CustomRadio({
     super.key,
     required this.onTap,
     required this.selected,
@@ -239,66 +305,6 @@ class CorrectRatioButton extends StatelessWidget{
                 ),
               ),
             )
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class CustomRadio extends StatelessWidget {
-  final bool selected;
-  final VoidCallback onTap;
-
-  const CustomRadio({
-    super.key,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-
-      child: SizedBox(
-        width: 34,
-        height: 34,
-
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-
-            // OUTER RING
-            Container(
-              width: 34,
-              height: 34,
-
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: const Color(0xFFE74265),
-                  width: 2.3,
-                ),
-              ),
-            ),
-
-            // INNER DOT
-            AnimatedScale(
-              scale: selected ? 1 : 0,
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutBack,
-
-              child: Container(
-                width: 34,
-                height: 34,
-
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE74265),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
           ],
         ),
       ),
