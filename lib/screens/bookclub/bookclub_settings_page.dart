@@ -188,7 +188,7 @@ class CreateBookPollPage extends StatefulWidget{
 }
 
 class _CreateBookPollState extends State<CreateBookPollPage>{
-  int bookPollCount = 0;
+  int bookPollCount = 1;
 
   @override
   Widget build(BuildContext context) {
@@ -217,10 +217,23 @@ class _CreateBookPollState extends State<CreateBookPollPage>{
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        BookCardHorizontal(crossBtn: (){}),
-                        BookCardHorizontal(crossBtn: (){}),
-                        BookCardHorizontal(crossBtn: (){}),
-                        PlusCircle(size: 30),
+                        for (int i = 0; i <= bookPollCount; i++)
+                          BookCardHorizontal(crossBtn: (){
+                            setState(() {
+                              bookPollCount--;
+                            });
+                          }),
+                          SizedBox(height: 40,),
+                        
+                        GestureDetector(
+                          onTap: (){
+                            setState(() {
+                              bookPollCount++;
+                            });
+                          },
+                          child: PlusCircle(size: 30),
+                        ),
+                        
                       ],
                     ),
                   ),
@@ -234,6 +247,12 @@ class _CreateBookPollState extends State<CreateBookPollPage>{
             goBackLabel: "Cancel",
             onPressed: () {
               Navigator.pop(context);
+            },
+            icon: 'assets/svgs/plus_sign.svg',
+            onIconPressed: (){
+              setState(() {
+                bookPollCount++;
+              });
             },
           ),
         ],
