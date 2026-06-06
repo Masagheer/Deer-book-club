@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'create_new_bookclub.dart';
+// import 'package:table_calendar/table_calendar.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
@@ -9,6 +10,7 @@ import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
 import 'package:deer_bookclub_app/widgets/tiles/settings_list_item.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
+import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
   const BookclubSettingsPage({
@@ -90,11 +92,19 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                   ),
                   SettingsListItem(
                     title: "Create Announcement",
-                    onPressed: (){},
+                    onPressed: (){
+                      // Navigator.push(context, 
+                      //   MaterialPageRoute(builder: 
+                      //     (context) => AnnouncementsPage()));
+                    },
                   ),
                   SettingsListItem(
                     title: "Create Book Poll",
-                    onPressed: (){},
+                    onPressed: (){
+                      Navigator.push(
+                        context, MaterialPageRoute(
+                          builder: (context) => CreateBookPollPage()));
+                    },
                   ),
                   SettingsListItem(
                     title: "Manage Members",
@@ -166,3 +176,283 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     );
   }
 }
+
+class CreateBookPollPage extends StatefulWidget{
+  const CreateBookPollPage({
+    super.key,
+  });
+
+  @override
+  State<CreateBookPollPage> createState() => _CreateBookPollState();
+  
+}
+
+class _CreateBookPollState extends State<CreateBookPollPage>{
+  int bookPollCount = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+
+          SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  SizedBox(height: 40,),
+                  SizedBox(
+                    width: double.infinity,
+                    // child: Text("Book Poll"),
+                  ),
+
+                  //books 
+                  Padding(
+                    padding: EdgeInsetsGeometry.only(
+                      top: 20,
+                      left: 30, 
+                      right: 30
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        BookCardHorizontal(crossBtn: (){}),
+                        BookCardHorizontal(crossBtn: (){}),
+                        BookCardHorizontal(crossBtn: (){}),
+                        PlusCircle(size: 30),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // HEADER
+          GoBackHeaderTab(
+            pageName: "Book Poll",
+            goBackLabel: "Cancel",
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
+    );
+    // return Scaffold(
+    //   backgroundColor: Colors.white,
+    //   body: Stack(
+    //     children: [
+    //       SafeArea(
+    //         child: SingleChildScrollView(
+    //           child: Column(
+    //             children: [
+    //               SizedBox(height: 300,),
+    //               Container(
+    //                 color: Colors.yellow,
+    //                 width: 30,
+    //                 height: 30,
+    //               ),
+    //               Container(
+    //                 color: Colors.green,
+    //                 width: 30,
+    //                 height: 30,
+    //               )
+    //             ],
+    //           ),
+    //         )
+    //       ),
+          
+    //       // SafeArea(
+    //       //   child: SingleChildScrollView(
+    //       //     child: Column(
+    //       //       children: [
+    //       //         SizedBox(height: 55,),
+    //       //         // Text("Book Poll",
+    //       //         // style: GoogleFonts.breeSerif(
+    //       //         //   fontSize: 14,
+    //       //         //   color: Colors.black,
+    //       //         // ),
+    //       //         // ),
+
+    //       //         // Books
+    //       //         // for (int i = 0; i < bookPollCount; i++)
+    //       //         //   BookCardHorizontal(
+    //       //         //     crossBtn: () {
+    //       //         //       setState(() {
+    //       //         //         bookPollCount--;
+    //       //         //       });
+    //       //         //     },
+    //       //         //   ),
+                  
+    //       //         // plus sign
+    //       //         // SizedBox(height: 20,),
+    //       //         // GestureDetector(
+    //       //         //   onTap: (){
+    //       //         //     setState(() {
+    //       //         //       bookPollCount++;
+    //       //         //     });
+    //       //         //   },
+    //       //         //   child: PlusCircle(size: 30,),
+    //       //         // ),
+    //       //         // SizedBox(height: 20,),
+
+    //       //       ],
+    //       //     ),
+    //       //   ),
+    //       // ),
+
+    //        // HEADER
+
+    //        Positioned(
+    //         top: 100,
+    //         left: 20,
+    //         child: Container(
+    //           width: 200,
+    //           height: 60,
+    //           color: Colors.red,
+    //           child: const Text("HEADER"),
+    //         ),
+    //       ),
+
+    //       GoBackHeaderTab(
+    //         pageName: "Create Book Poll", 
+    //         goBackLabel: "Cancel", 
+    //         onPressed: (){
+    //           Navigator.pop(context);
+    //         }
+    //       ),
+            
+    //         // GoBackHeaderTab(
+    //         //   pageName: "Create Book Poll",
+    //         //   goBackLabel: "Cancel",
+    //         //   onPressed: () {
+    //         //     Navigator.pop(context);
+    //         //   },
+    //         //   // icon: 'assets/svgs/plus.svg',
+    //         //   // onIconPressed: (){
+    //         //   //   setState(() {
+    //         //   //     bookPollCount++;
+    //         //   //   });
+    //         //   // },
+    //         // ),
+    //       // ),
+    //     ],
+    //   ),
+    // );
+  }
+}
+
+// Create announcements
+// class AnnouncementsPage extends StatefulWidget{
+//   const AnnouncementsPage({
+//     super.key,
+//   });
+
+//   @override
+//   State<AnnouncementsPage> createState() => _AnnouncementsState();
+// }
+
+// class _AnnouncementsState extends State<AnnouncementsPage>{
+//   DateTime _focusedDay = DateTime.now();
+//   DateTime? _selectedDay;
+
+//   final Map<DateTime, List<String>> _announcements = {
+//     DateTime(2025, 3, 12): ['New book selection!'],
+//     DateTime(2025, 3, 15): ['Location change', 'Reminder'],
+//     DateTime(2025, 3, 24): ['Meeting this Friday at 7pm'],
+//   };
+
+//   List<String> _getAnnouncementsForDay(DateTime day) {
+//     // Normalizes time to midnight so the map key lookup works
+//     final key = DateTime(day.year, day.month, day.day);
+//     return _announcements[key] ?? [];
+//   }
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return Scaffold(
+//       backgroundColor: Colors.white,
+//       body: Stack(
+//         children: [
+//           SafeArea(
+//             child: SingleChildScrollView(
+//               child:  Padding(
+//                 padding: EdgeInsetsGeometry.only(
+//                   top: 30,
+//                   right: 10,
+//                   left: 10
+//                   ),
+//                   child: Column(
+//                     crossAxisAlignment: CrossAxisAlignment.start,
+//                     children: [
+//                       SizedBox(height: 30),
+
+//                       TableCalendar(
+//                         firstDay: DateTime(2020),
+//                         lastDay: DateTime(2030),
+//                         focusedDay: _focusedDay,
+//                         selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+//                         onDaySelected: (selectedDay, focusedDay) {
+//                           setState(() {
+//                             _selectedDay = selectedDay;
+//                             _focusedDay = focusedDay;
+//                           });
+//                         },
+//                         eventLoader: _getAnnouncementsForDay,
+//                         calendarStyle: CalendarStyle(
+//                           todayDecoration: BoxDecoration(
+//                             color: Colors.black,
+//                             shape: BoxShape.circle,
+//                           ),
+//                           selectedDecoration: BoxDecoration(
+//                             color: Color(0xFFE8364A),
+//                             shape: BoxShape.circle,
+//                           ),
+//                           markerDecoration: BoxDecoration(
+//                             color: Color(0xFFE8364A),
+//                             shape: BoxShape.circle,
+//                           ),
+//                         ),
+//                       ),
+
+//                       Divider(),
+
+//                       Padding(
+//                         padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+//                         child: Text(
+//                           'Announcements',
+//                           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+//                         ),
+//                       ),
+
+//                       // No ListView — just map directly to Column children
+//                       ..._getAnnouncementsForDay(_selectedDay ?? DateTime.now())
+//                           .map((title) => ListTile(title: Text(title)))
+//                           .toList(),
+
+//                       if (_getAnnouncementsForDay(_selectedDay ?? DateTime.now()).isEmpty)
+//                         Padding(
+//                           padding: EdgeInsets.all(20),
+//                           child: Text(
+//                             'No announcements for this day.',
+//                             style: TextStyle(color: Colors.grey),
+//                           ),
+//                         ),
+//                     ],
+//                 ),
+//               ),
+             
+//             ),
+//           ),
+
+//           GoBackHeaderTab(
+//             pageName: "",
+//             goBackLabel: "Go Back",
+//             onPressed: () => Navigator.pop(context),
+//           ),
+//         ],
+//       ),
+//     );
+//   }
+// }

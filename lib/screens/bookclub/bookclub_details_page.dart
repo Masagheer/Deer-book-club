@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'bookclub_settings_page.dart';
+import 'current_book_page.dart';
 import 'package:deer_bookclub_app/widgets/curved_navbar.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
@@ -11,7 +12,6 @@ import 'package:deer_bookclub_app/widgets/cards/book_poll_carrd.dart';
 import 'package:deer_bookclub_app/widgets/headers/section_header.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
-import 'current_book_page.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 
 class BookclubDetailsPage extends StatefulWidget{
