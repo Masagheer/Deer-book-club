@@ -129,7 +129,7 @@ class CurrentBookPage extends StatelessWidget{
 
           // Pinned chapters
           Padding(
-            padding: EdgeInsetsGeometry.only(top: 70),
+            padding: EdgeInsetsGeometry.only(top: 71.1),
             child: Container(
               width: double.infinity,
               height: 40,

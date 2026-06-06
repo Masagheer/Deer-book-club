@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'create_new_bookclub.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 // import 'package:table_calendar/table_calendar.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
@@ -108,7 +109,10 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                   ),
                   SettingsListItem(
                     title: "Manage Members",
-                    onPressed: (){},
+                    onPressed: (){
+                      Navigator.push(context, 
+                      MaterialPageRoute(builder: (context) => ManageMembersPage()));
+                    },
                   ),
                   SettingsListItem(
                     title: "Invite Members via Link",
@@ -217,13 +221,14 @@ class _CreateBookPollState extends State<CreateBookPollPage>{
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        for (int i = 0; i <= bookPollCount; i++)
+                        for (int i = 0; i <= bookPollCount; i++)...[
                           BookCardHorizontal(crossBtn: (){
                             setState(() {
                               bookPollCount--;
                             });
                           }),
-                          SizedBox(height: 40,),
+                          SizedBox(height: 20,),
+                        ],
                         
                         GestureDetector(
                           onTap: (){
@@ -258,107 +263,204 @@ class _CreateBookPollState extends State<CreateBookPollPage>{
         ],
       ),
     );
-    // return Scaffold(
-    //   backgroundColor: Colors.white,
-    //   body: Stack(
-    //     children: [
-    //       SafeArea(
-    //         child: SingleChildScrollView(
-    //           child: Column(
-    //             children: [
-    //               SizedBox(height: 300,),
-    //               Container(
-    //                 color: Colors.yellow,
-    //                 width: 30,
-    //                 height: 30,
-    //               ),
-    //               Container(
-    //                 color: Colors.green,
-    //                 width: 30,
-    //                 height: 30,
-    //               )
-    //             ],
-    //           ),
-    //         )
-    //       ),
-          
-    //       // SafeArea(
-    //       //   child: SingleChildScrollView(
-    //       //     child: Column(
-    //       //       children: [
-    //       //         SizedBox(height: 55,),
-    //       //         // Text("Book Poll",
-    //       //         // style: GoogleFonts.breeSerif(
-    //       //         //   fontSize: 14,
-    //       //         //   color: Colors.black,
-    //       //         // ),
-    //       //         // ),
+  }
+}
 
-    //       //         // Books
-    //       //         // for (int i = 0; i < bookPollCount; i++)
-    //       //         //   BookCardHorizontal(
-    //       //         //     crossBtn: () {
-    //       //         //       setState(() {
-    //       //         //         bookPollCount--;
-    //       //         //       });
-    //       //         //     },
-    //       //         //   ),
-                  
-    //       //         // plus sign
-    //       //         // SizedBox(height: 20,),
-    //       //         // GestureDetector(
-    //       //         //   onTap: (){
-    //       //         //     setState(() {
-    //       //         //       bookPollCount++;
-    //       //         //     });
-    //       //         //   },
-    //       //         //   child: PlusCircle(size: 30,),
-    //       //         // ),
-    //       //         // SizedBox(height: 20,),
+class ManageMembersPage extends StatefulWidget{
+  const ManageMembersPage({
+    super.key,
+  });
 
-    //       //       ],
-    //       //     ),
-    //       //   ),
-    //       // ),
+  @override
+  State<ManageMembersPage> createState() => _ManageMembersState();
+}
 
-    //        // HEADER
+class _ManageMembersState extends State<ManageMembersPage>{
+  int members = 20;
 
-    //        Positioned(
-    //         top: 100,
-    //         left: 20,
-    //         child: Container(
-    //           width: 200,
-    //           height: 60,
-    //           color: Colors.red,
-    //           child: const Text("HEADER"),
-    //         ),
-    //       ),
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
 
-    //       GoBackHeaderTab(
-    //         pageName: "Create Book Poll", 
-    //         goBackLabel: "Cancel", 
-    //         onPressed: (){
-    //           Navigator.pop(context);
-    //         }
-    //       ),
-            
-    //         // GoBackHeaderTab(
-    //         //   pageName: "Create Book Poll",
-    //         //   goBackLabel: "Cancel",
-    //         //   onPressed: () {
-    //         //     Navigator.pop(context);
-    //         //   },
-    //         //   // icon: 'assets/svgs/plus.svg',
-    //         //   // onIconPressed: (){
-    //         //   //   setState(() {
-    //         //   //     bookPollCount++;
-    //         //   //   });
-    //         //   // },
-    //         // ),
-    //       // ),
-    //     ],
-    //   ),
-    // );
+          SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  SizedBox(height: 40,),
+                  SizedBox(
+                    width: double.infinity,
+                    // child: Text("Book Poll"),
+                  ),
+
+                  //books 
+                  Padding(
+                    padding: EdgeInsetsGeometry.only(
+                      top: 20,
+                      left: 30, 
+                      right: 30
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        MemberManageCard(
+                          username: "Mehad", 
+                          avatarImage: "assets/pfp.png", 
+                          isMe: true, 
+                          joinedOn: "1 Oct",
+                          badge: true,
+                        ),
+                        const SizedBox(height: 10),
+                        Divider(
+                            color: Colors.black.withOpacity(0.05),
+                        ),
+
+                        // members card
+                        for (int i = 0; i <= members; i++)...[
+                          const SizedBox(height: 10),
+                          MemberManageCard(
+                            username: "Mehad", 
+                            avatarImage: "assets/pfp.png", 
+                            isMe: false, 
+                            joinedOn: "1 Oct",
+                            badge: false,
+                          ),
+                          const SizedBox(height: 10),
+                          Divider(
+                            color: Colors.black.withOpacity(0.05),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // HEADER
+          GoBackHeaderTab(
+            pageName: "Manage Members",
+            goBackLabel: "Go Back",
+            onPressed: () {
+              Navigator.pop(context);
+            },
+            // icon: 'assets/svgs/plus_sign.svg',
+            // onIconPressed: (){
+            //   setState(() {
+            //     bookPollCount++;
+            //   });
+            // },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class MemberManageCard extends StatelessWidget{
+  final String username;
+  final String avatarImage;
+  final String joinedOn;
+  final bool isMe;
+  final bool? badge;
+
+  const MemberManageCard({
+    super.key,
+    required this.username,
+    required this.avatarImage,
+    required this.isMe,
+    required this.joinedOn,
+    this.badge,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        // Member info
+        // Padding(padding: EdgeInsetsGeometry.only(
+        //   right: 10,
+        //   left: 10,
+        //   ),
+        //   child: 
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 15,
+                backgroundImage: AssetImage(avatarImage),
+              ),
+
+              const SizedBox(width: 7),
+
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        username,
+                        style: GoogleFonts.breeSerif(
+                          fontSize: 12,
+                        ),
+                      ),
+
+                      if (badge == true)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4),
+                          child: SvgPicture.asset(
+                            'assets/svgs/badge.svg',
+                            width: 10,
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: 0,),
+                  Text("Joined $joinedOn",
+                  style: GoogleFonts.figtree(
+                    color: Colors.black.withOpacity(0.5),
+                    fontSize: 12,
+                  ),
+                  )
+                ],
+              ),
+            ],
+          ),
+        // ),
+
+        // Members Actions
+        isMe
+        ? SizedBox()
+        : Row(
+          children: [
+            GestureDetector(
+              onTap: (){},
+              child: Text("Make Admin",
+              style: GoogleFonts.figtree(
+                color: Color(0xFFE74265),
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+              ),
+            ),
+            SizedBox(width: 10,),
+            GestureDetector(
+              onTap: (){},
+              child: Text("Remove",
+              style: GoogleFonts.figtree(
+                color: Color(0xFFE74265),
+                fontWeight: FontWeight.normal,
+                fontSize: 14,
+              ),
+              ),
+            )
+          ],
+        ),
+      ],
+    );
   }
 }
 
