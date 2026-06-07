@@ -164,7 +164,9 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     title: "Past Books",
                     action: "View All",
                     onTap: () {
-                      
+                      Navigator.push(context, 
+                        MaterialPageRoute(builder: (context) => 
+                          PastBooksPage()));
                     },
                   ),
 
@@ -515,3 +517,81 @@ class VotesPage extends StatelessWidget{
   }
 }
 
+class PastBooksPage extends StatelessWidget{
+
+  // Past books list
+  List<Map<String, String>> pastBooks = [
+    {
+      "bookTitle": "House of Hollow",
+      "bookAuthor": "Rachel Gillig",
+      "bookCoverURL": "assets/bookcover4.png",
+      "starRating": "4.3",
+    },
+    {
+      "bookTitle": "The Likeness",
+      "bookAuthor": "Tana French",
+      "bookCoverURL": "assets/bookcover5.png",
+      "starRating": "4.3",
+    },
+  ];
+
+  // BookThumbnail(
+  //   bookTitle: "House Of Hollow",
+  //   bookAuthor: "Rachel Gillig",
+  //   bookCoverURL: "assets/bookcover4.png",
+  //   starRating: "4.3",
+  //   bookSize: "small",
+  // )
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          SafeArea(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: EdgeInsetsGeometry.only(top: 75, right: 30, left: 30),
+                child: GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: pastBooks.length,
+
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 20,
+                      mainAxisExtent: 230,
+                    ), 
+
+                    itemBuilder: (context, index){
+                      return BookThumbnail(
+                        bookTitle: pastBooks[index]["bookTitle"]!, 
+                        bookAuthor: pastBooks[index]["bookAuthor"]!, 
+                        bookCoverURL: pastBooks[index]["bookCoverURL"]!,
+                        starRating: pastBooks[index]["starRating"],
+                        bookSize: "small",
+                      );
+                    }
+                ),
+              ),
+            )
+          ),
+          // header
+          GoBackHeaderTab(
+            pageName: "Past Books",
+            goBackLabel: "Go Back",
+            onPressed: () {
+              Navigator.pop(context);
+            },
+            icon: 'assets/svgs/plus_sign.svg',
+            onIconPressed: (){
+              
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/screens/notifications.dart';
 
 class MainHeaderTab extends StatelessWidget{
   final String pageName;
@@ -29,23 +30,31 @@ class MainHeaderTab extends StatelessWidget{
               child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      width: 40,
-                      decoration: BoxDecoration(
-                        boxShadow: [
-                          BoxShadow(
-                            color: Color(0xfFE54368).withOpacity(0.1),
-                            blurRadius: 20,
-                            spreadRadius: 0,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: SvgPicture.asset(
-                        'assets/svgs/Bell.svg',
-                        width: 24,
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(context, 
+                          MaterialPageRoute(builder: (context) => 
+                            NotificationPage()));
+                      },
+                      child: Container(
+                        width: 40,
+                        decoration: BoxDecoration(
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0xfFE54368).withOpacity(0.1),
+                              blurRadius: 20,
+                              spreadRadius: 0,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: SvgPicture.asset(
+                          'assets/svgs/Bell.svg',
+                          width: 24,
+                        ),
                       ),
                     ),
+                    
                     Text(pageName,
                     style: GoogleFonts.figtree(
                       color: Colors.black,
