@@ -116,12 +116,27 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                   ),
                   SettingsListItem(
                     title: "Invite Members via Link",
-                    onPressed: (){},
+                    onPressed: (){
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text("Copied",
+                          style: GoogleFonts.figtree(
+                            color: Colors.white,
+                          ),
+                          ),
+                          backgroundColor: Color(0xFFE74265),
+                        )
+                      );
+                    },
                   ),
                   SettingsListItem(
                     title: "Pending Requests",
                     type: "Notification",
-                    onPressed: (){},
+                    onPressed: (){
+                      Navigator.push(
+                        context, MaterialPageRoute(
+                          builder: (context) => PendingRequestsPage()));
+                    },
                   ),
                   SettingsListItem(
                     title: "Add Previous Books",
@@ -460,6 +475,185 @@ class MemberManageCard extends StatelessWidget{
           ],
         ),
       ],
+    );
+  }
+}
+
+class PendingRequestsPage extends StatefulWidget{
+
+  const PendingRequestsPage({
+    super.key,
+  });
+
+  @override
+  State<PendingRequestsPage> createState() => _PendingRequestsState();
+}
+
+class _PendingRequestsState extends State<PendingRequestsPage>{
+  int requests = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+
+          SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  SizedBox(height: 40,),
+                  SizedBox(
+                    width: double.infinity,
+                    // child: Text("Book Poll"),
+                  ),
+
+                  //books 
+                  Padding(
+                    padding: EdgeInsetsGeometry.only(
+                      top: 20,
+                      // left: 30, 
+                      // right: 30
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // members card
+                        for (int i = 0; i <= requests; i++)...[
+                          PendingRequestCard(),
+                          Divider(
+                            color: Color(0xFFE6E6E6),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // HEADER
+          GoBackHeaderTab(
+            pageName: "Pending Requests",
+            goBackLabel: "Go Back",
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PendingRequestCard extends StatefulWidget{
+  const PendingRequestCard({
+    super.key,
+  });
+
+  @override
+  State<PendingRequestCard> createState() => _PendingRequestCardState();
+}
+
+class _PendingRequestCardState extends State<PendingRequestCard>{
+  @override
+  Widget build(BuildContext context) {
+    return 
+    Padding(padding: EdgeInsetsGeometry.only(top: 5, bottom: 5, right:30, left: 30),
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+
+              CircleAvatar(
+                radius: 12,
+                backgroundImage: AssetImage('assets/pfp.png'),
+              ),
+
+              const SizedBox(width: 12),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+
+                        Text(
+                          "Samara3838",
+                          style: GoogleFonts.breeSerif(
+                            fontSize: 14,
+                          ),
+                        ),
+
+                        Text(
+                          "23 hrs",
+                          style: GoogleFonts.figtree(
+                            fontSize: 12,
+                            color: Color(0xFFA2A2A2),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      'A user by the name of "Samara3838" wants\n to join your "Deer Bookclub" group.',
+                      style: GoogleFonts.figtree(
+                        fontSize: 12,
+                        color: Color(0xFFA2A2A2),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+
+                        Text("View Profile",
+                        style: GoogleFonts.figtree(
+                          fontSize: 14,
+                          color: Color(0xFFE74265),
+                        ),
+                        ),
+
+                        Row(
+                          children: [
+                            Text("Approve",
+                            style: GoogleFonts.figtree(
+                              fontSize: 14,
+                              color: Color(0xFFE74265),
+                              fontWeight: FontWeight.bold,
+                            ),
+                            ),
+                            SizedBox(width: 20),
+                            Text("Deny",
+                            style: GoogleFonts.figtree(
+                              fontSize: 14,
+                              color: Color(0xFFE74265),
+                            ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          // const SizedBox(height: 10),
+          // Divider(
+          //   color: Colors.black.withOpacity(0.05),
+          // ),
+        ],
+      ),
     );
   }
 }
