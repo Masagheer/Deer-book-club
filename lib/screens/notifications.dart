@@ -41,13 +41,54 @@ class _NotificationState extends State<NotificationPage>{
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // members card
-                        for (int i = 0; i <= requests; i++)...[
-                          PendingRequestCard(),
+                          NotificationCard(
+                            title: "New member request",
+                            paragraph: "A user by the name of “OlaH” wants to join\n your “Deer Bookclub” group ",
+                            firstAction: "View Profile",
+                            actionsOn: true,
+                          ),
                           Divider(
                             color: Color(0xFFE6E6E6),
                           ),
-                        ],
+
+                          NotificationCard(
+                            title: "New Book Submission",
+                            paragraph: "A member of your “Deer Bookclub” by the\n name of “Samara” wants to add a book",
+                            firstAction: "View Book",
+                            secondAction: "View Profile",
+                            actionsOn: true,
+                          ),
+                          Divider(
+                            color: Color(0xFFE6E6E6),
+                          ),
+
+                          NotificationCard(
+                            title: "Your request has been accepted",
+                            paragraph: "You are now a member of the “Deer \nBookclub”",
+                            firstAction: "View Bookclub",
+                            actionsOn: false,
+                          ),
+                          Divider(
+                            color: Color(0xFFE6E6E6),
+                          ),
+
+                          NotificationCard(
+                            title: "a new book has been selected",
+                            paragraph: "You are now a member of the “Deer \nBookclub”",
+                            firstAction: "Go to Bookclub",
+                          ),
+                          Divider(
+                            color: Color(0xFFE6E6E6),
+                          ),
+
+                          NotificationCard(
+                            title: "you have been promoted to admin",
+                            paragraph: "You are now a member of the “Deer \nBookclub”",
+                            secondAction: "Go to Bookclub",
+                          ),
+                          Divider(
+                            color: Color(0xFFE6E6E6),
+                          ),
                       ],
                     ),
                   ),
@@ -69,21 +110,30 @@ class _NotificationState extends State<NotificationPage>{
   }
 }
 
-class PendingRequestCard extends StatefulWidget{
-  // final String title;
-  // final String paragraph;
-  // final String anotherAction;
-  // final bool actionsOn;
+class NotificationCard extends StatefulWidget{
+  final String title;
+  final String paragraph;
+  final String? firstAction;
+  final String? secondAction;
+  final bool? actionsOn;
 
-  const PendingRequestCard({
+  const NotificationCard({
     super.key,
+    required this.title,
+    required this.paragraph,
+    this.firstAction,
+    this.secondAction,
+    this.actionsOn,
   });
 
   @override
-  State<PendingRequestCard> createState() => _PendingRequestCardState();
+  State<NotificationCard> createState() => NotificationState();
 }
 
-class _PendingRequestCardState extends State<PendingRequestCard>{
+class NotificationState extends State<NotificationCard>{
+  String capitalize(String title){
+    return title.split(' ').map((word) => word.isEmpty ? word : word[0].toUpperCase() + word.substring(1).toLowerCase()).join(' ');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +154,7 @@ class _PendingRequestCardState extends State<PendingRequestCard>{
                       children: [
 
                         Text(
-                          "New Book Submission",
+                          capitalize(widget.title),
                           style: GoogleFonts.breeSerif(
                             fontSize: 14,
                           ),
@@ -123,7 +173,7 @@ class _PendingRequestCardState extends State<PendingRequestCard>{
                     const SizedBox(height: 4),
 
                     Text(
-                      'A member of your “Deer Bookclub” by the\n name of “Samara” wants to add a book',
+                      widget.paragraph,
                       style: GoogleFonts.figtree(
                         fontSize: 12,
                         color: Color(0xFFA2A2A2),
@@ -137,23 +187,34 @@ class _PendingRequestCardState extends State<PendingRequestCard>{
                       children: [
                         Row(
                           children: [
-                            Text("View Book",
+
+                            widget.firstAction != null
+                            ? Text(widget.firstAction!,
                             style: GoogleFonts.figtree(
                               fontSize: 14,
                               color: Color(0xFFE74265),
                             ),
-                            ),
-                            SizedBox(width: 15),
-                            Text("View Profile",
+                            )
+                            : SizedBox() 
+                            ,
+                            
+                            widget.firstAction != null ? SizedBox(width: 15) : SizedBox(),
+
+
+                            widget.secondAction != null
+                            ? Text(widget.secondAction!,
                             style: GoogleFonts.figtree(
                               fontSize: 14,
                               color: Color(0xFFE74265),
                             ),
-                            ),
+                            )
+                            : SizedBox()
+                            ,
                           ],
                         ),
 
-                        Row(
+                        widget.actionsOn != null && widget.actionsOn == true
+                        ? Row(
                           children: [
                             Text("Approve",
                             style: GoogleFonts.figtree(
@@ -170,7 +231,10 @@ class _PendingRequestCardState extends State<PendingRequestCard>{
                             ),
                             ),
                           ],
-                        ),
+                        )
+                        :
+                        SizedBox()
+                        ,
                       ],
                     ),
                   ],
