@@ -164,9 +164,9 @@ class RequiredChaptersState extends State<RequiredChapters>{
                 });
               },
               // width: 70,
-                child:  Container(
-                  width: 40,
-                  height: 40,
+                child:  SizedBox(
+                  // width: 20,
+                  // height: 40,
                   child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -176,7 +176,7 @@ class RequiredChaptersState extends State<RequiredChapters>{
                       fontSize: 13,
                     ),
                     ),
-                    const SizedBox(width: 30),
+                    const SizedBox(width: 10),
                     CustomRadio(
                       selected: selectedType == ReadingType.chapters,
                       size: 20,
@@ -190,7 +190,7 @@ class RequiredChaptersState extends State<RequiredChapters>{
                 ),
               ),
             ),
-            const SizedBox(width: 10),
+            // const SizedBox(width: 10),
             GestureDetector(
               onTap: () {
                 setState(() {
@@ -207,7 +207,7 @@ class RequiredChaptersState extends State<RequiredChapters>{
                     fontSize: 13,
                   ),
                   ),
-                  const SizedBox(width: 30),
+                  const SizedBox(width: 10),
                   CustomRadio(
                     selected: selectedType == ReadingType.page,
                     size: 20,
@@ -224,7 +224,7 @@ class RequiredChaptersState extends State<RequiredChapters>{
           ],
         ),
 
-        SizedBox(height: 40,),
+        SizedBox(height: 20,),
 
         // chapters
         Row(

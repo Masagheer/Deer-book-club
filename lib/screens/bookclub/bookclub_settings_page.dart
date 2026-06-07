@@ -323,7 +323,7 @@ class _ManageMembersState extends State<ManageMembersPage>{
                         MemberManageCard(
                           username: "Mehad", 
                           avatarImage: "assets/pfp.png", 
-                          isMe: true, 
+                          actions: true, 
                           joinedOn: "1 Oct",
                           badge: true,
                         ),
@@ -338,7 +338,7 @@ class _ManageMembersState extends State<ManageMembersPage>{
                           MemberManageCard(
                             username: "Mehad", 
                             avatarImage: "assets/pfp.png", 
-                            isMe: false, 
+                            actions: false, 
                             joinedOn: "1 Oct",
                             badge: false,
                           ),
@@ -377,16 +377,16 @@ class _ManageMembersState extends State<ManageMembersPage>{
 class MemberManageCard extends StatelessWidget{
   final String username;
   final String avatarImage;
-  final String joinedOn;
-  final bool isMe;
+  final String? joinedOn;
+  final bool actions;
   final bool? badge;
 
   const MemberManageCard({
     super.key,
     required this.username,
     required this.avatarImage,
-    required this.isMe,
-    required this.joinedOn,
+    required this.actions,
+    this.joinedOn,
     this.badge,
   });
 
@@ -434,12 +434,15 @@ class MemberManageCard extends StatelessWidget{
                     ],
                   ),
                   SizedBox(height: 0,),
-                  Text("Joined $joinedOn",
-                  style: GoogleFonts.figtree(
-                    color: Colors.black.withOpacity(0.5),
-                    fontSize: 12,
-                  ),
+                  joinedOn != null
+                  ? Text("Joined $joinedOn",
+                    style: GoogleFonts.figtree(
+                      color: Colors.black.withOpacity(0.5),
+                      fontSize: 12,
+                    )
                   )
+                  : SizedBox()
+                  ,
                 ],
               ),
             ],
@@ -447,33 +450,34 @@ class MemberManageCard extends StatelessWidget{
         // ),
 
         // Members Actions
-        isMe
-        ? SizedBox()
-        : Row(
-          children: [
-            GestureDetector(
-              onTap: (){},
-              child: Text("Make Admin",
-              style: GoogleFonts.figtree(
-                color: Color(0xFFE74265),
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
+        actions
+        ? Row(
+            children: [
+              GestureDetector(
+                onTap: (){},
+                child: Text("Make Admin",
+                style: GoogleFonts.figtree(
+                  color: Color(0xFFE74265),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+                ),
               ),
-              ),
-            ),
-            SizedBox(width: 10,),
-            GestureDetector(
-              onTap: (){},
-              child: Text("Remove",
-              style: GoogleFonts.figtree(
-                color: Color(0xFFE74265),
-                fontWeight: FontWeight.normal,
-                fontSize: 14,
-              ),
-              ),
-            )
-          ],
-        ),
+              SizedBox(width: 10,),
+              GestureDetector(
+                onTap: (){},
+                child: Text("Remove",
+                style: GoogleFonts.figtree(
+                  color: Color(0xFFE74265),
+                  fontWeight: FontWeight.normal,
+                  fontSize: 14,
+                ),
+                ),
+              )
+            ]
+          )
+          : SizedBox()
+          ,
       ],
     );
   }
