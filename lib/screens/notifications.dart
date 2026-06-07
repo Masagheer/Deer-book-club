@@ -153,13 +153,16 @@ class NotificationState extends State<NotificationCard>{
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
 
-                        Text(
-                          capitalize(widget.title),
-                          style: GoogleFonts.breeSerif(
-                            fontSize: 14,
+                        GestureDetector(
+                          onTap: (){},
+                          child: Text(
+                            capitalize(widget.title),
+                            style: GoogleFonts.breeSerif(
+                              fontSize: 14,
+                            ),
                           ),
                         ),
-
+                        
                         Text(
                           "23 hrs",
                           style: GoogleFonts.figtree(
@@ -172,11 +175,16 @@ class NotificationState extends State<NotificationCard>{
 
                     const SizedBox(height: 4),
 
-                    Text(
-                      widget.paragraph,
-                      style: GoogleFonts.figtree(
-                        fontSize: 12,
-                        color: Color(0xFFA2A2A2),
+                    GestureDetector(
+                      onTap: () {
+                        
+                      },
+                      child: Text(
+                        widget.paragraph,
+                        style: GoogleFonts.figtree(
+                          fontSize: 12,
+                          color: Color(0xFFA2A2A2),
+                        ),
                       ),
                     ),
 
@@ -189,11 +197,16 @@ class NotificationState extends State<NotificationCard>{
                           children: [
 
                             widget.firstAction != null
-                            ? Text(widget.firstAction!,
-                            style: GoogleFonts.figtree(
-                              fontSize: 14,
-                              color: Color(0xFFE74265),
-                            ),
+                            ? GestureDetector(
+                              onTap: () {
+                                
+                              },
+                              child: Text(widget.firstAction!,
+                                style: GoogleFonts.figtree(
+                                  fontSize: 14,
+                                  color: Color(0xFFE74265),
+                                ),
+                              )
                             )
                             : SizedBox() 
                             ,
@@ -202,11 +215,16 @@ class NotificationState extends State<NotificationCard>{
 
 
                             widget.secondAction != null
-                            ? Text(widget.secondAction!,
-                            style: GoogleFonts.figtree(
-                              fontSize: 14,
-                              color: Color(0xFFE74265),
-                            ),
+                            ? GestureDetector(
+                              onTap: () {
+                                
+                              },
+                              child: Text(widget.secondAction!,
+                                style: GoogleFonts.figtree(
+                                  fontSize: 14,
+                                  color: Color(0xFFE74265),
+                                ),
+                              ),
                             )
                             : SizedBox()
                             ,
@@ -216,20 +234,33 @@ class NotificationState extends State<NotificationCard>{
                         widget.actionsOn != null && widget.actionsOn == true
                         ? Row(
                           children: [
-                            Text("Approve",
-                            style: GoogleFonts.figtree(
-                              fontSize: 14,
-                              color: Color(0xFFE74265),
-                              fontWeight: FontWeight.bold,
+                            GestureDetector(
+                              onTap: () {
+                                
+                              },
+                              child: Text("Approve",
+                                style: GoogleFonts.figtree(
+                                  fontSize: 14,
+                                  color: Color(0xFFE74265),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
-                            ),
+                            
                             SizedBox(width: 15),
-                            Text("Deny",
-                            style: GoogleFonts.figtree(
-                              fontSize: 14,
-                              color: Color(0xFFE74265),
+
+                            GestureDetector(
+                              onTap: () {
+                                
+                              },
+                              child: Text("Deny",
+                                style: GoogleFonts.figtree(
+                                  fontSize: 14,
+                                  color: Color(0xFFE74265),
+                                ),
+                              ),
                             ),
-                            ),
+                            
                           ],
                         )
                         :
