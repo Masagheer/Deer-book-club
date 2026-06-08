@@ -1,0 +1,259 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/curved_navbar.dart';
+import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
+import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
+import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
+import 'package:deer_bookclub_app/widgets/headers/footer.dart';
+
+class AccountDetailsPage extends StatefulWidget{
+  const AccountDetailsPage({
+    super.key,
+  });
+
+  @override
+  State<AccountDetailsPage> createState() => _AccountDetailsState();
+}
+
+class _AccountDetailsState extends State<AccountDetailsPage>{
+  int selectedIndex = 1;
+  
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+
+          // SCROLLABLE CONTENT
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(
+                top: 70,
+                left: 24,
+                right: 24,
+                bottom: 140,
+              ),
+
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+
+                  AccountBasicInfoCard(),
+
+                  // STATS ROW
+                  Row(
+                    mainAxisAlignment:
+                        MainAxisAlignment.spaceEvenly,
+
+                    children: [
+
+                      StatItem(
+                        number: "1 Oct",
+                        label: "Joined",
+                      ),
+
+                      StatItem(
+                        number: "249",
+                        label: "Books",
+                      ),
+
+                      Image.asset('assets/goodreads.png',
+                      width: 35,
+                      height: 35,
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  Divider(
+                    color: Colors.black.withOpacity(0.1),
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  // bookclubs
+                  const SizedBox(height: 20),
+                  Text("Bookclubs Joined"),
+
+                  const SizedBox(height: 15,),
+
+                  Container(
+                    width: 400,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        BookclubThumbnail(),
+                        BookclubThumbnail(),
+                      ],
+                    ),
+                  ),
+
+                  
+                  Footer(
+                    description: "Log out",
+                    link: "Delete Account Permenantly",
+                    spacing: 10,
+                    onTap: () {},
+                  ),
+                  
+                ],
+              ),
+            ),
+          ),
+
+          // Navbar
+          CurvedNavbar(
+            selectedIndex: selectedIndex, 
+            onChanged: (index) {
+              setState(() {
+                selectedIndex = index;
+              });
+            }
+          ),
+
+          // HEADER
+          GoBackHeaderTab(
+            pageName: "Account",
+            goBackLabel: "Go Back",
+            onPressed: () {
+              Navigator.pop(context);
+            },
+            icon: 'assets/svgs/gear.svg',
+            onIconPressed: () {
+              // Navigator.push(context, 
+              //   MaterialPageRoute(builder: (context) => 
+              //     BookclubSettingsPage())
+              // );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AccountBasicInfoCard extends StatelessWidget{
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        // COVER IMAGE
+        Container(
+          width: 100,
+          height: 100,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Image.asset(
+            'assets/pfp.png',
+            fit: BoxFit.cover,
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        // TITLE
+        Text(
+          "Mehad",
+          style: GoogleFonts.breeSerif(
+            fontSize: 18,
+            color: Colors.black,
+          ),
+        ),
+
+        const SizedBox(height: 2),
+
+        // CREATOR
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+
+            // CircleAvatar(
+            //   radius: 12,
+            //   backgroundImage:
+            //       AssetImage('assets/pfp.png'),
+            // ),
+
+            // const SizedBox(width: 8),
+
+            Text(
+              "Mehad@gmail.com",
+              style: GoogleFonts.breeSerif(
+                fontSize: 12,
+              ),
+            ),
+
+            // const SizedBox(width: 6),
+
+            // SvgPicture.asset(
+            //   "assets/svgs/badge.svg",
+            //   width: 12,
+            // ),
+          ],
+        ),
+
+        const SizedBox(height: 30),
+
+        // BIO
+        Padding(
+          padding:
+              const EdgeInsets.symmetric(horizontal: 18),
+
+          child: Text(
+            "This is a private bookclub so please dont dm me <3",
+            textAlign: TextAlign.center,
+            style: GoogleFonts.breeSerif(
+              fontSize: 12,
+              color: Colors.black,
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 0),
+
+        // INVITE LINK
+        InviteLink(),
+
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+}
+
+class BookclubThumbnail extends StatelessWidget{
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        // COVER IMAGE
+        Container(
+          width: 30,
+          height: 30,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Image.asset(
+            'assets/default_bookclub.png',
+            fit: BoxFit.cover,
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        // TITLE
+        Text(
+          "Deer Bookclub",
+          style: GoogleFonts.breeSerif(
+            fontSize: 12,
+            color: Colors.black,
+          ),
+        ),
+      ],
+    );
+  }
+}

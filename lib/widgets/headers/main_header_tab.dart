@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/screens/notifications.dart';
+import 'package:deer_bookclub_app/screens/Account/account.dart';
 
 class MainHeaderTab extends StatelessWidget{
   final String pageName;
@@ -62,27 +63,34 @@ class MainHeaderTab extends StatelessWidget{
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
+                  GestureDetector(
+                    onTap: (){
+                      Navigator.push(context, 
+                        MaterialPageRoute(builder: (context) => 
+                          AccountDetailsPage()));
+                    },
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
 
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 10.8,
-                          spreadRadius: 0,
-                          offset: const Offset(0, 4),
-                        )
-                      ]
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 10.8,
+                            spreadRadius: 0,
+                            offset: const Offset(0, 4),
+                          )
+                        ]
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadiusGeometry.circular(999),
+                        child: Image.asset('assets/pfp.png',
+                          width: 43,
+                          height: 43,
+                          fit: BoxFit.cover,
+                        ) 
+                      )
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadiusGeometry.circular(999),
-                      child: Image.asset('assets/pfp.png',
-                        width: 43,
-                        height: 43,
-                        fit: BoxFit.cover,
-                      ) 
-                    )
                   ),
                 ],
               ),
