@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'account_settings.dart';
 import 'package:deer_bookclub_app/widgets/curved_navbar.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
@@ -71,33 +72,32 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
                     color: Colors.black.withOpacity(0.1),
                   ),
 
-                  const SizedBox(height: 15),
-
                   // bookclubs
                   const SizedBox(height: 20),
                   Text("Bookclubs Joined"),
 
-                  const SizedBox(height: 15,),
+                  const SizedBox(height: 20,),
 
                   Container(
-                    width: 400,
+                    width: 300,
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         BookclubThumbnail(),
+                        SizedBox(width: 20,),
                         BookclubThumbnail(),
                       ],
                     ),
                   ),
 
                   
-                  Footer(
-                    description: "Log out",
-                    link: "Delete Account Permenantly",
-                    spacing: 10,
-                    onTap: () {},
-                  ),
+                  // Footer(
+                  //   description: "If you choose to delete this account, you will lose access to your bookclubs, friends etc.",
+                  //   link: "Delete Account Permenantly",
+                  //   spacing: 22,
+                  //   onTap: () {},
+                  // ),
                   
                 ],
               ),
@@ -123,10 +123,10 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
             },
             icon: 'assets/svgs/gear.svg',
             onIconPressed: () {
-              // Navigator.push(context, 
-              //   MaterialPageRoute(builder: (context) => 
-              //     BookclubSettingsPage())
-              // );
+              Navigator.push(context, 
+                MaterialPageRoute(builder: (context) => 
+                  AccountSettingsPage())
+              );
             },
           ),
         ],
@@ -213,12 +213,12 @@ class AccountBasicInfoCard extends StatelessWidget{
           ),
         ),
 
-        const SizedBox(height: 0),
+        const SizedBox(height: 30),
 
         // INVITE LINK
-        InviteLink(),
+        // InviteLink(),
 
-        const SizedBox(height: 20),
+        // const SizedBox(height: 20),
       ],
     );
   }
@@ -231,8 +231,8 @@ class BookclubThumbnail extends StatelessWidget{
       children: [
         // COVER IMAGE
         Container(
-          width: 30,
-          height: 30,
+          width: 50,
+          height: 50,
           decoration: const BoxDecoration(
             shape: BoxShape.circle,
           ),
