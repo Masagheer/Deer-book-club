@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'contact_us_page.dart';
+import 'report_an_issue.dart';
 // import 'package:table_calendar/table_calendar.dart';
 import 'package:deer_bookclub_app/widgets/Fields/image_picker.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
-import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
+// import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
 import 'package:deer_bookclub_app/widgets/tiles/settings_list_item.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
@@ -55,7 +57,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                     ),
                   ),
                   SettingsListItem(
-                    title: "Connext to Goodreads",
+                    title: "Connect to Goodreads",
                     onPressed: (){
                       // Navigator.push(context, 
                       //   MaterialPageRoute(builder: 
@@ -80,17 +82,17 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                   SettingsListItem(
                     title: "Report an Issue",
                     onPressed: (){
-                      // Navigator.push(context, 
-                      //   MaterialPageRoute(builder: 
-                      //     (context) => AnnouncementsPage()));
+                      Navigator.push(context, 
+                        MaterialPageRoute(builder: 
+                          (context) => ReportAnIssuePage()));
                     },
                   ),
                   SettingsListItem(
                     title: "Contact us",
                     onPressed: (){
-                      // Navigator.push(context, 
-                      //   MaterialPageRoute(builder: 
-                      //     (context) => AnnouncementsPage()));
+                      Navigator.push(context, 
+                        MaterialPageRoute(builder: 
+                          (context) => ContactUsPage()));
                     },
                   ),
                   SettingsListItem(

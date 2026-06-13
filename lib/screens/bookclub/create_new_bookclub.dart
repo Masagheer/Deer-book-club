@@ -9,8 +9,6 @@ import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 
-
-
 class CreateNewBookclubPage extends StatefulWidget {
   const CreateNewBookclubPage({super.key});
 

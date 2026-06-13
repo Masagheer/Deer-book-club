@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
+import 'package:deer_bookclub_app/widgets/empty_state.dart';
 
 class NotificationPage extends StatefulWidget{
 
@@ -13,7 +14,7 @@ class NotificationPage extends StatefulWidget{
 }
 
 class _NotificationState extends State<NotificationPage>{
-  int requests = 1;
+  bool notifications = false;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +23,9 @@ class _NotificationState extends State<NotificationPage>{
       body: Stack(
         children: [
           SafeArea(
-            child: SingleChildScrollView(
+            child: 
+            notifications
+            ? SingleChildScrollView(
               child: Column(
                 children: [
                   SizedBox(height: 40,),
@@ -38,7 +41,7 @@ class _NotificationState extends State<NotificationPage>{
                       // left: 30, 
                       // right: 30
                     ),
-                    child: Column(
+                    child:  Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                           NotificationCard(
@@ -90,12 +93,36 @@ class _NotificationState extends State<NotificationPage>{
                             color: Color(0xFFE6E6E6),
                           ),
                       ],
-                    ),
+                    )
+                    // : SizedBox(
+                    //   height: MediaQuery.of(context).size.height * 0.7,
+                    //   child: Center(
+                    //     child: Padding(padding: EdgeInsetsGeometry.symmetric(horizontal: 50),
+                    //       child: EmptyState(
+                    //           message: "You’re all caught up", 
+                    //           imageURL: 'assets/empty_states/No_notification_empty_state.png',
+                    //         ),
+                    //       ),
+                    //   ),
+                    // ),
                   ),
                 ],
               ),
-            ),
-          ),
+            )
+            : Container(
+                width: double.infinity,
+                height: double.infinity,
+                child: Center(
+                  child: Padding(padding: EdgeInsetsGeometry.only(right: 50, left: 50, top: 250),
+                  child: EmptyState(
+                    message: "You’re all caught up", 
+                    imageURL: 'assets/empty_states/No_notification_empty_state.png',
+                  ),
+                  ),
+                ),
+              )
+            )
+            ,
           // HEADER
           GoBackHeaderTab(
             pageName: "Notifications",
@@ -282,3 +309,4 @@ class NotificationState extends State<NotificationCard>{
     );
   }
 }
+
