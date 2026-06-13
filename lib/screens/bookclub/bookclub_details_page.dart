@@ -254,7 +254,9 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     description: "Leaving the Bookclub will delete everything related to the bookclub including the books, book progress, and discussions.",
                     link: "Leave Bookclub",
                     spacing: 10,
-                    onTap: () {},
+                    onTap: () {
+                      showBookclubPopup(context);
+                    },
                   ),
                   
                 ],
@@ -299,6 +301,17 @@ void showBookclubRulesPopup(BuildContext context) {
     isScrollControlled: true,
     builder: (context) {
       return const BookclubRulesPopup();
+    },
+  );
+}
+
+void showBookclubPopup(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (context) {
+      return const BookclubLeavePopup();
     },
   );
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 
 void showBookclubRulesPopup(BuildContext context) {
   showModalBottomSheet(
@@ -102,6 +103,144 @@ class BookclubRulesPopup extends StatelessWidget {
                       GradientButton(
                         label: "Done",
                         onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+        ),
+
+        // Profile Image
+        Positioned(
+          top: 5,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              width: 65,
+              height: 65,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 3),
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/default_bookclub.png',
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        Positioned(
+          top: 52,
+          right: 22,
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF2F2F2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.close,
+                size: 18,
+                color: Color(0xFFA2A2A2),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
+void showBookclubPopup(BuildContext context) {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (context) {
+      return const BookclubLeavePopup();
+    },
+  );
+}
+
+class BookclubLeavePopup extends StatelessWidget {
+  const BookclubLeavePopup({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final headerHeight = screenWidth * (66/402);
+
+    return 
+    Stack(
+      children: [
+        // Body
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+
+            // FIXED HEADER AREA
+            SizedBox(
+              height: headerHeight,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/popup-curved-top.png',
+                      fit: BoxFit.fill,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // DYNAMIC BODY
+            Container(
+              width: double.infinity,
+              color: Colors.white,
+
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  28,
+                  30,
+                  28,
+                  40,
+                ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const SizedBox(height: 25),
+                      Text(
+                        "Are you sure you wanna leave this Bookclub?",
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.breeSerif(
+                          fontSize: 22,
+                          color: Colors.black,
+                        ),
+                      ),
+
+                      const SizedBox(height: 34),
+
+                      GradientButton(
+                        label: "Leave Bookclub",
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                      const SizedBox(height: 10),
+                      SecondaryButton(
+                        label: "Stay in Bookclub",
+                        onPressed: (){},  
                       ),
                     ],
                   ),
