@@ -242,6 +242,9 @@ class _HomepageBooksState extends State<HomepageBookx>{
                       bookAuthor: book["author"]!,
                       bookCoverURL: book["cover"] as String,
                       progress: 0.6,
+                      onClick: () {
+                        
+                      },
                     ),
                   );
                 }
@@ -336,6 +339,9 @@ class _HomepageBooksState extends State<HomepageBookx>{
                         bookAuthor: book["author"]!, 
                         bookCoverURL: book["cover"] as String,
                         progress: 0.47,
+                        onClick: () {
+                          
+                        },
                       ),
                     );
                   },

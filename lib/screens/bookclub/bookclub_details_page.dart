@@ -13,6 +13,7 @@ import 'package:deer_bookclub_app/widgets/headers/section_header.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
+import 'package:deer_bookclub_app/widgets/cards/members_reading_card.dart';
 
 class BookclubDetailsPage extends StatefulWidget{
   const BookclubDetailsPage({
@@ -109,6 +110,9 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                     bookCoverURL: "assets/bookcover.png",
                     bookSize: "large",
                     progress: 0.5,
+                    onClick: () {
+                          
+                        },
                   ),
 
                   const SizedBox(height: 24),
@@ -183,6 +187,9 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                         bookCoverURL: "assets/bookcover4.png",
                         starRating: "4.3",
                         bookSize: "small",
+                        onClick: () {
+                          
+                        },
                       ),
                       SizedBox(width: 7,),
                       BookThumbnail(
@@ -191,6 +198,9 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                         bookCoverURL: "assets/bookcover.png",
                         starRating: "4.3",
                         bookSize: "small",
+                        onClick: () {
+                          
+                        },
                       ),
                       SizedBox(width: 7,),
                       BookThumbnail(
@@ -199,6 +209,9 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                         bookCoverURL: "assets/bookcover2.png",
                         starRating: "4.3",
                         bookSize: "small",
+                        onClick: () {
+                          
+                        },
                       ),
                     ],
                   ),
@@ -441,6 +454,9 @@ class VotesPage extends StatelessWidget{
                           bookAuthor: "Rachel Gillig", 
                           bookCoverURL: "assets/bookcover.png",
                           bookSize: "small",
+                          onClick: () {
+                            
+                          },
                         ),
                         SizedBox(height: 50,),
                         // voters
@@ -477,6 +493,9 @@ class VotesPage extends StatelessWidget{
                           bookAuthor: "Rachel Gillig", 
                           bookCoverURL: "assets/bookcover.png",
                           bookSize: "small",
+                          onClick: () {
+                            
+                          },
 
                         ),
                         SizedBox(height: 50,),
@@ -585,6 +604,11 @@ class PastBooksPage extends StatelessWidget{
                         bookCoverURL: pastBooks[index]["bookCoverURL"]!,
                         starRating: pastBooks[index]["starRating"],
                         bookSize: "small",
+                        onClick: (){
+                          Navigator.push(context, 
+                            MaterialPageRoute(builder: (context) => 
+                              PastBookDetailsPage()));
+                        },
                       );
                     }
                 ),
@@ -601,6 +625,81 @@ class PastBooksPage extends StatelessWidget{
             icon: 'assets/svgs/plus_sign.svg',
             onIconPressed: (){
               
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PastBookDetailsPage extends StatefulWidget{
+  const PastBookDetailsPage({
+    super.key
+  });
+
+  @override
+  State<PastBookDetailsPage> createState() => PastBookDetailsState();
+}
+
+class PastBookDetailsState extends State<PastBookDetailsPage>{
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(
+                top: 70,
+                left: 24,
+                right: 24,
+                bottom: 140,
+              ),
+
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(height: 20,),
+                  BookThumbnail(
+                    bookTitle: "One Dark Window", 
+                    bookAuthor: "Rachel Gillig", 
+                    bookCoverURL: 'assets/bookcover.png',
+                    bookSize: "large",
+                    onClick: () {
+                      
+                    },
+                  ),
+                  const SizedBox(height: 30),
+
+                  const SizedBox(height: 30),
+
+                  for (int i = 0; i < 10; i++) ...[
+                    const SizedBox(height: 10),
+                    MemberReadingCard(
+                      avatarImage: "assets/pfp.png",
+                      username: "Mehad",
+                      badge: true,
+                      stars: 2,
+                    ),
+                    const SizedBox(height: 10),
+                    Divider(
+                      color: Colors.black.withOpacity(0.05),
+                    ),
+                  ],
+
+                ],
+              ),
+            ),
+          ),
+          // HEADER
+          GoBackHeaderTab(
+            pageName: "Rate Book",
+            goBackLabel: "Go Back",
+            onPressed: () {
+              Navigator.pop(context);
             },
           ),
         ],

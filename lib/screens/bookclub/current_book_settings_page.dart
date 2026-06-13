@@ -35,6 +35,9 @@ class CurrentBookSettingsPage extends StatelessWidget{
                     bookCoverURL: 'assets/bookcover.png',
                     bookSize: "normal",
                     isEditable: true,
+                    onClick: () {
+                      
+                    },
                   ),
 
                   SizedBox(height: 20,),

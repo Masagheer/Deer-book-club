@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'current_book_settings_page.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/cards/continue_reading_card.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
-import 'current_book_settings_page.dart';
+import 'package:deer_bookclub_app/widgets/cards/members_reading_card.dart';
 
 class CurrentBookPage extends StatelessWidget{
 
@@ -34,6 +35,9 @@ class CurrentBookPage extends StatelessWidget{
                     bookAuthor: "Rachel Gillig", 
                     bookCoverURL: 'assets/bookcover.png',
                     bookSize: "large",
+                    onClick: () {
+                      
+                    },
                   ),
                   SizedBox(height: 20,),
 

@@ -13,6 +13,7 @@ class BookThumbnail extends StatefulWidget {
   final double? progress;
   final String? starRating;
   final bool? isEditable;
+  final VoidCallback onClick; 
 
   const BookThumbnail({
     super.key,
@@ -23,6 +24,7 @@ class BookThumbnail extends StatefulWidget {
     this.progress,
     this.starRating,
     this.isEditable,
+    required this.onClick,
   });
 
   @override
@@ -115,159 +117,164 @@ class _BookThumbnailState extends State<BookThumbnail> {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      // width: 130,
-      width: getWidth(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return 
+    GestureDetector(
+      onTap: widget.onClick,
+      child: SizedBox(
+        // width: 130,
+        width: getWidth(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
 
-          /// BOOK COVER + PROGRESS BAR
-          Stack(
-            children: [
+            /// BOOK COVER + PROGRESS BAR
+            Stack(
+              children: [
 
-              /// BOOK COVER
-              Container(
-                width: getWidth(),
-                height: getHeight(),
-                clipBehavior: Clip.hardEdge,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: 
-                  selectedBookCover != null 
-                  ? Image.file(selectedBookCover!,
-                    fit: BoxFit.cover,
-                    ) 
-                  : Image.asset(widget.bookCoverURL,
+                /// BOOK COVER
+                Container(
+                  width: getWidth(),
+                  height: getHeight(),
+                  clipBehavior: Clip.hardEdge,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: 
+                    selectedBookCover != null 
+                    ? Image.file(selectedBookCover!,
                       fit: BoxFit.cover,
-                    )
-                ,
-              ),
+                      ) 
+                    : Image.asset(widget.bookCoverURL,
+                        fit: BoxFit.cover,
+                      )
+                  ,
+                ),
 
-              /// PROGRESS BAR
-              widget.progress != null
-              ? Positioned(
-                left: 12,
-                right: 12,
-                bottom: 12,
-                child: Stack(
-                  children: [
+                /// PROGRESS BAR
+                widget.progress != null
+                ? Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom: 12,
+                  child: Stack(
+                    children: [
 
-                    /// GREY BACKGROUND
-                    Container(
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.35),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-
-                    /// WHITE PROGRESS
-                    FractionallySizedBox(
-                      widthFactor: widget.progress!,
-                      child: Container(
+                      /// GREY BACKGROUND
+                      Container(
                         height: 5,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: Colors.white.withOpacity(0.35),
                           borderRadius: BorderRadius.circular(20),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              )
-              : SizedBox()
-              ,
 
-              // edit btn
-              widget.isEditable != null && widget.isEditable == true
-              ? Positioned(
-                top: 5,
-                right: 5,
-                child: GestureDetector(
-                  onTap: pickImage,
-                  child:  Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: SvgPicture.asset('assets/svgs/edit.svg',
-                      width: 15,
-                      height: 15,
+                      /// WHITE PROGRESS
+                      FractionallySizedBox(
+                        widthFactor: widget.progress!,
+                        child: Container(
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
                       ),
-                    ),
-                  )
-                ),
-              )
-              : SizedBox()
-              ,
-
-              // StarRating
-              widget.starRating != null
-              ? Positioned(
-                top: 5,
-                right: 5,
-                child: Row(
-                  children: [
-                    SvgPicture.asset('assets/svgs/star.svg',
-                    width: 10,
-                    height: 10,
-                    ),
-                    SizedBox(width: 5),
-                    Text(widget.starRating as String,
-                    style: GoogleFonts.breeSerif(
-                      fontSize: 13,
-                      color: Colors.white
-                    ),
-                    )
-                  ],
+                    ],
+                  ),
                 )
-              )
-              : SizedBox(),
-            ],
-          ),
+                : SizedBox()
+                ,
 
-          const SizedBox(height: 8),
-
-          SizedBox(
-            width: getWidth(),
-            child: Column(
-              children: [
-                Text(
-                  widget.bookTitle,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.breeSerif(
-                    fontSize: 13,
-                    color: Colors.black,
+                // edit btn
+                widget.isEditable != null && widget.isEditable == true
+                ? Positioned(
+                  top: 5,
+                  right: 5,
+                  child: GestureDetector(
+                    onTap: pickImage,
+                    child:  Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: SvgPicture.asset('assets/svgs/edit.svg',
+                        width: 15,
+                        height: 15,
+                        ),
+                      ),
+                    )
                   ),
-                ),
+                )
+                : SizedBox()
+                ,
 
-                const SizedBox(height: 2),
-
-                Text(
-                  widget.bookAuthor,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.figtree(
-                    fontSize: 11,
-                    color: const Color(0xFFA2A2A2),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                // StarRating
+                widget.starRating != null
+                ? Positioned(
+                  top: 5,
+                  right: 5,
+                  child: Row(
+                    children: [
+                      SvgPicture.asset('assets/svgs/star.svg',
+                      width: 10,
+                      height: 10,
+                      ),
+                      SizedBox(width: 5),
+                      Text(widget.starRating as String,
+                      style: GoogleFonts.breeSerif(
+                        fontSize: 13,
+                        color: Colors.white
+                      ),
+                      )
+                    ],
+                  )
+                )
+                : SizedBox(),
               ],
             ),
-          ),
-        ],
+
+            const SizedBox(height: 8),
+
+            SizedBox(
+              width: getWidth(),
+              child: Column(
+                children: [
+                  Text(
+                    widget.bookTitle,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.breeSerif(
+                      fontSize: 13,
+                      color: Colors.black,
+                    ),
+                  ),
+
+                  const SizedBox(height: 2),
+
+                  Text(
+                    widget.bookAuthor,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.figtree(
+                      fontSize: 11,
+                      color: const Color(0xFFA2A2A2),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
+    
   }
 }
