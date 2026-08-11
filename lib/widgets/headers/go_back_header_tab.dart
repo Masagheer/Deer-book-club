@@ -66,9 +66,14 @@ class GoBackHeaderTab extends StatelessWidget{
                       child: icon != null
                           ? GestureDetector(
                               onTap: onIconPressed,
-                              child: SvgPicture.asset(
-                                icon!,
-                                width: 20,
+                              behavior: HitTestBehavior.opaque,
+                              child: 
+                              Padding( 
+                                padding: EdgeInsets.only(left: 4, top: 12, bottom: 12, right: 4), 
+                                child: SvgPicture.asset(
+                                  icon!,
+                                  width: 20,
+                                ),
                               ),
                             )
                           : const SizedBox(),

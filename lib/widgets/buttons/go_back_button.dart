@@ -19,22 +19,26 @@ class GoBackButton extends StatelessWidget {
       children: [
         GestureDetector(
           onTap: onPressed,
-          child: Row(
-            children: [
-              Image.asset(
-                'assets/Arrow_back.png',
-                width: 7,
-                height: 12,
-              ),
-              const SizedBox(width: 12),
-              Text(
-                label,
-                style: GoogleFonts.figtree(
-                  fontSize: 13,
-                  color: Colors.black,
+          behavior: HitTestBehavior.opaque,
+          child: 
+          Padding(padding: EdgeInsets.only(left: 0, right: 4, top: 12, bottom: 12),
+            child: Row(
+              children: [
+                Image.asset(
+                  'assets/Arrow_back.png',
+                  width: 7,
+                  height: 12,
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Text(
+                  label,
+                  style: GoogleFonts.figtree(
+                    fontSize: 13,
+                    color: Colors.black,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
