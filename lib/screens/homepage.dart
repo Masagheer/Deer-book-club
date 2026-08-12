@@ -20,7 +20,7 @@ class _HomePageState extends State<HomePage>{
   // HOME is active
   int selectedIndex = 0;
   bool isMenuOpen = false;
-  final bookCount = 1;
+  final bookCount = 0;
 
   @override
   Widget build(BuildContext context) {
