@@ -1,19 +1,3 @@
-import 'package:image/image.dart';
-
-// class Book {
-//   final String path;
-//   final String title;
-//   final String author;
-//   final Image? cover;
-
-//   Book({
-//     required this.path,
-//     required this.title,
-//     required this.author,
-//     this.cover,
-//   });
-// }
-
 class Book {
   final String path;
   final String title;
@@ -26,6 +10,15 @@ class Book {
     required this.author,
     this.coverPath,
   });
+
+  Book copyWith({String? coverPath}) {
+    return Book(
+      path: path,
+      title: title,
+      author: author,
+      coverPath: coverPath ?? this.coverPath,
+    );
+  }
 
   Map<String, dynamic> toJson() {
     return {

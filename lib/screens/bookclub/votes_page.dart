@@ -35,6 +35,7 @@ class VotesPage extends StatelessWidget{
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         BookThumbnail(
+                          bookPath: "",
                           bookTitle: "One Dark Window", 
                           bookAuthor: "Rachel Gillig", 
                           bookCoverURL: "assets/bookcover.png",
@@ -74,6 +75,7 @@ class VotesPage extends StatelessWidget{
                         SizedBox(height: 50,),
 
                         BookThumbnail(
+                          bookPath: "",
                           bookTitle: "One Dark Window", 
                           bookAuthor: "Rachel Gillig", 
                           bookCoverURL: "assets/bookcover.png",

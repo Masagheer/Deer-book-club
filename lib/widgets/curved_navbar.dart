@@ -1,373 +1,464 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/screens/homepage.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclubs_page.dart';
+import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 
-class CurvedNavbar extends StatefulWidget{
+class CurvedNavbar extends StatefulWidget {
   final int selectedIndex;
   final Function(int) onChanged;
   final VoidCallback onUploadBook;
-  // final Function(String) uploadEpubBook;
+  final LibraryEditController controller;
+
+  /// Lets the parent measure this button's on-screen position so it can
+  /// compute drag proximity while a book is being dragged toward it.
+  final GlobalKey? binKey;
 
   const CurvedNavbar({
     super.key,
     required this.selectedIndex,
     required this.onChanged,
     required this.onUploadBook,
-  }) ;
+    required this.controller,
+    this.binKey,
+  });
 
   @override
   State<CurvedNavbar> createState() => _CustomNavbarState();
 }
 
-class _CustomNavbarState extends State<CurvedNavbar>{
+class _CustomNavbarState extends State<CurvedNavbar>
+    with SingleTickerProviderStateMixin {
   bool isMenuOpen = false;
+
+  // Drives the plus -> trash bin morph. 0 = plus, 1 = bin.
+  late final AnimationController _morph;
+  bool _lastEditMode = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _morph = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+    );
+    widget.controller.addListener(_syncEditMode);
+  }
+
+  void _syncEditMode() {
+    final isEdit = widget.controller.isEditMode;
+    if (isEdit == _lastEditMode) return;
+    _lastEditMode = isEdit;
+
+    if (isEdit) {
+      HapticFeedback.heavyImpact();
+      SystemSound.play(SystemSoundType.click);
+      if (isMenuOpen) {
+        // The upload/create-bookclub speed dial doesn't make sense to
+        // show while the trash bin is active — close it.
+        setState(() => isMenuOpen = false);
+      }
+      _morph.forward();
+    } else {
+      HapticFeedback.selectionClick();
+      _morph.reverse();
+    }
+  }
+
+  void _handleActionTap() {
+    final controller = widget.controller;
+    if (controller.isEditMode) {
+      if (controller.selectionCount > 0) {
+        HapticFeedback.mediumImpact();
+        controller.requestDelete(controller.selectedPaths);
+        controller.exitEditMode();
+      } else {
+        controller.exitEditMode();
+      }
+    } else {
+      setState(() {
+        isMenuOpen = !isMenuOpen;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_syncEditMode);
+    _morph.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       children: [
         // Navbar SVG
-          Positioned(
-            bottom: -1, //negative number pushes it down more
-            left: 0,
-            right: 0,
-            child: MediaQuery(
-              data: MediaQuery.of(context).copyWith(textScaleFactor: 1.0),
-              child: Container(
-                // color: Colors.red,
-                // width: MediaQuery.of(context).size.width + 0, // Explicit width
-                width: double.infinity,
-                // height: 100,
-                child: SvgPicture.asset(
-                  'assets/svgs/Curved-Navbar.svg',
-                  width: MediaQuery.of(context).size.width, // Match container width
-                  fit: BoxFit.fill,
-                  alignment: Alignment.center,
+        Positioned(
+          bottom: -1, //negative number pushes it down more
+          left: 0,
+          right: 0,
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaleFactor: 1.0),
+            child: SizedBox(
+              width: double.infinity,
+              child: SvgPicture.asset(
+                'assets/svgs/Curved-Navbar.svg',
+                width: MediaQuery.of(context).size.width,
+                fit: BoxFit.fill,
+                alignment: Alignment.center,
+              ),
+            ),
+          ),
+        ),
+
+        // FAB Menu Speed Dial (upload ebook / create bookclub)
+        Positioned(
+          bottom: 145,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            ignoring: !isMenuOpen,
+            child: Center(
+              child: AnimatedOpacity(
+                opacity: isMenuOpen ? 1 : 0,
+                duration: const Duration(milliseconds: 220),
+                child: AnimatedScale(
+                  scale: isMenuOpen ? 1 : 0.7,
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutBack,
+                  child: AnimatedSlide(
+                    offset: isMenuOpen ? Offset.zero : const Offset(0, 0.1),
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOut,
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 220,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Colors.black12,
+                                blurRadius: 20,
+                                offset: Offset(0, 8),
+                              )
+                            ],
+                          ),
+                          child: Column(
+                            children: [
+                              _menuButton(
+                                title: "Upload Ebook",
+                                onTap: widget.onUploadBook,
+                              ),
+                              const Divider(
+                                  height: 1, color: Color(0xFFE6E6E6)),
+                              _menuButton(
+                                title: "Create Booclub",
+                                onTap: () {},
+                              ),
+                            ],
+                          ),
+                        ),
+                        Center(
+                          child: Transform.translate(
+                            offset: const Offset(0, -13),
+                            child: Transform.rotate(
+                              angle: 0.785398,
+                              child: Container(
+                                width: 18,
+                                height: 18,
+                                decoration:
+                                    const BoxDecoration(color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        )
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
+        ),
 
-          // FAB Menu Speed Dial
-          /// MENU
-          Positioned(
-            bottom: 145,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              ignoring: !isMenuOpen,
-              child: Center(
-                child: AnimatedOpacity(
-                  opacity: isMenuOpen ? 1 : 0, 
-                  duration: Duration(milliseconds: 220),
-                  child: AnimatedScale(
-                    scale: isMenuOpen ? 1: 0.7, 
-                    duration: Duration(milliseconds: 250),
-                    curve: Curves.easeOutBack,
-                    child: AnimatedSlide(
-                      offset:isMenuOpen
-                      ? Offset.zero
-                      :  const Offset(0, 0.1),
-                      duration: const Duration(milliseconds:  250),
-                      curve: Curves.easeOut,
-                      child: Column(
-                        children: [
-                          // Main Box
-                          Container(
-                            width: 220,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black12,
-                                  blurRadius: 20,
-                                  offset: Offset(0, 8),
-                                )
-                              ]
-                            ),
-                            child: Column(
-                              children: [
-                                _menuButton(
-                                  title: "Upload Ebook",
-                                  onTap: widget.onUploadBook,
-                                ),
-                                Divider(height: 1, color: Color(0xFFE6E6E6),),
+        // Plus / Trash bin button — a single button that morphs based on
+        // whether the library is in edit/delete mode. Acts as a DragTarget
+        // so books can be dropped straight onto it.
+        Positioned(
+          bottom: 84,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              key: widget.binKey,
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_morph, widget.controller]),
+                builder: (context, _) {
+                  final t = _morph.value; // 0 = plus, 1 = bin
+                  final proximity = widget.controller.dragProximity;
 
-                                _menuButton(
-                                  title: "Create Booclub",
-                                  onTap: (){},
+                  return DragTarget<String>(
+                    onWillAcceptWithDetails: (_) => true,
+                    onAcceptWithDetails: (details) {
+                      HapticFeedback.heavyImpact();
+                      widget.controller
+                          .requestDelete(widget.controller.selectedPaths);
+                      widget.controller.exitEditMode();
+                    },
+                    builder: (context, candidateData, rejectedData) {
+                      final isHovering = candidateData.isNotEmpty;
+                      final glow = t * (0.35 + proximity * 0.65);
+                      final scale = 1.0 +
+                          (isHovering ? 0.2 : 0.0) +
+                          proximity * 0.12;
+                      final menuRotationTurns = isMenuOpen ? 0.125 : 0.0;
+                      final hoverTiltTurns =
+                          isHovering ? (proximity * 0.15) / (2 * 3.14159) : 0.0;
+                      final lidOpen =
+                          (proximity * 0.7 + (isHovering ? 0.5 : 0.0))
+                              .clamp(0.0, 1.0);
+
+                      return GestureDetector(
+                        onTap: _handleActionTap,
+                        child: AnimatedScale(
+                          scale: scale,
+                          duration: const Duration(milliseconds: 160),
+                          curve: Curves.easeOutBack,
+                          child: AnimatedRotation(
+                            turns: menuRotationTurns + hoverTiltTurns,
+                            duration: const Duration(milliseconds: 250),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Color.lerp(
+                                      const Color(0x40E54368),
+                                      const Color(0xFFD11A2E)
+                                          .withOpacity(0.22 + glow * 0.4),
+                                      t,
+                                    )!,
+                                    offset: const Offset(0, 4),
+                                    blurRadius: 4 + glow * 26,
+                                    spreadRadius: glow * 6,
+                                  ),
+                                ],
+                              ),
+                              child: CircleAvatar(
+                                radius: 30,
+                                backgroundColor: Color.lerp(
+                                  const Color(0xFFE74265),
+                                  const Color(0xFFD11A2E),
+                                  t,
                                 ),
-                              ],
-                            ),
-                          ),
-                          // pointer
-                          Center(
-                            child: Transform.translate(
-                              offset: const Offset(0, -13),
-                              child: Transform.rotate(
-                                angle: 0.785398,
-                                child: Container(
-                                  width: 18,
-                                  height: 18,
-                                  decoration: const BoxDecoration(
-                                    color: Colors.white,
+                                child: Center(
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      // Plus (fades out as t rises)
+                                      Opacity(
+                                        opacity: (1 - t * 2).clamp(0.0, 1.0),
+                                        child: SvgPicture.asset(
+                                          'assets/svgs/Cross.svg',
+                                          width: 20,
+                                        ),
+                                      ),
+                                      // Trash bin (fades in as t rises)
+                                      Opacity(
+                                        opacity:
+                                            ((t - 0.5) * 2).clamp(0.0, 1.0),
+                                        child: const Icon(
+                                          Icons.delete_outline,
+                                          color: Colors.white,
+                                          size: 26,
+                                        ),
+                                      ),
+                                      // Lid — hinged bar that swings open
+                                      // as a book gets closer.
+                                      if (t > 0.4)
+                                        Positioned(
+                                          top: 9,
+                                          child: Opacity(
+                                            opacity: ((t - 0.4) / 0.6)
+                                                .clamp(0.0, 1.0),
+                                            child: Transform.rotate(
+                                              angle: -lidOpen * 0.9,
+                                              alignment: Alignment.bottomLeft,
+                                              child: Container(
+                                                width: 15,
+                                                height: 2.6,
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white,
+                                                  borderRadius:
+                                                      BorderRadius.circular(2),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
                               ),
                             ),
-                          )
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          /// FAB
-          Positioned(
-            bottom: 84,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: GestureDetector(
-                onTap: () {
-                  setState(() {
-                    isMenuOpen = !isMenuOpen;
-                  });
+                          ),
+                        ),
+                      );
+                    },
+                  );
                 },
+              ),
+            ),
+          ),
+        ),
 
-                child: AnimatedRotation(
-                  turns: isMenuOpen ? 0.125 : 0,
-                  duration: Duration(milliseconds: 250),
-
-                  child: CircleAvatar(
-                    radius: 30,
-                    backgroundColor: Color(0xFFE74265),
-                    child: Icon(Icons.close, color: Colors.white),
+        // Home Icon
+        Positioned(
+          bottom: 25,
+          left: 40,
+          child: GestureDetector(
+            onTap: () {
+              if (widget.controller.isEditMode) return; // don't navigate away mid-edit
+              if (widget.selectedIndex != 0) {
+                Navigator.pushReplacement(
+                  context,
+                  PageRouteBuilder(
+                    pageBuilder: (context, animation, secondaryAnimation) =>
+                        HomePage(),
+                    transitionDuration: Duration.zero,
+                    reverseTransitionDuration: Duration.zero,
                   ),
-                ),
+                );
+              }
+              widget.onChanged(0);
+            },
+            child: Container(
+              width: 60,
+              height: 60,
+              color: Colors.transparent,
+              alignment: Alignment.center,
+              child: Column(
+                children: [
+                  SvgPicture.asset(
+                    widget.selectedIndex == 0
+                        ? 'assets/svgs/Home-filled.svg'
+                        : 'assets/svgs/Home.svg',
+                    width: 20,
+                    height: 20,
+                  ),
+                  const SizedBox(height: 15),
+                  Container(
+                    width: 5,
+                    height: 5,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: widget.selectedIndex == 0
+                          ? const Color.fromARGB(255, 255, 255, 255)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: widget.selectedIndex == 0
+                            ? Colors.white.withOpacity(0.4)
+                            : Colors.transparent,
+                        width: 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: widget.selectedIndex == 0
+                              ? const Color.fromARGB(255, 255, 255, 255)
+                                  .withOpacity(0.5)
+                              : Colors.transparent,
+                          blurRadius: 10,
+                          spreadRadius: 6,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
+        ),
 
-
-          // Plus Pink Button
-          Positioned(
-            bottom: 84,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0x40E54368), // 25% opacity
-                      offset: const Offset(0, 4),     // X:0 Y:4
-                      blurRadius: 4,                  // Blur:4
-                      spreadRadius: 0,
-                    ),
-                  ],
-                ),
-                child: GestureDetector(
-                  onTap: (){
-                    setState(() {
-                      isMenuOpen = !isMenuOpen;
-                    });
-                  },
-                  child: AnimatedRotation(
-                    turns: isMenuOpen ? 0.125 : 0, 
-                    duration: Duration(milliseconds: 250),
-                      child: CircleAvatar(
-                        radius: 30,
-                        backgroundColor: Color(0xFFE74265),
-                        child: Center(
-                          child: SvgPicture.asset('assets/svgs/Cross.svg',
-                          width: 20,
-                          )
-                        )
+        // Bookclub Icon
+        Positioned(
+          bottom: 25,
+          right: 40,
+          child: GestureDetector(
+            onTap: () {
+              if (widget.controller.isEditMode) return; // don't navigate away mid-edit
+              if (widget.selectedIndex != 1) {
+                Navigator.pushReplacement(
+                  context,
+                  PageRouteBuilder(
+                    pageBuilder: (context, animation, secondaryAnimation) =>
+                        BookclubPage(),
+                    transitionDuration: Duration.zero,
+                    reverseTransitionDuration: Duration.zero,
+                  ),
+                );
+              }
+              widget.onChanged(1);
+            },
+            child: Container(
+              width: 60,
+              height: 60,
+              color: Colors.transparent,
+              alignment: Alignment.center,
+              child: Column(
+                children: [
+                  SvgPicture.asset(
+                    widget.selectedIndex == 1
+                        ? 'assets/svgs/bookclub-filled.svg'
+                        : 'assets/svgs/bookclub.svg',
+                    width: 20,
+                    height: 20,
+                  ),
+                  const SizedBox(height: 15),
+                  Container(
+                    width: 5,
+                    height: 5,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: widget.selectedIndex == 1
+                          ? const Color.fromARGB(255, 255, 255, 255)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: widget.selectedIndex == 1
+                            ? Colors.white.withOpacity(0.4)
+                            : Colors.transparent,
+                        width: 1.5,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: widget.selectedIndex == 1
+                              ? const Color.fromARGB(255, 255, 255, 255)
+                                  .withOpacity(0.5)
+                              : Colors.transparent,
+                          blurRadius: 10,
+                          spreadRadius: 6,
+                        ),
+                      ],
                     ),
-                )
+                  ),
+                ],
               ),
             ),
           ),
-
-          // Home Icon
-          Positioned(
-            bottom: 25,
-            left: 40,
-            child: GestureDetector(
-              onTap: (){
-                // Prevent reopening same page
-                if (widget.selectedIndex != 0) {
-                  Navigator.pushReplacement(
-                    context,
-                    PageRouteBuilder(
-                      pageBuilder: (context, animation, secondaryAnimation) =>
-                          HomePage(),
-
-                      transitionDuration: Duration.zero,
-                      reverseTransitionDuration: Duration.zero,
-                    ),
-                  );
-                }
-                widget.onChanged(0);
-                // setState(() {
-                //   widget.selectedIndex = 0;
-                // });
-              },
-              child: Container(
-                width: 60,
-                height: 60,
-                color: Colors.transparent,
-                alignment: Alignment.center,
-                
-                child: Column(
-                  children: [
-                      SvgPicture.asset(
-                        widget.selectedIndex == 0
-                          // selectedIndex == 0
-                          ? 'assets/svgs/Home-filled.svg'
-                          : 'assets/svgs/Home.svg'
-                          ,
-                        width: 20,
-                        height: 20,
-                      ),
-                      SizedBox(height: 15,),
-                      Container(
-                        width: 5,
-                        height: 5,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: 
-                          widget.selectedIndex == 0
-                          // selectedIndex == 0
-                          ?  Color.fromARGB(255, 255, 255, 255)
-                          : Colors.transparent,
-                          borderRadius: BorderRadius.circular(20),
-
-                          border: Border.all(
-                            color: 
-                            widget.selectedIndex == 0
-                            // selectedIndex == 0
-                            ? Colors.white.withOpacity(0.4)
-                            : Colors.transparent,
-                            width: 1.5,
-                          ),
-
-                          boxShadow: [
-                            BoxShadow(
-                              color: 
-                              widget.selectedIndex == 0
-                              // selectedIndex == 0 
-                              ? Color.fromARGB(255, 255, 255, 255).withOpacity(0.5)
-                              : Colors.transparent,
-                              blurRadius: 10,
-                              spreadRadius: 6,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                )
-                
-              ) 
-            )
-          ),
-          // Bookclub Icon
-          Positioned(
-            bottom: 25,
-            right: 40,
-            child: GestureDetector(
-              onTap: (){
-                if (widget.selectedIndex != 1) {
-                  Navigator.pushReplacement(
-                    context,
-                    PageRouteBuilder(
-                      pageBuilder: (context, animation, secondaryAnimation) =>
-                          BookclubPage(),
-
-                      transitionDuration: Duration.zero,
-                      reverseTransitionDuration: Duration.zero,
-                    ),
-                  );
-                }
-                widget.onChanged(1);
-                // setState(() {
-                //   selectedIndex = 1;
-                // });
-              },
-              child: Container(
-                width: 60,
-                height: 60,
-                color: Colors.transparent,
-                alignment: Alignment.center,
-                
-                child: Column(
-                  children: [
-                      SvgPicture.asset(
-                        widget.selectedIndex == 1
-                          // selectedIndex == 1
-                          ? 'assets/svgs/bookclub-filled.svg'
-                          : 'assets/svgs/bookclub.svg'
-                          ,
-                        width: 20,
-                        height: 20,
-                      ),
-                      SizedBox(height: 15,),
-                      Container(
-                        width: 5,
-                        height: 5,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: 
-                          widget.selectedIndex == 1
-                          // selectedIndex == 1
-                          ?  Color.fromARGB(255, 255, 255, 255)
-                          : Colors.transparent,
-                          borderRadius: BorderRadius.circular(20),
-
-                          border: Border.all(
-                            color: 
-                            widget.selectedIndex == 1
-                            // selectedIndex == 1
-                            ? Colors.white.withOpacity(0.4)
-                            : Colors.transparent,
-                            width: 1.5,
-                          ),
-
-                          boxShadow: [
-                            BoxShadow(
-                              color: 
-                              widget.selectedIndex == 1
-                              // selectedIndex == 1
-                              ? Color.fromARGB(255, 255, 255, 255).withOpacity(0.5)
-                              : Colors.transparent,
-                              blurRadius: 10,
-                              spreadRadius: 6,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                )
-                
-              ) 
-            )
-          ),
-          // navbar end
+        ),
       ],
     );
   }
 }
 
-// FAB speed dial Menubuttons
+// FAB speed dial menu buttons
 Widget _menuButton({
   required String title,
   required VoidCallback onTap,
@@ -380,10 +471,7 @@ Widget _menuButton({
       alignment: Alignment.center,
       child: Text(
         title,
-        style: GoogleFonts.figtree(
-          fontSize: 14,
-          // fontWeight: FontWeight.w500,
-        ),
+        style: GoogleFonts.figtree(fontSize: 14),
       ),
     ),
   );

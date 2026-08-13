@@ -1,15 +1,16 @@
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:epubx/epubx.dart' as epubx;
-import 'package:xml/xml.dart';
-import 'package:archive/archive.dart';
 import 'package:image/image.dart' as img;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/book.dart';
+import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:deer_bookclub_app/widgets/Fields/search_bar.dart';
@@ -26,15 +27,21 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage>{
-  // HOME is active
+class _HomePageState extends State<HomePage> {
   int selectedIndex = 0;
   bool isMenuOpen = false;
-  
+
   int bookCount = 0;
   List<String> bookPathsList = [];
   bool isLoadingBooks = true;
   List<Book> books = [];
+
+  // Shared "hold to edit/delete" state — see library_edit_controller.dart.
+  final LibraryEditController _editController = LibraryEditController();
+
+  // Lets us find the trash button's on-screen position so drag proximity
+  // (glow/scale/rotate) can be computed while a book is being dragged.
+  final GlobalKey _binKey = GlobalKey();
 
   @override
   void initState() {
@@ -42,8 +49,13 @@ class _HomePageState extends State<HomePage>{
     _loadBooks();
   }
 
-  // open file picker and saves file path for the epub picked
-  Future<String?> _pickEpubFile() async{
+  @override
+  void dispose() {
+    _editController.dispose();
+    super.dispose();
+  }
+
+  Future<String?> _pickEpubFile() async {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['epub'],
@@ -52,407 +64,230 @@ class _HomePageState extends State<HomePage>{
     return result.files.single.path;
   }
 
-  // save files locally - create directory and copy the chosen epub file in there
-  Future<String?> _saveEpubLocally(String originalPath) async{
-    // get documents dir
+  Future<String?> _saveEpubLocally(String originalPath) async {
     final dir = await getApplicationDocumentsDirectory();
-    // get the epub name/title - 
-    final fileName = originalPath.split('/').last; //flowers_in_the_attic.epub
-    // create new path 
-    final newPath = '${dir.path}/deerbooks/${fileName}'; //documents/deerbooks/flowers_in_the_attic.epub
-    // create directory called deerbooks
-    await Directory('${dir.path}/deerbooks').create(recursive: true); //documents/deerbooks/
-    // copy the original file to the new path
-    final newFile = await File(originalPath).copy(newPath); // copy from og path to documents/deerbooks/flowers_in_the_attic.epub
-    
+    final fileName = originalPath.split('/').last;
+    final newPath = '${dir.path}/deerbooks/$fileName';
+    await Directory('${dir.path}/deerbooks').create(recursive: true);
+    final newFile = await File(originalPath).copy(newPath);
     return newFile.path;
   }
 
-  // save the books path to shared preferences
-  Future<void> _saveBookPath(String filepath) async{
-    final prefs = await SharedPreferences.getInstance();
-    // remember where the book path is
-    final books = prefs.getStringList('deerbooks') ?? [];
-    if (!books.contains(filepath)){
-      books.add(filepath);
-      await prefs.setStringList('deerbooks', books);
+  Future<void> _loadBooks() async {
+    try {
+      final loadedBooks = await _loadBookMetadata();
+      if (!mounted) return;
+      setState(() {
+        books = loadedBooks;
+        bookPathsList = loadedBooks.map((book) => book.path).toList();
+        bookCount = loadedBooks.length;
+        isLoadingBooks = false;
+      });
+    } catch (e) {
+      print("Error loading saved metadata: $e");
+      if (!mounted) return;
+      setState(() => isLoadingBooks = false);
     }
   }
-
-  // Load books from shared preference
-  // Future<List<String>> _loadLocalBooks() async{
-  //   final prefs = await SharedPreferences.getInstance();
-  //   return prefs.getStringList('deerbooks') ?? [];
-  // }
-
-  // Future<void> _loadBooks() async {
-  //   final loadedLocalBooksList = await _loadLocalBooks(); // List<String>
-  //   setState(() {
-  //     bookPathsList = loadedLocalBooksList;
-  //     bookCount = loadedLocalBooksList.length;
-  //     isLoadingBooks = false;
-  //   });
-  // }
-
-  // Future<void> _loadBooks() async {
-  //   final paths = await _loadLocalBooks();
-
-  //   final loadedBooks = <Book>[];
-
-  //   for (final path in paths) {
-  //     final book = await loadBookMetadata(path);
-  //     loadedBooks.add(book);
-  //   }
-
-  //   setState(() {
-  //     bookPathsList = paths;
-  //     books = loadedBooks;
-  //     bookCount = loadedBooks.length;
-  //     isLoadingBooks = false;
-  //   });
-  // }
-
-  // Future<void> _loadBooks() async {
-  //   print("START loading books");
-
-  //   try {
-  //     final paths = await _loadLocalBooks();
-
-  //     print("Found ${paths.length} saved books");
-
-  //     final loadedBooks = <Book>[];
-
-  //     for (final path in paths) {
-  //       print("Loading: $path");
-
-  //       try {
-  //         final book = await loadBookMetadata(path);
-
-  //         print("Loaded: ${book.title}");
-
-  //         loadedBooks.add(book);
-  //       } catch (e) {
-  //         print("FAILED TO LOAD: $path");
-  //         print("ERROR: $e");
-  //       }
-  //     }
-
-  //     if (!mounted) return;
-
-  //     setState(() {
-  //       bookPathsList = paths;
-  //       books = loadedBooks;
-  //       bookCount = loadedBooks.length;
-  //       isLoadingBooks = false;
-  //     });
-
-  //     print("Finished loading books");
-  //   } catch (e) {
-  //     print("ERROR loading books: $e");
-
-  //     if (!mounted) return;
-
-  //     setState(() {
-  //       isLoadingBooks = false;
-  //     });
-  //   }
-  // }
-
-  Future<void> _loadBooks() async {
-  try {
-    final loadedBooks = await _loadBookMetadata();
-
-    if (!mounted) return;
-
-    setState(() {
-      books = loadedBooks;
-      bookPathsList =
-          loadedBooks.map((book) => book.path).toList();
-      bookCount = loadedBooks.length;
-      isLoadingBooks = false;
-    });
-  } catch (e) {
-    print("Error loading saved metadata: $e");
-
-    if (!mounted) return;
-
-    setState(() {
-      isLoadingBooks = false;
-    });
-  }
-}
-
-  // go over every book inside the deerbooks folder in sharedpreferences/or make a list of all paths
-  // extract metadata and idk make a List inside a list<Map<String, String>> ig like title, author, cover etc,
-  // pass that list to the bookthumnail.
-
-  // Future<void> fetchBookPathsList() async{
-  //   final loadedLocalBooksList = await _loadLocalBooks();
-
-  //   setState(() {
-  //     bookPathsList = loadedLocalBooksList;
-  //   });
-  //   // final prefs = await SharedPreferences.getInstance();
-  //   // bookPathList = prefs.getStringList('deerbooks') ?? [];
-  // }
-
-  // final List<String> epubxPrint = [];
-
-  // Future<void> testEpubx(String path) async {
-  //   final bytes = await File(path).readAsBytes();
-
-  //   final book = await epubx.EpubReader.readBook(bytes);
-
-  //   epubxPrint.add('PATH: $path');
-  //   epubxPrint.add('TITLE: ${book.Title}');
-  //   epubxPrint.add('AUTHOR: ${book.Author}');
-  //   epubxPrint.add('AUTHOR LIST: ${book.AuthorList}');
-  //   epubxPrint.add('COVER: ${book.CoverImage}');
-  // }
 
   Future<Book> loadBookMetadata(String path) async {
     final bytes = await File(path).readAsBytes();
-
     final book = await epubx.EpubReader.readBook(bytes);
 
-    print("TITLE: ${book.Title}");
-    print("AUTHOR: ${book.Author}");
-    print("COVER: ${book.CoverImage}");
-    print("COVER TYPE: ${book.CoverImage.runtimeType}");
-
     String? coverPath;
-
     if (book.CoverImage != null) {
       final directory = await getApplicationDocumentsDirectory();
-
-      final booksDirectory =
-          Directory('${directory.path}/deerbooks');
-
+      final booksDirectory = Directory('${directory.path}/deerbooks');
       await booksDirectory.create(recursive: true);
-
-      final fileName =
-          path.split('/').last.replaceAll('.epub', '');
-
-      final coverFile = File(
-        '${booksDirectory.path}/${fileName}_cover.jpg',
-      );
-
+      final fileName = path.split('/').last.replaceAll('.epub', '');
+      final coverFile =
+          File('${booksDirectory.path}/${fileName}_cover.jpg');
       final coverBytes = img.encodeJpg(book.CoverImage!);
-
       await coverFile.writeAsBytes(coverBytes);
-
       coverPath = coverFile.path;
-
-      print("Saved cover: $coverPath");
     }
 
-  return Book(
-    path: path,
-    title: book.Title ?? 'Unknown Title',
-    author: book.Author ?? 'Unknown Author',
-    coverPath: coverPath,
-  );
+    return Book(
+      path: path,
+      title: book.Title ?? 'Unknown Title',
+      author: book.Author ?? 'Unknown Author',
+      coverPath: coverPath,
+    );
   }
+
   Future<void> addBook() async {
     final pickedPath = await _pickEpubFile();
-
     if (pickedPath == null) return;
 
-    // final title = pickedPath
-    //     .split('/')
-    //     .last
-    //     .replaceAll('.epub', '');
-
-    // setState(() {
-    //   _isUploading = true;
-    //   _uploadProgress = 0;
-    //   _uploadStatus = 'Saving book…';
-    // });
     try {
       final savedPath = await _saveEpubLocally(pickedPath);
       if (savedPath == null) return;
 
-      await _saveBookPath(savedPath);
-
-      // Parse the EPUB and create our Book object
-      // final newBook = await loadBookMetadata(savedPath);
       final newBook = await loadBookMetadata(savedPath);
-      await _saveBookMetadata(newBook);
+      final updated = [...books, newBook];
+      await _persist(updated);
 
-      // update list everytime you add a new book
       setState(() {
-        bookPathsList.add(savedPath);
-        books.add(newBook);
-        bookCount = bookPathsList.length;
+        books = updated;
+        bookPathsList = updated.map((b) => b.path).toList();
+        bookCount = updated.length;
       });
-    }catch(e){
+    } catch (e) {
       print("error $e");
     }
   }
 
-  Future<void> _saveBookMetadata(Book book) async {
-  final prefs = await SharedPreferences.getInstance();
+  Future<List<Book>> _loadBookMetadata() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedBooks = prefs.getStringList('deerbooks_metadata') ?? [];
+    return savedBooks
+        .map((bookJson) => Book.fromJson(jsonDecode(bookJson)))
+        .toList();
+  }
 
-  final savedBooks =
-      prefs.getStringList('deerbooks_metadata') ?? [];
-
-  savedBooks.add(jsonEncode(book.toJson()));
-
-  await prefs.setStringList(
-    'deerbooks_metadata',
-    savedBooks,
-  );
-}
-
-Future<List<Book>> _loadBookMetadata() async {
-  final prefs = await SharedPreferences.getInstance();
-
-  final savedBooks =
-      prefs.getStringList('deerbooks_metadata') ?? [];
-
-  return savedBooks.map((bookJson) {
-    return Book.fromJson(
-      jsonDecode(bookJson),
+  Future<void> _persist(List<Book> updatedBooks) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      'deerbooks',
+      updatedBooks.map((b) => b.path).toList(),
     );
-  }).toList();
-}
-
-Future<Book> extractBookMetadata(String path) async {
-  final bytes = await File(path).readAsBytes();
-
-  final archive = ZipDecoder().decodeBytes(bytes);
-
-  // Find container.xml
-  final containerFile = archive.findFile('META-INF/container.xml');
-
-  if (containerFile == null) {
-    throw Exception('Invalid EPUB: container.xml not found');
+    await prefs.setStringList(
+      'deerbooks_metadata',
+      updatedBooks.map((b) => jsonEncode(b.toJson())).toList(),
+    );
   }
 
-  final containerXml =
-      XmlDocument.parse(utf8.decode(containerFile.content));
+  /// Called by HomepageBooks *after* it has finished animating the item(s)
+  /// out of the AnimatedList. This is where persistence + actual file
+  /// cleanup happens.
+  Future<void> _onBooksChanged(List<Book> updatedBooks) async {
+    final removed =
+        books.where((b) => !updatedBooks.any((u) => u.path == b.path));
 
-  // Find the OPF path
-  final rootfile = containerXml
-      .findAllElements('rootfile')
-      .first;
+    for (final book in removed) {
+      try {
+        final epubFile = File(book.path);
+        if (await epubFile.exists()) await epubFile.delete();
+        if (book.coverPath != null) {
+          final coverFile = File(book.coverPath!);
+          if (await coverFile.exists()) await coverFile.delete();
+        }
+      } catch (e) {
+        print("Couldn't clean up file for ${book.path}: $e");
+      }
+    }
 
-  final opfPath =
-      rootfile.getAttribute('full-path');
+    await _persist(updatedBooks);
 
-  if (opfPath == null) {
-    throw Exception('Invalid EPUB: OPF path not found');
+    if (!mounted) return;
+    setState(() {
+      books = updatedBooks;
+      bookPathsList = updatedBooks.map((b) => b.path).toList();
+      bookCount = updatedBooks.length;
+    });
   }
 
-  // Read the OPF
-  final opfFile = archive.findFile(opfPath);
+  Future<void> _onEditCover(String bookPath) async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
+    if (picked == null) return;
 
-  if (opfFile == null) {
-    throw Exception('Invalid EPUB: OPF file not found');
+    final index = books.indexWhere((b) => b.path == bookPath);
+    if (index == -1) return;
+
+    final directory = await getApplicationDocumentsDirectory();
+    final booksDirectory = Directory('${directory.path}/deerbooks');
+    await booksDirectory.create(recursive: true);
+    final fileName = bookPath.split('/').last.replaceAll('.epub', '');
+    final coverFile =
+        File('${booksDirectory.path}/${fileName}_cover.jpg');
+    await coverFile.writeAsBytes(await File(picked.path).readAsBytes());
+
+    final updated = [...books];
+    updated[index] = updated[index].copyWith(coverPath: coverFile.path);
+
+    await _persist(updated);
+    if (!mounted) return;
+    setState(() => books = updated);
   }
 
-  final opfXml =
-      XmlDocument.parse(utf8.decode(opfFile.content));
-
-  final metadata = opfXml.findAllElements('metadata').first;
-
-  final title = metadata
-          .findAllElements('title')
-          .firstOrNull
-          ?.innerText
-          .trim() ??
-      'Unknown Title';
-
-  final author = metadata
-          .findAllElements('creator')
-          .firstOrNull
-          ?.innerText
-          .trim() ??
-      'Unknown Author';
-
-  return Book(
-    path: path,
-    title: title,
-    author: author,
-  );
-}
-
-
+  /// Computes how close a dragged book is to the trash button and updates
+  /// the controller so the button (and anything else listening) can react.
+  void _handleDragUpdateGlobal(Offset globalPosition) {
+    final binContext = _binKey.currentContext;
+    if (binContext == null) return;
+    final box = binContext.findRenderObject() as RenderBox;
+    final binCenter = box.localToGlobal(box.size.center(Offset.zero));
+    final distance = (globalPosition - binCenter).distance;
+    const reactRadius = 260.0; // start glowing within this many px
+    final proximity = 1 - (distance / reactRadius).clamp(0.0, 1.0);
+    _editController.updateDragProximity(proximity, globalPosition);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      backgroundColor: Colors.white,
-      body: Stack(
-        children: [
-          // Main scrollable content
-          SafeArea(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  children: [
-                    SizedBox(height: 69,),
-
-                    // Search bar
-                    CustomSearchBar(
-                      placeholder: "Search your Library", 
-                      filter: true
+    return LibraryEditScope(
+      controller: _editController,
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        backgroundColor: Colors.white,
+        body: Stack(
+          children: [
+            SafeArea(
+              child: GestureDetector(
+                // Tap empty space to back out of edit mode.
+                behavior: HitTestBehavior.translucent,
+                onTap: () {
+                  if (_editController.isEditMode) {
+                    _editController.exitEditMode();
+                  }
+                },
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 69),
+                        CustomSearchBar(
+                          placeholder: "Search your Library",
+                          filter: true,
+                        ),
+                        if (isLoadingBooks)
+                          const Center(child: CircularProgressIndicator())
+                        else if (books.isEmpty)
+                          HomepageEmptyState(onUploadBook: addBook)
+                        else
+                          HomepageBooks(
+                            books: books,
+                            controller: _editController,
+                            onBooksChanged: _onBooksChanged,
+                            onEditCover: _onEditCover,
+                            onDragUpdateGlobal: _handleDragUpdateGlobal,
+                          ),
+                        GradientButton(
+                          label: "Upload Ebook",
+                          onPressed: addBook,
+                        ),
+                      ],
                     ),
-
-                    // Text("book count: $bookCount")
-                    
-                    if (isLoadingBooks)
-                      const Center(
-                        child: CircularProgressIndicator(),
-                      )
-                    else if (books.isEmpty)
-                      HomepageEmptyState(
-                        onUploadBook: addBook,
-                      )
-                    else
-                      HomepageBooks(books: books),
-                      // Column(
-                      //   children: epubxPrint.map((path) {
-                      //     final name = path.split('/').last.replaceAll('.epub', '');
-
-                      //     return Text(name);
-                      //   }).toList(),
-                      // ),
-                    
-                    GradientButton(
-                      label: "Upload Ebook",
-                      onPressed: addBook,
-                    ),
-
-                    // for (final path in _loadLocalBooks())
-                    //   Text(path ?? ''),
-
-                    // bookCount <= 0 
-                    // ? HomepageEmptyState()
-                    // : HomepageBooks(books: books),
-
-                  ],
+                  ),
                 ),
               ),
-            )
-          ),
+            ),
 
-          // Navbar start
-          CurvedNavbar(
-            selectedIndex: selectedIndex, 
-            onChanged: (index) {
-              setState(() {
-                selectedIndex = index;
-              });
-            },
-            onUploadBook: addBook,
-          ),
+            CurvedNavbar(
+              selectedIndex: selectedIndex,
+              onChanged: (index) => setState(() => selectedIndex = index),
+              onUploadBook: addBook,
+              controller: _editController,
+              binKey: _binKey,
+            ),
 
-          // Header
-          MainHeaderTab(pageName: "Home",)
-        ],
+            MainHeaderTab(pageName: "Home"),
+          ],
+        ),
       ),
     );
   }
@@ -461,231 +296,310 @@ Future<Book> extractBookMetadata(String path) async {
 class HomepageEmptyState extends StatelessWidget {
   final VoidCallback onUploadBook;
 
-  const HomepageEmptyState({
-    super.key,
-    required this.onUploadBook,
-  });
+  const HomepageEmptyState({super.key, required this.onUploadBook});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SizedBox(height: 75),
-
+        const SizedBox(height: 75),
         EmptyState(
-          message: "You don’t have any\n books yet",
+          message: "You don't have any\n books yet",
           imageURL: 'assets/empty_states/No_books_empty_crop.png',
         ),
-
-        SizedBox(height: 75),
-
-        GradientButton(
-          label: "Upload Ebook",
-          // onPressed: () {},
-          onPressed: onUploadBook,
-        ),
-
-        SizedBox(height: 9),
-
-        SecondaryButton(
-          label: "Create Bookclub",
-          onPressed: () {},
-        ),
+        const SizedBox(height: 75),
+        GradientButton(label: "Upload Ebook", onPressed: onUploadBook),
+        const SizedBox(height: 9),
+        SecondaryButton(label: "Create Bookclub", onPressed: () {}),
       ],
     );
   }
 }
 
-class HomepageBooks extends StatefulWidget{
+class HomepageBooks extends StatefulWidget {
   final List<Book> books;
-  
+  final LibraryEditController controller;
+  final Future<void> Function(List<Book> updatedBooks) onBooksChanged;
+  final void Function(String bookPath) onEditCover;
+  final void Function(Offset globalPosition) onDragUpdateGlobal;
+
   const HomepageBooks({
     super.key,
     required this.books,
+    required this.controller,
+    required this.onBooksChanged,
+    required this.onEditCover,
+    required this.onDragUpdateGlobal,
   });
 
   @override
   State<HomepageBooks> createState() => _HomepageBooksState();
 }
 
-class _HomepageBooksState extends State<HomepageBooks>{
-  int showBookclub = 0;
-  final ScrollController _bookclubController =  ScrollController();
+class _PendingRemoval {
+  final Book book;
+  final int index;
+  _PendingRemoval(this.book, this.index);
+}
 
-  // temp books array
-  // final List<Map<String, String>> books = [
-  //   {
-  //     "title":"One Dark Window",
-  //     "author":"Rachel Gillig",
-  //     "cover":"assets/bookcover.png",
-  //   },
-  //   {
-  //     "title":"You Like It Darker",
-  //     "author":"Stephen King",
-  //     "cover":"assets/bookcover2.png",
-  //   },
-  //   {
-  //     "title":"Rat Queens",
-  //     "author":"Kurtis J. Wiebe",
-  //     "cover":"assets/bookcover3.png",
-  //   },
-  //   {
-  //     "title":"House Of Hollow",
-  //     "author":"Kurtis J. Wiebe",
-  //     "cover":"assets/bookcover4.png",
-  //   },
-  //   {
-  //     "title":"The Likeness",
-  //     "author":"Tana French",
-  //     "cover":"assets/bookcover5.png",
-  //   },
-  // ];
+class _HomepageBooksState extends State<HomepageBooks> {
+  final GlobalKey<AnimatedListState> _listKey = GlobalKey<AnimatedListState>();
+  late List<Book> _currentlyReading;
+  List<_PendingRemoval> _pending = [];
+  int showBookclub = 0;
+  final ScrollController _bookclubController = ScrollController();
 
   final List<Map<String, dynamic>> bookclubs = [
     {
-      "bookclub_name":"Deer Bookclub",
-      "books": 
-      [
+      "bookclub_name": "Deer Bookclub",
+      "books": [
         {
-          "title":"One Dark Window",
-          "author":"Rachel Gillig",
-          "cover":"assets/bookcover.png",
+          "title": "One Dark Window",
+          "author": "Rachel Gillig",
+          "cover": "assets/bookcover.png",
         },
         {
-          "title":"House of Hollow",
-          "author":"Stephen King",
-          "cover":"assets/bookcover4.png",
+          "title": "House of Hollow",
+          "author": "Stephen King",
+          "cover": "assets/bookcover4.png",
         },
         {
-          "title":"The Likeness",
-          "author":"Tana French",
-          "cover":"assets/bookcover5.png",
+          "title": "The Likeness",
+          "author": "Tana French",
+          "cover": "assets/bookcover5.png",
         },
       ]
     },
     {
-      "bookclub_name":"Second bookclub",
-      "books":
-      [
+      "bookclub_name": "Second bookclub",
+      "books": [
         {
-          "title":"One Dark Window",
-          "author":"Rachel Gillig",
-          "cover":"assets/bookcover.png",
+          "title": "One Dark Window",
+          "author": "Rachel Gillig",
+          "cover": "assets/bookcover.png",
         },
         {
-          "title":"You Like It Darker",
-          "author":"Stephen King",
-          "cover":"assets/bookcover2.png",
+          "title": "You Like It Darker",
+          "author": "Stephen King",
+          "cover": "assets/bookcover2.png",
         },
         {
-          "title":"How to sell a haunted house",
-          "author":"Grady Hendrix",
-          "cover":"assets/bookcover6.png",
+          "title": "How to sell a haunted house",
+          "author": "Grady Hendrix",
+          "cover": "assets/bookcover6.png",
         },
-      ] 
+      ]
     },
     {
-      "bookclub_name":"Three bookclub",
-      "books":
-      [
+      "bookclub_name": "Three bookclub",
+      "books": [
         {
-          "title":"You Like It Darker",
-          "author":"Stephen King",
-          "cover":"assets/bookcover2.png",
+          "title": "You Like It Darker",
+          "author": "Stephen King",
+          "cover": "assets/bookcover2.png",
         },
         {
-          "title":"How to sell a haunted house",
-          "author":"Grady Hendrix",
-          "cover":"assets/bookcover6.png",
+          "title": "How to sell a haunted house",
+          "author": "Grady Hendrix",
+          "cover": "assets/bookcover6.png",
         },
-      ] 
+      ]
     }
   ];
 
   @override
-  Widget build(BuildContext context) {
-    // final books = widget.bookPathsList;
+  void initState() {
+    super.initState();
+    _currentlyReading = List.of(widget.books);
+    widget.controller.registerDeleteHandler(_handleDelete);
+  }
 
+  @override
+  void didUpdateWidget(covariant HomepageBooks oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_samePaths(widget.books, _currentlyReading)) {
+      // External change (book added, cover edited) — resync without
+      // running the removal animation.
+      setState(() => _currentlyReading = List.of(widget.books));
+    }
+  }
+
+  bool _samePaths(List<Book> a, List<Book> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].path != b[i].path) return false;
+    }
+    return true;
+  }
+
+  @override
+  void dispose() {
+    widget.controller.unregisterDeleteHandler();
+    _bookclubController.dispose();
+    // If a deletion is still pending undo when this page goes away,
+    // commit it rather than silently losing it.
+    if (_pending.isNotEmpty) {
+      widget.onBooksChanged(List.of(_currentlyReading));
+    }
+    super.dispose();
+  }
+
+  Future<void> _handleDelete(Set<String> paths) async {
+    if (paths.isEmpty) return;
+    HapticFeedback.mediumImpact();
+
+    // A prior deletion's undo window is still open — lock it in before
+    // starting a new one, so pending state never gets tangled.
+    await _commitPending();
+
+    final removals = <_PendingRemoval>[];
+    for (final path in paths) {
+      final idx = _currentlyReading.indexWhere((b) => b.path == path);
+      if (idx != -1) removals.add(_PendingRemoval(_currentlyReading[idx], idx));
+    }
+    if (removals.isEmpty) return;
+    removals.sort((a, b) => b.index.compareTo(a.index));
+
+    for (final r in removals) {
+      _currentlyReading.removeAt(r.index);
+      _listKey.currentState?.removeItem(
+        r.index,
+        (context, animation) => _buildRemovedItem(r.book, animation),
+        duration: const Duration(milliseconds: 380),
+      );
+    }
+
+    _pending = removals;
+    _showUndoSnackbar(removals.length);
+  }
+
+  void _showUndoSnackbar(int count) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger
+        .showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF2A2A2A),
+        duration: const Duration(seconds: 4),
+        margin: const EdgeInsets.only(bottom: 90, left: 24, right: 24),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        content: Text(
+          count == 1 ? "Book removed" : "$count books removed",
+          style: const TextStyle(color: Colors.white),
+        ),
+        action: SnackBarAction(
+          label: "UNDO",
+          textColor: const Color(0xFFFF7A94),
+          onPressed: _undoPending,
+        ),
+      ),
+    )
+        .closed
+        .then((reason) {
+      // Any close that isn't "the user tapped Undo" means the deletion
+      // stands — commit it (persist + clean up the actual files).
+      if (reason != SnackBarClosedReason.action) {
+        _commitPending();
+      }
+    });
+  }
+
+  void _undoPending() {
+    if (_pending.isEmpty) return;
+    HapticFeedback.selectionClick();
+    final toRestore = List<_PendingRemoval>.from(_pending)
+      ..sort((a, b) => a.index.compareTo(b.index));
+    for (final r in toRestore) {
+      final insertAt = r.index.clamp(0, _currentlyReading.length);
+      _currentlyReading.insert(insertAt, r.book);
+      _listKey.currentState?.insertItem(
+        insertAt,
+        duration: const Duration(milliseconds: 320),
+      );
+    }
+    _pending = [];
+  }
+
+  Future<void> _commitPending() async {
+    if (_pending.isEmpty) return;
+    _pending = [];
+    await widget.onBooksChanged(List.of(_currentlyReading));
+  }
+
+  Widget _buildRemovedItem(Book book, Animation<double> animation) {
+    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+    return SizeTransition(
+      sizeFactor: curved,
+      axis: Axis.horizontal,
+      child: FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween(begin: 1.0, end: 0.55).animate(curved),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 14),
+            child: BookThumbnail(
+              bookPath: book.path,
+              bookTitle: book.title,
+              bookAuthor: book.author,
+              bookCoverURL: book.coverPath,
+              progress: 0.6,
+              onClick: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return SingleChildScrollView(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(height: 10,),
-          Text("Currently reading",
-            style: GoogleFonts.breeSerif(
-              color: Colors.black,
-              fontSize: 13,
-            ) 
+          const SizedBox(height: 10),
+          Text(
+            "Currently reading",
+            style: GoogleFonts.breeSerif(color: Colors.black, fontSize: 13),
           ),
-          SizedBox(height: 10,),
-          // Our very first slider
+          const SizedBox(height: 10),
+
+          // Currently reading — AnimatedList so removing a book slides
+          // the rest in to fill the gap instead of just snapping.
           Transform.translate(
-            offset: Offset(-24, 0),
+            offset: const Offset(-24, 0),
             child: SizedBox(
               width: MediaQuery.of(context).size.width,
               height: 250,
-              child: ListView.builder(
+              child: AnimatedList(
+                key: _listKey,
                 scrollDirection: Axis.horizontal,
                 clipBehavior: Clip.none,
-                padding: EdgeInsets.only(right: 24), // ← add this
-                itemCount: widget.books.length,
-                itemBuilder: (context, index) {
-                  final book = widget.books[index];
-                  return Padding(
-                    padding: EdgeInsetsGeometry.only(
-                      left: index == 0 ? 24 : 14,
-                    ),
-                    child: BookThumbnail(
-                      bookTitle: book.title,
-                      bookAuthor: book.author,
-                      bookCoverURL: book.coverPath
-                      ,
-                      progress: 0.6,
-                      onClick: () {},
-                    ),
-                  );
-                }
-              ),
-            ),
-          ),
-
-          // Bookclubs
-          Transform.translate(
-            offset: Offset(-24, 0),
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width,
-              height: 50,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                padding: EdgeInsets.only(right: 1),
-                itemCount: bookclubs.length,
-                controller: _bookclubController,
-                itemBuilder: (context, index){
-
-                  final bookclub = bookclubs[index];
-
-                  return Padding(
-                    padding: EdgeInsetsGeometry.only(
-                      left: index == 0 ? 11 : 0,
-                    ),
-                    child: TextButton(
-                      onPressed: () {
-                        setState(() {
-                          showBookclub = index;
-                        });
-                        _bookclubController.animateTo(
-                          index * 120,
-                          duration: Duration(milliseconds: 300),
-                          curve: Curves.easeOut,
-                        );
-                      }, 
-                      child: Text(bookclub["bookclub_name"],
-                      style: GoogleFonts.breeSerif(
-                        fontSize: 20,
-                        color: Colors.black,
-                      ),
+                padding: const EdgeInsets.only(right: 24),
+                initialItemCount: _currentlyReading.length,
+                itemBuilder: (context, index, animation) {
+                  final book = _currentlyReading[index];
+                  final fadeIn =
+                      CurvedAnimation(parent: animation, curve: Curves.easeOut);
+                  return FadeTransition(
+                    opacity: fadeIn,
+                    child: Padding(
+                      padding: EdgeInsets.only(left: index == 0 ? 24 : 14),
+                      child: BookThumbnail(
+                        bookPath: book.path,
+                        bookTitle: book.title,
+                        bookAuthor: book.author,
+                        bookCoverURL: book.coverPath,
+                        progress: 0.6,
+                        index: index,
+                        onClick: () {},
+                        onEditCover: widget.onEditCover,
+                        onDragUpdateGlobal: widget.onDragUpdateGlobal,
                       ),
                     ),
                   );
@@ -693,53 +607,80 @@ class _HomepageBooksState extends State<HomepageBooks>{
               ),
             ),
           ),
-          
-          // Bookclubs slider
-          AnimatedSwitcher(
-            duration: Duration(milliseconds: 350),
-            transitionBuilder: (child, animation) {
 
+          // Bookclub tabs
+          Transform.translate(
+            offset: const Offset(-24, 0),
+            child: SizedBox(
+              width: MediaQuery.of(context).size.width,
+              height: 50,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                padding: const EdgeInsets.only(right: 1),
+                itemCount: bookclubs.length,
+                controller: _bookclubController,
+                itemBuilder: (context, index) {
+                  final bookclub = bookclubs[index];
+                  return Padding(
+                    padding: EdgeInsets.only(left: index == 0 ? 11 : 0),
+                    child: TextButton(
+                      onPressed: () {
+                        setState(() => showBookclub = index);
+                        _bookclubController.animateTo(
+                          index * 120,
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOut,
+                        );
+                      },
+                      child: Text(
+                        bookclub["bookclub_name"],
+                        style: GoogleFonts.breeSerif(
+                            fontSize: 20, color: Colors.black),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            transitionBuilder: (child, animation) {
               final slideAnimation = Tween<Offset>(
-                begin: Offset(0.05, 0),
+                begin: const Offset(0.05, 0),
                 end: Offset.zero,
               ).animate(animation);
-
               return FadeTransition(
                 opacity: animation,
-                child: SlideTransition(
-                  position: slideAnimation,
-                  child: child,
-                ),
+                child: SlideTransition(position: slideAnimation, child: child),
               );
             },
             child: Transform.translate(
               key: ValueKey(showBookclub),
-              offset: Offset(-24, 0),
+              offset: const Offset(-24, 0),
               child: SizedBox(
                 width: MediaQuery.of(context).size.width,
                 height: 270,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   clipBehavior: Clip.none,
-                  padding: EdgeInsets.only(right: 10),
-                  itemCount: (bookclubs[showBookclub]["books"]as List).length,
-                  itemBuilder: (context, index){
-
-                    final clubBooks = bookclubs[showBookclub]["books"] as List;
+                  padding: const EdgeInsets.only(right: 10),
+                  itemCount: (bookclubs[showBookclub]["books"] as List).length,
+                  itemBuilder: (context, index) {
+                    final clubBooks =
+                        bookclubs[showBookclub]["books"] as List;
                     final book = clubBooks[index];
-
                     return Padding(
-                      padding: EdgeInsetsGeometry.only(
-                        left: index == 0 ? 24 : 14,
-                      ),
+                      padding: EdgeInsets.only(left: index == 0 ? 24 : 14),
                       child: BookThumbnail(
-                        bookTitle: book["title"]!, 
-                        bookAuthor: book["author"]!, 
+                        bookPath: 'club-${showBookclub}-$index',
+                        bookTitle: book["title"]!,
+                        bookAuthor: book["author"]!,
                         bookCoverURL: book["cover"] as String,
                         progress: 0.47,
-                        onClick: () {
-                          
-                        },
+                        onClick: () {},
                       ),
                     );
                   },
@@ -747,11 +688,9 @@ class _HomepageBooksState extends State<HomepageBooks>{
               ),
             ),
           ),
-          
-          Divider(
-            color: Color(0xFFE6E6E6),
-          ),
-          SizedBox(height: 15,),
+
+          Divider(color: const Color(0xFFE6E6E6)),
+          const SizedBox(height: 15),
           BookCard(
             title: "One Dark Window",
             author: "Rachel Gillig",
@@ -765,9 +704,9 @@ class _HomepageBooksState extends State<HomepageBooks>{
             bookCover: 'assets/bookcover.png',
             progress: 0.50,
           ),
-          SizedBox(height: 160,),
+          const SizedBox(height: 160),
         ],
-      )
+      ),
     );
   }
 }

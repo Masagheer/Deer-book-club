@@ -7,6 +7,7 @@ import 'package:deer_bookclub_app/widgets/curved_navbar.dart';
 import 'package:deer_bookclub_app/widgets/headers/main_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
 import 'package:deer_bookclub_app/widgets/cards/bookclub_card.dart';
+import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 
 class BookclubPage extends StatefulWidget {
   const BookclubPage({super.key});
@@ -55,6 +56,7 @@ class _BookclubPageState extends State<BookclubPage>{
 
           // Navbar start
           CurvedNavbar(
+            controller: LibraryEditController(),
             selectedIndex: selectedIndex, 
             onChanged: (index) {
               setState(() {

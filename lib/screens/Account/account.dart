@@ -1,3 +1,4 @@
+import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'account_settings.dart';
@@ -106,6 +107,7 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
 
           // Navbar
           CurvedNavbar(
+            controller: LibraryEditController(),
             selectedIndex: selectedIndex, 
             onChanged: (index) {
               setState(() {

@@ -15,6 +15,7 @@ import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
+import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 
 class BookclubDetailsPage extends StatefulWidget{
   const BookclubDetailsPage({
@@ -106,6 +107,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                   // CURRENT BOOK
                   BookThumbnail(
+                    bookPath: "",
                     bookTitle: "One Dark Window", 
                     bookAuthor: "Rachel Gillig", 
                     bookCoverURL: "assets/bookcover.png",
@@ -183,6 +185,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
                     children: [
                       BookThumbnail(
+                        bookPath: "",
                         bookTitle: "House Of Hollow",
                         bookAuthor: "Rachel Gillig",
                         bookCoverURL: "assets/bookcover4.png",
@@ -194,6 +197,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                       ),
                       SizedBox(width: 7,),
                       BookThumbnail(
+                        bookPath: "",
                         bookTitle: "The Likeness",
                         bookAuthor: "Tana French",
                         bookCoverURL: "assets/bookcover.png",
@@ -205,6 +209,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
                       ),
                       SizedBox(width: 7,),
                       BookThumbnail(
+                        bookPath: "",
                         bookTitle: "House Of Hollow",
                         bookAuthor: "Rachel Gillig",
                         bookCoverURL: "assets/bookcover2.png",
@@ -280,6 +285,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
           // Navbar
           CurvedNavbar(
+            controller: LibraryEditController(),
             selectedIndex: selectedIndex, 
             onChanged: (index) {
               setState(() {

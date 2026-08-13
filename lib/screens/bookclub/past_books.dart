@@ -55,6 +55,7 @@ class PastBooksPage extends StatelessWidget{
 
                     itemBuilder: (context, index){
                       return BookThumbnail(
+                        bookPath: "",
                         bookTitle: pastBooks[index]["bookTitle"]!, 
                         bookAuthor: pastBooks[index]["bookAuthor"]!, 
                         bookCoverURL: pastBooks[index]["bookCoverURL"]!,
@@ -120,6 +121,7 @@ class PastBookDetailsState extends State<PastBookDetailsPage>{
                 children: [
                   // SizedBox(height: 20,),
                   BookThumbnail(
+                    bookPath: "",
                     bookTitle: "One Dark Window", 
                     bookAuthor: "Rachel Gillig", 
                     bookCoverURL: 'assets/bookcover.png',
