@@ -80,10 +80,10 @@ class _HomePageState extends State<HomePage>{
   }
 
   // Load books from shared preference
-  Future<List<String>> _loadLocalBooks() async{
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getStringList('deerbooks') ?? [];
-  }
+  // Future<List<String>> _loadLocalBooks() async{
+  //   final prefs = await SharedPreferences.getInstance();
+  //   return prefs.getStringList('deerbooks') ?? [];
+  // }
 
   // Future<void> _loadBooks() async {
   //   final loadedLocalBooksList = await _loadLocalBooks(); // List<String>
