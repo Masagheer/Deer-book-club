@@ -26,7 +26,23 @@ class _HomePageState extends State<HomePage>{
   int selectedIndex = 0;
   bool isMenuOpen = false;
   int bookCount = 0;
-  List<String?> bookPathsList = [];
+  List<String> bookPathsList = [];
+  bool isLoadingBooks = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBooks();
+  }
+
+  Future<void> _loadBooks() async {
+    final loaded = await _loadLocalBooks(); // List<String>
+    setState(() {
+      bookPathsList = loaded;
+      bookCount = loaded.length;
+      isLoadingBooks = false;
+    });
+  }
   // List<String> localBooks = [];
   // bool isLoadingBooks = true;
 
@@ -53,10 +69,10 @@ class _HomePageState extends State<HomePage>{
     );
     if (result == null || result.files.single.path == null) return null;
 
-    setState(() {
-      bookCount++;
-      // bookPathsList.add(result.files.single.path);
-    });
+    // setState(() {
+    //   // bookCount++;
+    //   // bookPathsList.add(result.files.single.path);
+    // });
     
     return result.files.single.path;
   }
@@ -80,9 +96,9 @@ class _HomePageState extends State<HomePage>{
     // copy the original file to the new path
     final newFile = await File(originalPath).copy(newPath); // copy from og path to documents/deerbooks/flowers_in_the_attic.epub
 
-    setState(() {
-      bookPathsList.add(newPath);
-    });
+    // setState(() {
+    //   bookPathsList.add(newPath);
+    // });
     
     return newFile.path;
   }
@@ -90,6 +106,7 @@ class _HomePageState extends State<HomePage>{
   // save the books path to shared preferences
   Future<void> _saveBookPath(String filepath) async{
     final prefs = await SharedPreferences.getInstance();
+    // remember where the book path is
     final books = prefs.getStringList('deerbooks') ?? [];
     if (!books.contains(filepath)){
       books.add(filepath);
@@ -97,18 +114,23 @@ class _HomePageState extends State<HomePage>{
     }
   }
 
+  // Load books from shared preference
   Future<List<String>> _loadLocalBooks() async{
     final prefs = await SharedPreferences.getInstance();
     return prefs.getStringList('deerbooks') ?? [];
   }
 
   Future<void> addBook() async{
-    final result = await _pickEpubFile();
-    if (result == null ) return null; 
-    _saveEpubLocally(result);
+    final originalPath = await _pickEpubFile();
+    if (originalPath == null ) return null; 
+    final localPath = await _saveEpubLocally(originalPath);
+    if (localPath == null) return null;
     // add book paths to shared preferences so we can load it everytime you open the app
-    _saveBookPath(result);
-    _loadLocalBooks();
+    await _saveBookPath(localPath);
+    setState(() {
+      bookPathsList.add(localPath);
+      bookCount = bookPathsList.length;
+    });
   }
 
   
@@ -203,13 +225,31 @@ class _HomePageState extends State<HomePage>{
                     ),
 
                     Text("book count: $bookCount"),
+                    
+                    if (isLoadingBooks)
+                      const Center(
+                        child: CircularProgressIndicator(),
+                      )
+                    else if (bookPathsList.isEmpty)
+                      const Center(
+                        child: Text("No books yet"),
+                      )
+                    else
+                      Column(
+                        children: bookPathsList.map((path) {
+                          final name = path.split('/').last.replaceAll('.epub', '');
+
+                          return Text(name);
+                        }).toList(),
+                      ),
+                    
                     GradientButton(
                       label: "Upload Ebook",
                       onPressed: addBook,
                     ),
 
-                    for (final path in bookPathsList)
-                      Text(path ?? ''),
+                    // for (final path in _loadLocalBooks())
+                    //   Text(path ?? ''),
 
                     bookCount <= 0 
                     ? HomepageEmptyState()
