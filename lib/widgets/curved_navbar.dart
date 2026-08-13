@@ -7,11 +7,13 @@ import 'package:deer_bookclub_app/screens/bookclub/bookclubs_page.dart';
 class CurvedNavbar extends StatefulWidget{
   final int selectedIndex;
   final Function(int) onChanged;
+  // final Function(String) uploadEpubBook;
 
   const CurvedNavbar({
     super.key,
     required this.selectedIndex,
     required this.onChanged,
+    // required this.uploadEpubBook,
   }) ;
 
   @override

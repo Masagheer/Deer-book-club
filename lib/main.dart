@@ -17,6 +17,7 @@ void main() {
     ),
   );
 
+  // run app
   runApp(const MyApp());
 }
 
