@@ -639,7 +639,8 @@ class _HomepageBooksState extends State<HomepageBooks>{
                     child: BookThumbnail(
                       bookTitle: book.title,
                       bookAuthor: book.author,
-                      bookCoverURL: book.coverPath ?? '', // we'll handle the cover later
+                      bookCoverURL: book.coverPath
+                      ,
                       progress: 0.6,
                       onClick: () {},
                     ),

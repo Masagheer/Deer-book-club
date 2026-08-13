@@ -9,7 +9,7 @@ import 'package:image/image.dart' as img;
 class BookThumbnail extends StatefulWidget {
   final String bookTitle;
   final String bookAuthor;
-  final String bookCoverURL;
+  final String? bookCoverURL;
   final String? bookSize;
   final double? progress;
   final String? starRating;
@@ -140,18 +140,21 @@ class _BookThumbnailState extends State<BookThumbnail> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: 
-                    selectedBookCover != null 
-                    ? Image.file(selectedBookCover!,
-                      fit: BoxFit.cover,
-                      ) 
-                    : Image.file(
-                        File(widget.bookCoverURL),
-                        fit: BoxFit.cover,
-                      )
-                  ,
+                  child: selectedBookCover != null
+                      ? Image.file(
+                          selectedBookCover!,
+                          fit: BoxFit.cover,
+                        )
+                      : widget.bookCoverURL != null
+                          ? Image.file(
+                              File(widget.bookCoverURL!),
+                              fit: BoxFit.cover,
+                            )
+                          : Image.asset(
+                              'assets/bookplaceholder.png',
+                              fit: BoxFit.cover,
+                            ),
                 ),
-
                 /// PROGRESS BAR
                 widget.progress != null
                 ? Positioned(
