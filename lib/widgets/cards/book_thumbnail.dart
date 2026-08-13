@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:image/image.dart' as img;
 
 class BookThumbnail extends StatefulWidget {
   final String bookTitle;
@@ -144,7 +145,8 @@ class _BookThumbnailState extends State<BookThumbnail> {
                     ? Image.file(selectedBookCover!,
                       fit: BoxFit.cover,
                       ) 
-                    : Image.asset(widget.bookCoverURL,
+                    : Image.file(
+                        File(widget.bookCoverURL),
                         fit: BoxFit.cover,
                       )
                   ,

@@ -26,6 +26,7 @@ dependencies:
   app_links: ^7.2.1
   archive: ^3.6.1
   xml: ^6.6.1
+  image: ^3.3.0
 
 dev_dependencies:
   flutter_test:

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:epubx/epubx.dart' as epubx;
 import 'package:xml/xml.dart';
 import 'package:archive/archive.dart';
+import 'package:image/image.dart' as img;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
@@ -214,13 +215,44 @@ class _HomePageState extends State<HomePage>{
 
     final book = await epubx.EpubReader.readBook(bytes);
 
-    return Book(
-      path: path,
-      title: book.Title ?? 'Unknown Title',
-      author: book.Author ?? 'Unknown Author',
-    );
-  }
+    print("TITLE: ${book.Title}");
+    print("AUTHOR: ${book.Author}");
+    print("COVER: ${book.CoverImage}");
+    print("COVER TYPE: ${book.CoverImage.runtimeType}");
 
+    String? coverPath;
+
+    if (book.CoverImage != null) {
+      final directory = await getApplicationDocumentsDirectory();
+
+      final booksDirectory =
+          Directory('${directory.path}/deerbooks');
+
+      await booksDirectory.create(recursive: true);
+
+      final fileName =
+          path.split('/').last.replaceAll('.epub', '');
+
+      final coverFile = File(
+        '${booksDirectory.path}/${fileName}_cover.jpg',
+      );
+
+      final coverBytes = img.encodeJpg(book.CoverImage!);
+
+      await coverFile.writeAsBytes(coverBytes);
+
+      coverPath = coverFile.path;
+
+      print("Saved cover: $coverPath");
+    }
+
+  return Book(
+    path: path,
+    title: book.Title ?? 'Unknown Title',
+    author: book.Author ?? 'Unknown Author',
+    coverPath: coverPath,
+  );
+  }
   Future<void> addBook() async {
     final pickedPath = await _pickEpubFile();
 
@@ -607,7 +639,7 @@ class _HomepageBooksState extends State<HomepageBooks>{
                     child: BookThumbnail(
                       bookTitle: book.title,
                       bookAuthor: book.author,
-                      bookCoverURL: '', // we'll handle the cover later
+                      bookCoverURL: book.coverPath ?? '', // we'll handle the cover later
                       progress: 0.6,
                       onClick: () {},
                     ),
