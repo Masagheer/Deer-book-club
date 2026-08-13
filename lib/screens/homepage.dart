@@ -1,10 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:epubx/epubx.dart' as epubx;
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:deer_bookclub_app/widgets/Fields/search_bar.dart';
@@ -29,38 +30,13 @@ class _HomePageState extends State<HomePage>{
   int bookCount = 0;
   List<String> bookPathsList = [];
   bool isLoadingBooks = true;
+  List<Book> books = [];
 
   @override
   void initState() {
     super.initState();
     _loadBooks();
   }
-
-  Future<void> _loadBooks() async {
-    final loaded = await _loadLocalBooks(); // List<String>
-    setState(() {
-      bookPathsList = loaded;
-      bookCount = loaded.length;
-      isLoadingBooks = false;
-    });
-  }
-  // List<String> localBooks = [];
-  // bool isLoadingBooks = true;
-
-  // bool _isUploading = false;
-  // double _uploadProgress = 0;
-  // String _uploadStatus = '';
-
-  // late final AppLinks _appLinks;
-  // StreamSubscription<Uri>? _linkSub;
-
-
-  // Future<void> _initDeepLinks() async {
-  //   _appLinks = AppLinks();
-  //   final initialUri = await _appLinks.getInitialLink();
-  //   if (initialUri != null) _handleDeepLink(initialUri);
-  //   _linkSub = _appLinks.uriLinkStream.listen(_handleDeepLink);
-  // }
 
   // open file picker and saves file path for the epub picked
   Future<String?> _pickEpubFile() async{
@@ -69,20 +45,8 @@ class _HomePageState extends State<HomePage>{
       allowedExtensions: ['epub'],
     );
     if (result == null || result.files.single.path == null) return null;
-
-    // setState(() {
-    //   // bookCount++;
-    //   // bookPathsList.add(result.files.single.path);
-    // });
-    
     return result.files.single.path;
   }
-
-  // get documents
-  // create directory deerbooks
-  // get the epub title - flowers_in_the_attic.epub
-  // create newpath - documents/deerbooks/flowers_in_the_attic.epub
-  // copy file from original path(documents/flowers_in_the_attic.epub) to newpath(documents/deerbooks/flowers_in_the_attic.epub)
 
   // save files locally - create directory and copy the chosen epub file in there
   Future<String?> _saveEpubLocally(String originalPath) async{
@@ -96,10 +60,6 @@ class _HomePageState extends State<HomePage>{
     await Directory('${dir.path}/deerbooks').create(recursive: true); //documents/deerbooks/
     // copy the original file to the new path
     final newFile = await File(originalPath).copy(newPath); // copy from og path to documents/deerbooks/flowers_in_the_attic.epub
-
-    // setState(() {
-    //   bookPathsList.add(newPath);
-    // });
     
     return newFile.path;
   }
@@ -121,6 +81,119 @@ class _HomePageState extends State<HomePage>{
     return prefs.getStringList('deerbooks') ?? [];
   }
 
+  // Future<void> _loadBooks() async {
+  //   final loadedLocalBooksList = await _loadLocalBooks(); // List<String>
+  //   setState(() {
+  //     bookPathsList = loadedLocalBooksList;
+  //     bookCount = loadedLocalBooksList.length;
+  //     isLoadingBooks = false;
+  //   });
+  // }
+
+  // Future<void> _loadBooks() async {
+  //   final paths = await _loadLocalBooks();
+
+  //   final loadedBooks = <Book>[];
+
+  //   for (final path in paths) {
+  //     final book = await loadBookMetadata(path);
+  //     loadedBooks.add(book);
+  //   }
+
+  //   setState(() {
+  //     bookPathsList = paths;
+  //     books = loadedBooks;
+  //     bookCount = loadedBooks.length;
+  //     isLoadingBooks = false;
+  //   });
+  // }
+
+  Future<void> _loadBooks() async {
+    print("START loading books");
+
+    try {
+      final paths = await _loadLocalBooks();
+
+      print("Found ${paths.length} saved books");
+
+      final loadedBooks = <Book>[];
+
+      for (final path in paths) {
+        print("Loading: $path");
+
+        try {
+          final book = await loadBookMetadata(path);
+
+          print("Loaded: ${book.title}");
+
+          loadedBooks.add(book);
+        } catch (e) {
+          print("FAILED TO LOAD: $path");
+          print("ERROR: $e");
+        }
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        bookPathsList = paths;
+        books = loadedBooks;
+        bookCount = loadedBooks.length;
+        isLoadingBooks = false;
+      });
+
+      print("Finished loading books");
+    } catch (e) {
+      print("ERROR loading books: $e");
+
+      if (!mounted) return;
+
+      setState(() {
+        isLoadingBooks = false;
+      });
+    }
+  }
+
+  // go over every book inside the deerbooks folder in sharedpreferences/or make a list of all paths
+  // extract metadata and idk make a List inside a list<Map<String, String>> ig like title, author, cover etc,
+  // pass that list to the bookthumnail.
+
+  // Future<void> fetchBookPathsList() async{
+  //   final loadedLocalBooksList = await _loadLocalBooks();
+
+  //   setState(() {
+  //     bookPathsList = loadedLocalBooksList;
+  //   });
+  //   // final prefs = await SharedPreferences.getInstance();
+  //   // bookPathList = prefs.getStringList('deerbooks') ?? [];
+  // }
+
+  // final List<String> epubxPrint = [];
+
+  // Future<void> testEpubx(String path) async {
+  //   final bytes = await File(path).readAsBytes();
+
+  //   final book = await epubx.EpubReader.readBook(bytes);
+
+  //   epubxPrint.add('PATH: $path');
+  //   epubxPrint.add('TITLE: ${book.Title}');
+  //   epubxPrint.add('AUTHOR: ${book.Author}');
+  //   epubxPrint.add('AUTHOR LIST: ${book.AuthorList}');
+  //   epubxPrint.add('COVER: ${book.CoverImage}');
+  // }
+
+  Future<Book> loadBookMetadata(String path) async {
+    final bytes = await File(path).readAsBytes();
+
+    final book = await epubx.EpubReader.readBook(bytes);
+
+    return Book(
+      path: path,
+      title: book.Title ?? 'Unknown Title',
+      author: book.Author ?? 'Unknown Author',
+    );
+  }
+
   Future<void> addBook() async {
     final pickedPath = await _pickEpubFile();
 
@@ -138,100 +211,23 @@ class _HomePageState extends State<HomePage>{
     // });
     try {
       final savedPath = await _saveEpubLocally(pickedPath);
-      if (savedPath == null) return null;
+      if (savedPath == null) return;
 
       await _saveBookPath(savedPath);
 
+      // Parse the EPUB and create our Book object
+      final newBook = await loadBookMetadata(savedPath);
+
+      // update list everytime you add a new book
       setState(() {
         bookPathsList.add(savedPath);
+        books.add(newBook);
         bookCount = bookPathsList.length;
       });
     }catch(e){
       print("error $e");
     }
   }
-
-  Future<void> addBook2() async{
-    final originalPath = await _pickEpubFile();
-    if (originalPath == null ) return null; 
-    final localPath = await _saveEpubLocally(originalPath);
-    if (localPath == null) return null;
-    // add book paths to shared preferences so we can load it everytime you open the app
-    await _saveBookPath(localPath);
-    setState(() {
-      bookPathsList.add(localPath);
-      bookCount = bookPathsList.length;
-    });
-  }
-
-  
-  // save file locally
-  // Future<String> _saveEpubLocally(String originalPath) async{
-  //   // open documents folder
-  //   final dir = await getApplicationDocumentsDirectory();
-  //   // get the file from originalPath
-  //   final fileName = originalPath.split('/').last;
-  //   final newPath = '${dir.path}/deerbooks/${fileName}';
-  //   // Create a deerbooks folder inside my app's documents directory
-  //   await Directory('${dir.path}/deerbooks').create(recursive: true);
-  //   // copy file to documents/deerbooks/
-  //   final newFile = await File(originalPath).copy(newPath);
-  //   return newFile.path;
-  // }
-
-  // // save book path using shared preferences so that they dont disappear from the app
-  // Future<void> _saveBookPath(String filePath) async{
-  //   final prefs = await SharedPreferences.getInstance();
-  //   final books = prefs.getStringList('deerbooks') ?? [];
-  //   if (!books.contains(filePath)) {
-  //     books.add(filePath);
-  //     await prefs.setStringList('deerbooks', books);
-  //   };
-  // }
-
-  // Future<List<String>> _loadLocalBooks() async{
-  //   final prefs = await SharedPreferences.getInstance();
-  //   return prefs.getStringList('deerbooks') ?? [];
-  // }
-
-  // Future<void> addBooks() async{
-  //   final pickedPath = await _pickEpubFile();
-  //   if (pickedPath == null ) return null;
-
-  //   final title = pickedPath.split('/').last.replaceAll(".epub", "");
-
-  //   setState(() {
-  //     _isUploading = true;
-  //     _uploadProgress = 0;
-  //     _uploadStatus = 'saving status...';
-  //   });
-
-  //    try {
-  //     final savedPath = await _saveEpubLocally(pickedPath);
-  //     await _saveBookPath(savedPath);
-  //     setState(() => _uploadStatus = 'Syncing to cloud…');
-
-  //     setState(() => _uploadStatus = 'Done!');
-  //     await Future.delayed(const Duration(milliseconds: 500));
-  //     setState(() {});
-  //   } catch (e) {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBar(
-  //         content: Text('Book saved locally. Cloud sync failed: $e'),
-  //         backgroundColor: Colors.orange.shade700,
-  //       ),
-  //     );
-  //   } finally {
-  //     if (mounted) {
-  //       setState(() {
-  //         _isUploading = false;
-  //         _uploadProgress = 0;
-  //         _uploadStatus = '';
-  //       });
-  //     }
-  //   }
-
-  // }
 
   @override
   Widget build(BuildContext context) {
@@ -255,24 +251,25 @@ class _HomePageState extends State<HomePage>{
                       filter: true
                     ),
 
-                    Text("book count: $bookCount"),
+                    // Text("book count: $bookCount")
                     
                     if (isLoadingBooks)
                       const Center(
                         child: CircularProgressIndicator(),
                       )
-                    else if (bookPathsList.isEmpty)
-                      const Center(
-                        child: Text("No books yet"),
+                    else if (books.isEmpty)
+                      HomepageEmptyState(
+                        onUploadBook: addBook,
                       )
                     else
-                      Column(
-                        children: bookPathsList.map((path) {
-                          final name = path.split('/').last.replaceAll('.epub', '');
+                      HomepageBooks(books: books),
+                      // Column(
+                      //   children: epubxPrint.map((path) {
+                      //     final name = path.split('/').last.replaceAll('.epub', '');
 
-                          return Text(name);
-                        }).toList(),
-                      ),
+                      //     return Text(name);
+                      //   }).toList(),
+                      // ),
                     
                     GradientButton(
                       label: "Upload Ebook",
@@ -282,9 +279,9 @@ class _HomePageState extends State<HomePage>{
                     // for (final path in _loadLocalBooks())
                     //   Text(path ?? ''),
 
-                    bookCount <= 0 
-                    ? HomepageEmptyState()
-                    : HomepageBooks(),
+                    // bookCount <= 0 
+                    // ? HomepageEmptyState()
+                    // : HomepageBooks(books: books),
 
                   ],
                 ),
@@ -311,11 +308,11 @@ class _HomePageState extends State<HomePage>{
 }
 
 class HomepageEmptyState extends StatelessWidget {
-  // final VoidCallback onUploadBook;
+  final VoidCallback onUploadBook;
 
   const HomepageEmptyState({
     super.key,
-    // required this.onUploadBook,
+    required this.onUploadBook,
   });
 
   @override
@@ -333,8 +330,8 @@ class HomepageEmptyState extends StatelessWidget {
 
         GradientButton(
           label: "Upload Ebook",
-          onPressed: () {},
-          // onPressed: onUploadBook,
+          // onPressed: () {},
+          onPressed: onUploadBook,
         ),
 
         SizedBox(height: 9),
@@ -349,9 +346,11 @@ class HomepageEmptyState extends StatelessWidget {
 }
 
 class HomepageBooks extends StatefulWidget{
+  final List<Book> books;
   
   const HomepageBooks({
     super.key,
+    required this.books,
   });
 
   @override
@@ -363,33 +362,33 @@ class _HomepageBooksState extends State<HomepageBooks>{
   final ScrollController _bookclubController =  ScrollController();
 
   // temp books array
-  final List<Map<String, String>> books = [
-    {
-      "title":"One Dark Window",
-      "author":"Rachel Gillig",
-      "cover":"assets/bookcover.png",
-    },
-    {
-      "title":"You Like It Darker",
-      "author":"Stephen King",
-      "cover":"assets/bookcover2.png",
-    },
-    {
-      "title":"Rat Queens",
-      "author":"Kurtis J. Wiebe",
-      "cover":"assets/bookcover3.png",
-    },
-    {
-      "title":"House Of Hollow",
-      "author":"Kurtis J. Wiebe",
-      "cover":"assets/bookcover4.png",
-    },
-    {
-      "title":"The Likeness",
-      "author":"Tana French",
-      "cover":"assets/bookcover5.png",
-    },
-  ];
+  // final List<Map<String, String>> books = [
+  //   {
+  //     "title":"One Dark Window",
+  //     "author":"Rachel Gillig",
+  //     "cover":"assets/bookcover.png",
+  //   },
+  //   {
+  //     "title":"You Like It Darker",
+  //     "author":"Stephen King",
+  //     "cover":"assets/bookcover2.png",
+  //   },
+  //   {
+  //     "title":"Rat Queens",
+  //     "author":"Kurtis J. Wiebe",
+  //     "cover":"assets/bookcover3.png",
+  //   },
+  //   {
+  //     "title":"House Of Hollow",
+  //     "author":"Kurtis J. Wiebe",
+  //     "cover":"assets/bookcover4.png",
+  //   },
+  //   {
+  //     "title":"The Likeness",
+  //     "author":"Tana French",
+  //     "cover":"assets/bookcover5.png",
+  //   },
+  // ];
 
   final List<Map<String, dynamic>> bookclubs = [
     {
@@ -454,6 +453,8 @@ class _HomepageBooksState extends State<HomepageBooks>{
 
   @override
   Widget build(BuildContext context) {
+    // final books = widget.bookPathsList;
+
     return SingleChildScrollView(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.start,
@@ -477,21 +478,19 @@ class _HomepageBooksState extends State<HomepageBooks>{
                 scrollDirection: Axis.horizontal,
                 clipBehavior: Clip.none,
                 padding: EdgeInsets.only(right: 24), // ← add this
-                itemCount: books.length,
+                itemCount: widget.books.length,
                 itemBuilder: (context, index) {
-                  final book = books[index];
+                  final book = widget.books[index];
                   return Padding(
                     padding: EdgeInsetsGeometry.only(
                       left: index == 0 ? 24 : 14,
                     ),
                     child: BookThumbnail(
-                      bookTitle: book["title"]!,
-                      bookAuthor: book["author"]!,
-                      bookCoverURL: book["cover"] as String,
+                      bookTitle: book.title,
+                      bookAuthor: book.author,
+                      bookCoverURL: '', // we'll handle the cover later
                       progress: 0.6,
-                      onClick: () {
-                        
-                      },
+                      onClick: () {},
                     ),
                   );
                 }
