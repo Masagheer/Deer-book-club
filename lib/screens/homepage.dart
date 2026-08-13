@@ -32,17 +32,17 @@ class _HomePageState extends State<HomePage>{
   @override
   void initState() {
     super.initState();
-    _loadBooks();
+    // _loadBooks();
   }
 
-  Future<void> _loadBooks() async {
-    final loaded = await _loadLocalBooks(); // List<String>
-    setState(() {
-      bookPathsList = loaded;
-      bookCount = loaded.length;
-      isLoadingBooks = false;
-    });
-  }
+  // Future<void> _loadBooks() async {
+  //   final loaded = await _loadLocalBooks(); // List<String>
+  //   setState(() {
+  //     bookPathsList = loaded;
+  //     bookCount = loaded.length;
+  //     isLoadingBooks = false;
+  //   });
+  // }
   // List<String> localBooks = [];
   // bool isLoadingBooks = true;
 
@@ -120,18 +120,44 @@ class _HomePageState extends State<HomePage>{
     return prefs.getStringList('deerbooks') ?? [];
   }
 
-  Future<void> addBook() async{
-    final originalPath = await _pickEpubFile();
-    if (originalPath == null ) return null; 
-    final localPath = await _saveEpubLocally(originalPath);
-    if (localPath == null) return null;
-    // add book paths to shared preferences so we can load it everytime you open the app
-    await _saveBookPath(localPath);
-    setState(() {
-      bookPathsList.add(localPath);
-      bookCount = bookPathsList.length;
-    });
+  Future<void> addBook() async {
+    final pickedPath = await _pickEpubFile();
+
+    if (pickedPath == null) return;
+
+    final title = pickedPath
+        .split('/')
+        .last
+        .replaceAll('.epub', '');
+
+    // setState(() {
+    //   _isUploading = true;
+    //   _uploadProgress = 0;
+    //   _uploadStatus = 'Saving book…';
+    // });
+
+    try {
+      final savedPath = await _saveEpubLocally(pickedPath);
+      if (savedPath == null) return null;
+
+      await _saveBookPath(savedPath);
+    }catch(e){
+      print("error");
+    }
   }
+
+  // Future<void> addBook() async{
+  //   final originalPath = await _pickEpubFile();
+  //   if (originalPath == null ) return null; 
+  //   final localPath = await _saveEpubLocally(originalPath);
+  //   if (localPath == null) return null;
+  //   // add book paths to shared preferences so we can load it everytime you open the app
+  //   await _saveBookPath(localPath);
+  //   setState(() {
+  //     bookPathsList.add(localPath);
+  //     bookCount = bookPathsList.length;
+  //   });
+  // }
 
   
   // save file locally
