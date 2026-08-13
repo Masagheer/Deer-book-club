@@ -1,9 +1,12 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:epubx/epubx.dart' as epubx;
+import 'package:xml/xml.dart';
+import 'package:archive/archive.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
@@ -108,51 +111,75 @@ class _HomePageState extends State<HomePage>{
   //   });
   // }
 
+  // Future<void> _loadBooks() async {
+  //   print("START loading books");
+
+  //   try {
+  //     final paths = await _loadLocalBooks();
+
+  //     print("Found ${paths.length} saved books");
+
+  //     final loadedBooks = <Book>[];
+
+  //     for (final path in paths) {
+  //       print("Loading: $path");
+
+  //       try {
+  //         final book = await loadBookMetadata(path);
+
+  //         print("Loaded: ${book.title}");
+
+  //         loadedBooks.add(book);
+  //       } catch (e) {
+  //         print("FAILED TO LOAD: $path");
+  //         print("ERROR: $e");
+  //       }
+  //     }
+
+  //     if (!mounted) return;
+
+  //     setState(() {
+  //       bookPathsList = paths;
+  //       books = loadedBooks;
+  //       bookCount = loadedBooks.length;
+  //       isLoadingBooks = false;
+  //     });
+
+  //     print("Finished loading books");
+  //   } catch (e) {
+  //     print("ERROR loading books: $e");
+
+  //     if (!mounted) return;
+
+  //     setState(() {
+  //       isLoadingBooks = false;
+  //     });
+  //   }
+  // }
+
   Future<void> _loadBooks() async {
-    print("START loading books");
+  try {
+    final loadedBooks = await _loadBookMetadata();
 
-    try {
-      final paths = await _loadLocalBooks();
+    if (!mounted) return;
 
-      print("Found ${paths.length} saved books");
+    setState(() {
+      books = loadedBooks;
+      bookPathsList =
+          loadedBooks.map((book) => book.path).toList();
+      bookCount = loadedBooks.length;
+      isLoadingBooks = false;
+    });
+  } catch (e) {
+    print("Error loading saved metadata: $e");
 
-      final loadedBooks = <Book>[];
+    if (!mounted) return;
 
-      for (final path in paths) {
-        print("Loading: $path");
-
-        try {
-          final book = await loadBookMetadata(path);
-
-          print("Loaded: ${book.title}");
-
-          loadedBooks.add(book);
-        } catch (e) {
-          print("FAILED TO LOAD: $path");
-          print("ERROR: $e");
-        }
-      }
-
-      if (!mounted) return;
-
-      setState(() {
-        bookPathsList = paths;
-        books = loadedBooks;
-        bookCount = loadedBooks.length;
-        isLoadingBooks = false;
-      });
-
-      print("Finished loading books");
-    } catch (e) {
-      print("ERROR loading books: $e");
-
-      if (!mounted) return;
-
-      setState(() {
-        isLoadingBooks = false;
-      });
-    }
+    setState(() {
+      isLoadingBooks = false;
+    });
   }
+}
 
   // go over every book inside the deerbooks folder in sharedpreferences/or make a list of all paths
   // extract metadata and idk make a List inside a list<Map<String, String>> ig like title, author, cover etc,
@@ -216,7 +243,9 @@ class _HomePageState extends State<HomePage>{
       await _saveBookPath(savedPath);
 
       // Parse the EPUB and create our Book object
+      // final newBook = await loadBookMetadata(savedPath);
       final newBook = await loadBookMetadata(savedPath);
+      await _saveBookMetadata(newBook);
 
       // update list everytime you add a new book
       setState(() {
@@ -228,6 +257,95 @@ class _HomePageState extends State<HomePage>{
       print("error $e");
     }
   }
+
+  Future<void> _saveBookMetadata(Book book) async {
+  final prefs = await SharedPreferences.getInstance();
+
+  final savedBooks =
+      prefs.getStringList('deerbooks_metadata') ?? [];
+
+  savedBooks.add(jsonEncode(book.toJson()));
+
+  await prefs.setStringList(
+    'deerbooks_metadata',
+    savedBooks,
+  );
+}
+
+Future<List<Book>> _loadBookMetadata() async {
+  final prefs = await SharedPreferences.getInstance();
+
+  final savedBooks =
+      prefs.getStringList('deerbooks_metadata') ?? [];
+
+  return savedBooks.map((bookJson) {
+    return Book.fromJson(
+      jsonDecode(bookJson),
+    );
+  }).toList();
+}
+
+Future<Book> extractBookMetadata(String path) async {
+  final bytes = await File(path).readAsBytes();
+
+  final archive = ZipDecoder().decodeBytes(bytes);
+
+  // Find container.xml
+  final containerFile = archive.findFile('META-INF/container.xml');
+
+  if (containerFile == null) {
+    throw Exception('Invalid EPUB: container.xml not found');
+  }
+
+  final containerXml =
+      XmlDocument.parse(utf8.decode(containerFile.content));
+
+  // Find the OPF path
+  final rootfile = containerXml
+      .findAllElements('rootfile')
+      .first;
+
+  final opfPath =
+      rootfile.getAttribute('full-path');
+
+  if (opfPath == null) {
+    throw Exception('Invalid EPUB: OPF path not found');
+  }
+
+  // Read the OPF
+  final opfFile = archive.findFile(opfPath);
+
+  if (opfFile == null) {
+    throw Exception('Invalid EPUB: OPF file not found');
+  }
+
+  final opfXml =
+      XmlDocument.parse(utf8.decode(opfFile.content));
+
+  final metadata = opfXml.findAllElements('metadata').first;
+
+  final title = metadata
+          .findAllElements('title')
+          .firstOrNull
+          ?.innerText
+          .trim() ??
+      'Unknown Title';
+
+  final author = metadata
+          .findAllElements('creator')
+          .firstOrNull
+          ?.innerText
+          .trim() ??
+      'Unknown Author';
+
+  return Book(
+    path: path,
+    title: title,
+    author: author,
+  );
+}
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -296,7 +414,8 @@ class _HomePageState extends State<HomePage>{
               setState(() {
                 selectedIndex = index;
               });
-            }
+            },
+            onUploadBook: addBook,
           ),
 
           // Header

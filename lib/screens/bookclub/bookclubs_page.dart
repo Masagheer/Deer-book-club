@@ -60,7 +60,10 @@ class _BookclubPageState extends State<BookclubPage>{
               setState(() {
                 selectedIndex = index;
               });
-            }
+            },
+            onUploadBook: () {
+              
+            },
           ),
 
           // Header

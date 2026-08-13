@@ -111,7 +111,10 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
               setState(() {
                 selectedIndex = index;
               });
-            }
+            },
+            onUploadBook: () {
+              
+            },
           ),
 
           // HEADER

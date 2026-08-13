@@ -285,7 +285,10 @@ class _BookclubDetailsState extends State<StatefulWidget>{
               setState(() {
                 selectedIndex = index;
               });
-            }
+            },
+            onUploadBook: () {
+              
+            },
           ),
 
           // HEADER
