@@ -74,19 +74,46 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _loadBooks() async {
+    print("🔵 LOAD BOOKS: started");
+
     try {
+      print("📖 LOAD BOOKS: reading metadata...");
+
       final loadedBooks = await _loadBookMetadata();
-      if (!mounted) return;
+
+      print("✅ LOAD BOOKS: metadata returned");
+      print("📚 LOAD BOOKS: found ${loadedBooks.length} books");
+
+      for (final book in loadedBooks) {
+        print("   → ${book.title}");
+      }
+
+      if (!mounted) {
+        print("⚠️ LOAD BOOKS: widget is no longer mounted");
+        return;
+      }
+
+      print("🔄 LOAD BOOKS: calling setState...");
+
       setState(() {
         books = loadedBooks;
         bookPathsList = loadedBooks.map((book) => book.path).toList();
         bookCount = loadedBooks.length;
         isLoadingBooks = false;
       });
-    } catch (e) {
-      print("Error loading saved metadata: $e");
+
+      print("✅ LOAD BOOKS: setState finished");
+      print("📚 LOAD BOOKS: books state now = ${books.length}");
+
+    } catch (e, stackTrace) {
+      print("❌ LOAD BOOKS ERROR: $e");
+      print(stackTrace);
+
       if (!mounted) return;
-      setState(() => isLoadingBooks = false);
+
+      setState(() {
+        isLoadingBooks = false;
+      });
     }
   }
 
@@ -116,33 +143,83 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> addBook() async {
+    print("🟢 ADD BOOK: started");
+
     final pickedPath = await _pickEpubFile();
-    if (pickedPath == null) return;
+
+    if (pickedPath == null) {
+      print("🔴 ADD BOOK: no file selected");
+      return;
+    }
+
+    print("📁 ADD BOOK: picked $pickedPath");
 
     try {
+      print("📦 ADD BOOK: saving EPUB locally...");
+
       final savedPath = await _saveEpubLocally(pickedPath);
-      if (savedPath == null) return;
+
+      if (savedPath == null) {
+        print("🔴 ADD BOOK: savedPath is null");
+        return;
+      }
+
+      print("✅ ADD BOOK: saved at $savedPath");
+
+      print("📖 ADD BOOK: extracting metadata...");
 
       final newBook = await loadBookMetadata(savedPath);
+
+      print("✅ ADD BOOK: metadata loaded");
+      print("   TITLE: ${newBook.title}");
+      print("   AUTHOR: ${newBook.author}");
+      print("   COVER: ${newBook.coverPath}");
+
+      print("📚 ADD BOOK: books before adding = ${books.length}");
+
       final updated = [...books, newBook];
+
+      print("📚 ADD BOOK: books after adding = ${updated.length}");
+
+      print("💾 ADD BOOK: persisting metadata...");
+
       await _persist(updated);
 
-      setState(() {
-        books = updated;
-        bookPathsList = updated.map((b) => b.path).toList();
-        bookCount = updated.length;
-      });
-    } catch (e) {
-      print("error $e");
+      print("✅ ADD BOOK: metadata persisted");
+
+      print("🔄 ADD BOOK: calling _loadBooks()...");
+
+      await _loadBooks();
+
+      print("✅ ADD BOOK: _loadBooks() finished");
+      print("📚 ADD BOOK: current books = ${books.length}");
+
+    } catch (e, stackTrace) {
+      print("❌ ADD BOOK ERROR: $e");
+      print(stackTrace);
     }
   }
 
   Future<List<Book>> _loadBookMetadata() async {
+    print("🟡 METADATA: getting SharedPreferences...");
+
     final prefs = await SharedPreferences.getInstance();
-    final savedBooks = prefs.getStringList('deerbooks_metadata') ?? [];
-    return savedBooks
+
+    final savedBooks =
+        prefs.getStringList('deerbooks_metadata') ?? [];
+
+    print(
+      "🟡 METADATA: SharedPreferences contains "
+      "${savedBooks.length} entries",
+    );
+
+    final books = savedBooks
         .map((bookJson) => Book.fromJson(jsonDecode(bookJson)))
         .toList();
+
+    print("🟢 METADATA: decoded ${books.length} books");
+
+    return books;
   }
 
   Future<void> _persist(List<Book> updatedBooks) async {
@@ -228,6 +305,8 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    print("🏠 HOMEPAGE BUILD: ${books.length} books");
+
     return LibraryEditScope(
       controller: _editController,
       child: Scaffold(
@@ -417,18 +496,97 @@ class _HomepageBooksState extends State<HomepageBooks> {
   @override
   void didUpdateWidget(covariant HomepageBooks oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_samePaths(widget.books, _currentlyReading)) {
-      // External change (book added, cover edited) — resync without
-      // running the removal animation.
-      setState(() => _currentlyReading = List.of(widget.books));
+
+    final oldBooks = oldWidget.books;
+    final newBooks = widget.books;
+
+    // Nothing changed.
+    if (_samePaths(oldBooks, newBooks)) {
+      return;
     }
+
+    // -----------------------------
+    // BOOK WAS ADDED
+    // -----------------------------
+
+    if (newBooks.length > oldBooks.length) {
+      final addedBooks = newBooks.where(
+        (newBook) => !oldBooks.any(
+          (oldBook) => oldBook.path == newBook.path,
+        ),
+      );
+
+      setState(() {
+        _currentlyReading = List.of(newBooks);
+      });
+
+      for (final book in addedBooks) {
+        final index = newBooks.indexOf(book);
+
+        _listKey.currentState?.insertItem(
+          index,
+          duration: const Duration(milliseconds: 350),
+        );
+      }
+
+      return;
+    }
+
+    // -----------------------------
+    // BOOK WAS REMOVED
+    // -----------------------------
+
+    if (newBooks.length < oldBooks.length) {
+      final removedBooks = oldBooks.where(
+        (oldBook) => !newBooks.any(
+          (newBook) => newBook.path == oldBook.path,
+        ),
+      );
+
+      final removals = removedBooks.map((book) {
+        return _PendingRemoval(
+          book,
+          oldBooks.indexOf(book),
+        );
+      }).toList();
+
+      removals.sort(
+        (a, b) => b.index.compareTo(a.index),
+      );
+
+      setState(() {
+        _currentlyReading = List.of(newBooks);
+      });
+
+      for (final removal in removals) {
+        _listKey.currentState?.removeItem(
+          removal.index,
+          (context, animation) =>
+              _buildRemovedItem(removal.book, animation),
+          duration: const Duration(milliseconds: 380),
+        );
+      }
+
+      return;
+    }
+
+    // -----------------------------
+    // SAME NUMBER OF BOOKS
+    // -----------------------------
+    // This is probably a cover edit or metadata update.
+
+    setState(() {
+      _currentlyReading = List.of(newBooks);
+    });
   }
 
   bool _samePaths(List<Book> a, List<Book> b) {
     if (a.length != b.length) return false;
+
     for (var i = 0; i < a.length; i++) {
       if (a[i].path != b[i].path) return false;
     }
+
     return true;
   }
 
