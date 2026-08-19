@@ -585,6 +585,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
 
     for (var i = 0; i < a.length; i++) {
       if (a[i].path != b[i].path) return false;
+      if (a[i].coverPath != b[i].coverPath) return false;
     }
 
     return true;

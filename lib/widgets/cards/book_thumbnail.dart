@@ -352,6 +352,7 @@ class _BookThumbnailState extends State<BookThumbnail>
                           duration: const Duration(milliseconds: 180),
                           child: GestureDetector(
                             onTap: () =>
+                                // edit button has been
                                 widget.onEditCover?.call(widget.bookPath),
                             child: Container(
                               width: 28,
