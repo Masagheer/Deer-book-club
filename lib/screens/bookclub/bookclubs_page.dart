@@ -42,6 +42,7 @@ class _BookclubPageState extends State<BookclubPage>{
                     CustomSearchBar(
                       placeholder: "Search for Bookclubs", 
                       filter: false,
+                      books: [],
                     ),
 
                     bookclubsCount == 0 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:deer_bookclub_app/models/book.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -6,11 +7,13 @@ import 'package:google_fonts/google_fonts.dart';
 class CustomSearchBar extends StatefulWidget {
   final String placeholder;
   final bool filter;
+  final List<Book> books;
 
   const CustomSearchBar({
     super.key,
     required this.placeholder,
     required this.filter,
+    required this.books,
   });
 
   @override
@@ -44,6 +47,7 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
 
           Expanded(
             child: TextField(
+              onChanged: ((value) => searchBooks(widget.books, value)),
               decoration: InputDecoration(
                 hintText: widget.placeholder,
                 hintStyle: GoogleFonts.figtree(
@@ -253,4 +257,31 @@ Widget _sortOption({
       ),
     ),
   );
+}
+
+List<Book> searchBooks(List<Book> books, String searchWord){
+  // how to grab the searchWord from the search form? 
+  print(" ❤️ SEARCH WORD:");
+  print(searchWord);
+  List<Book> foundBooks = [];
+
+  print("📚 BOOK TITLES AVAILABLE:");
+  for (final book in books){
+    print(book.title);
+    if (book.author.toLowerCase() == searchWord.toLowerCase() || book.title.toLowerCase() == searchWord.toLowerCase()){
+      print("📕 BOOKS FOUND:");
+      foundBooks.add(book);
+      print(book);
+    }
+  }
+  print(" 🟢 BOOKS FOUND:");
+  for (final book in foundBooks){
+    print(book.title);
+  }
+
+  if (foundBooks.isEmpty){
+    print("empty list");
+  } 
+
+  return foundBooks;
 }

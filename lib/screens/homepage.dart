@@ -332,6 +332,7 @@ class _HomePageState extends State<HomePage> {
                         CustomSearchBar(
                           placeholder: "Search your Library",
                           filter: true,
+                          books: books,
                         ),
                         if (isLoadingBooks)
                           const Center(child: CircularProgressIndicator())
