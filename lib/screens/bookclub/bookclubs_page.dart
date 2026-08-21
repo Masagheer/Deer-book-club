@@ -43,6 +43,9 @@ class _BookclubPageState extends State<BookclubPage>{
                       placeholder: "Search for Bookclubs", 
                       filter: false,
                       books: [],
+                      onSearch: (p0, p1) {
+                        
+                      },
                     ),
 
                     bookclubsCount == 0 

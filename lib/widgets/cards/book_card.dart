@@ -1,10 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image/image.dart' as img;
 
 class BookCard extends StatelessWidget{
   final String title;
   final String author;
-  final String bookCover;
+  final String? bookCover;
   final double progress;
   final String? clubImage;
 
@@ -12,7 +15,7 @@ class BookCard extends StatelessWidget{
     super.key,
     required this.title,
     required this.author,
-    required this.bookCover,
+    this.bookCover,
     required this.progress,
     this.clubImage,
   });
@@ -26,12 +29,17 @@ class BookCard extends StatelessWidget{
         // Book Cover
         ClipRRect(
           borderRadius: BorderRadius.circular(5),
-          child: Image.asset(
-            bookCover,
-            width: 50,
-            height: 72,
-            fit: BoxFit.cover,
-          ),
+          // child: Image.asset(
+          //   bookCover,
+          //   width: 50,
+          //   height: 72,
+          //   fit: BoxFit.cover,
+          // ),
+          child: 
+          bookCover != null ?
+          Image.file(File(bookCover!), fit: BoxFit.cover, width: 50, height: 72,) :
+          Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover, width: 50, height: 72,)
+          ,
         ),
 
         const SizedBox(width: 16),

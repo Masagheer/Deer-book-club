@@ -36,6 +36,11 @@ class _HomePageState extends State<HomePage> {
   bool isLoadingBooks = true;
   List<Book> books = [];
 
+  // find books functions
+  // final Function(String, List<Book>) onSearch;
+  List<Book> searchResults = [];
+  bool isSearching = false;
+
   // Shared "hold to edit/delete" state — see library_edit_controller.dart.
   final LibraryEditController _editController = LibraryEditController();
 
@@ -333,11 +338,19 @@ class _HomePageState extends State<HomePage> {
                           placeholder: "Search your Library",
                           filter: true,
                           books: books,
+                          onSearch: (searchWord, foundBooks) {
+                            setState(() {
+                              searchResults = foundBooks;
+                              isSearching = searchWord.isNotEmpty;
+                            });
+                          },
                         ),
                         if (isLoadingBooks)
                           const Center(child: CircularProgressIndicator())
                         else if (books.isEmpty)
                           HomepageEmptyState(onUploadBook: addBook)
+                        else if (searchResults.isNotEmpty)
+                          HomepageSearch(searchResults: searchResults)
                         else
                           HomepageBooks(
                             books: books,
@@ -864,6 +877,100 @@ class _HomepageBooksState extends State<HomepageBooks> {
             bookCover: 'assets/bookcover.png',
             progress: 0.50,
           ),
+          const SizedBox(height: 160),
+        ],
+      ),
+    );
+  }
+}
+
+class HomepageSearch extends StatefulWidget {
+  final List<Book> searchResults;
+
+  const HomepageSearch({
+    super.key,
+    required this.searchResults,
+  });
+
+  @override
+  State<HomepageSearch> createState() => _HomepageSearchState();
+}
+
+class _HomepageSearchState extends State<HomepageSearch> {
+  // final List<Book> books;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 10),
+          for (final result in widget.searchResults)
+            BookCard(
+              title: result.title,
+              author: result.author,
+              bookCover: result.coverPath,
+              progress: 0.36,
+              clubImage: 'assets/bookclub-pfp.png',
+            ),
+
+          // Transform.translate(
+          //   offset: const Offset(-24, 0),
+          //   child: SizedBox(
+          //     width: MediaQuery.of(context).size.width,
+          //     height: 250,
+          //     child: AnimatedList(
+          //       key: _listKey,
+          //       scrollDirection: Axis.horizontal,
+          //       clipBehavior: Clip.none,
+          //       padding: const EdgeInsets.only(right: 24),
+          //       initialItemCount: _currentlyReading.length,
+          //       itemBuilder: (context, index, animation) {
+          //         final book = _currentlyReading[index];
+          //         final fadeIn =
+          //             CurvedAnimation(parent: animation, curve: Curves.easeOut);
+          //         return FadeTransition(
+          //           opacity: fadeIn,
+          //           child: Padding(
+          //             padding: EdgeInsets.only(left: index == 0 ? 24 : 14),
+          //             child: BookThumbnail(
+          //               bookPath: book.path,
+          //               bookTitle: book.title,
+          //               bookAuthor: book.author,
+          //               bookCoverURL: book.coverPath,
+          //               progress: 0.6,
+          //               index: index,
+          //               onClick: () {},
+          //               onEditCover: widget.onEditCover,
+          //               onDragUpdateGlobal: widget.onDragUpdateGlobal,
+          //             ),
+          //           ),
+          //         );
+          //       },
+          //     ),
+          //   ),
+          // ),
+
+          // Divider(color: const Color(0xFFE6E6E6)),
+          // const SizedBox(height: 15),
+          // for (final book in widget.searchResults){
+          //   print(book.title);
+          // },
+          // BookCard(
+          //   title: "One Dark Window",
+          //   author: "Rachel Gillig",
+          //   bookCover: 'assets/bookcover.png',
+          //   progress: 0.36,
+          //   clubImage: 'assets/bookclub-pfp.png',
+          // ),
+          // BookCard(
+          //   title: "One Dark Window",
+          //   author: "Rachel Gillig",
+          //   bookCover: 'assets/bookcover.png',
+          //   progress: 0.50,
+          // ),
           const SizedBox(height: 160),
         ],
       ),

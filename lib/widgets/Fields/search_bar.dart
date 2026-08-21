@@ -8,12 +8,14 @@ class CustomSearchBar extends StatefulWidget {
   final String placeholder;
   final bool filter;
   final List<Book> books;
+  final Function(String, List<Book>) onSearch;
 
   const CustomSearchBar({
     super.key,
     required this.placeholder,
     required this.filter,
     required this.books,
+    required this.onSearch,
   });
 
   @override
@@ -47,7 +49,11 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
 
           Expanded(
             child: TextField(
-              onChanged: ((value) => searchBooks(widget.books, value)),
+              // onChanged: ((value) => searchBooks(widget.books, value)),
+              onChanged: (value){
+                final foundBooks = searchBooks(widget.books, value);
+                widget.onSearch(value, foundBooks);
+              },
               decoration: InputDecoration(
                 hintText: widget.placeholder,
                 hintStyle: GoogleFonts.figtree(
@@ -268,7 +274,7 @@ List<Book> searchBooks(List<Book> books, String searchWord){
   print("📚 BOOK TITLES AVAILABLE:");
   for (final book in books){
     print(book.title);
-    if (book.author.toLowerCase() == searchWord.toLowerCase() || book.title.toLowerCase() == searchWord.toLowerCase()){
+    if (book.author.toLowerCase().contains(searchWord.toLowerCase()) || book.title.toLowerCase().contains(searchWord.toLowerCase())){
       print("📕 BOOKS FOUND:");
       foundBooks.add(book);
       print(book);
