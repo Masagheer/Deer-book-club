@@ -351,6 +351,8 @@ class _HomePageState extends State<HomePage> {
                           HomepageEmptyState(onUploadBook: addBook)
                         else if (searchResults.isNotEmpty)
                           HomepageSearch(searchResults: searchResults)
+                        else if (searchResults.isEmpty && isSearching == true)
+                          HomepageEmptyState(onUploadBook: addBook, messageText: "No Books Found",)
                         else
                           HomepageBooks(
                             books: books,
@@ -359,10 +361,10 @@ class _HomePageState extends State<HomePage> {
                             onEditCover: _onEditCover,
                             onDragUpdateGlobal: _handleDragUpdateGlobal,
                           ),
-                        GradientButton(
-                          label: "Upload Ebook",
-                          onPressed: addBook,
-                        ),
+                        // GradientButton(
+                        //   label: "Upload Ebook",
+                        //   onPressed: addBook,
+                        // ),
                       ],
                     ),
                   ),
@@ -388,8 +390,13 @@ class _HomePageState extends State<HomePage> {
 
 class HomepageEmptyState extends StatelessWidget {
   final VoidCallback onUploadBook;
+  final String? messageText;
 
-  const HomepageEmptyState({super.key, required this.onUploadBook});
+  const HomepageEmptyState({
+    super.key, 
+    required this.onUploadBook,
+    this.messageText,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -397,7 +404,7 @@ class HomepageEmptyState extends StatelessWidget {
       children: [
         const SizedBox(height: 75),
         EmptyState(
-          message: "You don't have any\n books yet",
+          message: messageText!=null ? messageText! : "You don't have any\n books yet",
           imageURL: 'assets/empty_states/No_books_empty_crop.png',
         ),
         const SizedBox(height: 75),
@@ -864,19 +871,19 @@ class _HomepageBooksState extends State<HomepageBooks> {
 
           Divider(color: const Color(0xFFE6E6E6)),
           const SizedBox(height: 15),
-          BookCard(
-            title: "One Dark Window",
-            author: "Rachel Gillig",
-            bookCover: 'assets/bookcover.png',
-            progress: 0.36,
-            clubImage: 'assets/bookclub-pfp.png',
-          ),
-          BookCard(
-            title: "One Dark Window",
-            author: "Rachel Gillig",
-            bookCover: 'assets/bookcover.png',
-            progress: 0.50,
-          ),
+          // BookCard(
+          //   title: "One Dark Window",
+          //   author: "Rachel Gillig",
+          //   bookCover: 'assets/bookcover.png',
+          //   progress: 0.36,
+          //   clubImage: 'assets/bookclub-pfp.png',
+          // ),
+          // BookCard(
+          //   title: "One Dark Window",
+          //   author: "Rachel Gillig",
+          //   bookCover: 'assets/bookcover.png',
+          //   progress: 0.50,
+          // ),
           const SizedBox(height: 160),
         ],
       ),

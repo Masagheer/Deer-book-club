@@ -31,16 +31,26 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
       height: 48,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: const Color(0xFFECF0F3).withOpacity(0.5),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: Colors.black.withOpacity(0.1),
+          color: active ? const Color(0xFFE74265) : Colors.black.withOpacity(0.1),
           width: 1.2,
         ),
+        boxShadow: active
+        ? [
+            BoxShadow(
+              color: const Color(0xFFE74265).withOpacity(0.15),
+              blurRadius: 2,
+              offset: const Offset(0, 3),
+            ),
+          ]
+        : [],
       ),
       child: Row(
         children: [
