@@ -26,6 +26,9 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
   String selectedSort = "Sort by Currently Reading";
   bool active = false;
 
+  // we want to control Textfield so we got the controller which is TextEditingController
+  final TextEditingController _searchController = TextEditingController();
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -50,15 +53,17 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
 
           Expanded(
             child: TextField(
+              // controller so we can clear the TextField when we hit the close icon
+              controller: _searchController,
               // onChanged: ((value) => searchBooks(widget.books, value)),
               onChanged: (value){
                 final foundBooks = searchBooks(widget.books, value);
                 widget.onSearch(value, foundBooks);
-                if (value != null){
-                  setState(() {
-                    active = true;
-                  });
-                }
+
+                // change to close icon
+                setState(() {
+                  active = value.isNotEmpty;
+                });
               },
               decoration: InputDecoration(
                 hintText: widget.placeholder,
@@ -70,10 +75,26 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
               ),
             ),
           ),
+          // if search bar is active then add a close icon
           active ?
           Container(
             padding: EdgeInsets.symmetric(horizontal: 7, vertical: 10),
-            child: const Icon(Icons.close, color: Color(0xFFE74265),)
+              child: GestureDetector(
+                onTap: () {
+                  print(" HIT! SEARCH BAR SHOULD BE CLEAR NOW");
+                  
+                  widget.onSearch("", []);
+                  // clear the search in Textfield.
+                  _searchController.clear();
+                  setState(() {
+                    active = false;
+                  });
+                },
+                child: Icon(
+                  Icons.close, 
+                  color: Color(0xFFE74265),
+                ),
+              ) 
           )
           : widget.filter ?
           GestureDetector(
