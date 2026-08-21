@@ -24,6 +24,7 @@ class CustomSearchBar extends StatefulWidget {
 
 class _CustomSearchBarState extends State<CustomSearchBar> {
   String selectedSort = "Sort by Currently Reading";
+  bool active = false;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +54,11 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
               onChanged: (value){
                 final foundBooks = searchBooks(widget.books, value);
                 widget.onSearch(value, foundBooks);
+                if (value != null){
+                  setState(() {
+                    active = true;
+                  });
+                }
               },
               decoration: InputDecoration(
                 hintText: widget.placeholder,
@@ -64,8 +70,12 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
               ),
             ),
           ),
-
-          widget.filter ?
+          active ?
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 7, vertical: 10),
+            child: const Icon(Icons.close, color: Color(0xFFE74265),)
+          )
+          : widget.filter ?
           GestureDetector(
             onTap: () {
               showModalBottomSheet(
