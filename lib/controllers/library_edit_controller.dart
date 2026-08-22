@@ -17,7 +17,9 @@ class LibraryEditController extends ChangeNotifier {
 
   void Function(Set<String> paths)? _deleteHandler;
 
+  // use get because _isEditMode is private
   bool get isEditMode => _isEditMode;
+  // use get because _selectedPaths is private and we are not letting it be modified
   Set<String> get selectedPaths => Set.unmodifiable(_selectedPaths);
   int get selectionCount => _selectedPaths.length;
   String? get draggingPath => _draggingPath;

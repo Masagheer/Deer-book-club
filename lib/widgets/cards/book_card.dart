@@ -12,7 +12,10 @@ class BookCard extends StatelessWidget{
   final String? clubImage;
   final VoidCallback onClick;
   final VoidCallback? onLongPress;
-  final bool isEditMode = false;
+  final bool isEditMode;
+
+  /// Called when the user taps the edit pencil in edit mode.
+  final void Function(String bookPath)? onEditCover;
 
   const BookCard({
     super.key,
@@ -24,6 +27,8 @@ class BookCard extends StatelessWidget{
     this.clubImage,
     required this.onClick,
     this.onLongPress,
+    required this.isEditMode,
+    this.onEditCover,
   });
 
   @override
@@ -35,21 +40,43 @@ class BookCard extends StatelessWidget{
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Book Cover
-            ClipRRect(
-              borderRadius: BorderRadius.circular(5),
-              // child: Image.asset(
-              //   bookCover,
-              //   width: 50,
-              //   height: 72,
-              //   fit: BoxFit.cover,
-              // ),
-              child: 
-              bookCover != null ?
-              Image.file(File(bookCover!), fit: BoxFit.cover, width: 50, height: 72,) :
-              Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover, width: 50, height: 72,)
-              ,
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                // Book Cover
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(5),
+                  child: 
+                  bookCover != null ?
+                  Image.file(File(bookCover!), fit: BoxFit.cover, width: 50, height: 72,) :
+                  Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover, width: 50, height: 72,)
+                  ,
+                ),
+              
+              if (isEditMode)
+                GestureDetector(
+                  onTap: (){
+                    onEditCover?.call(bookPath);
+                  },
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                    ),
+                    child: const Icon(
+                      Icons.edit,
+                      color: Color(0xFFE74265),
+                      size: 20,
+                    ),
+                  ),
+                ),
+                
+              
+              ],
             ),
+
 
             const SizedBox(width: 16),
 

@@ -883,8 +883,12 @@ class _HomepageBooksState extends State<HomepageBooks> {
               onClick: (){
               },
               onLongPress: () {
-                // isEditMode = true;
+                setState(() {
+                  editingBookPath = book.path;
+                });
               },
+              isEditMode: editingBookPath == book.path,
+              onEditCover: widget.onEditCover,
             ),
           // BookCard(
           //   title: "One Dark Window",
@@ -940,6 +944,7 @@ class _HomepageSearchState extends State<HomepageSearch> {
               onClick: () {
                 
               },
+              isEditMode: false,
             ),
 
           // Transform.translate(
