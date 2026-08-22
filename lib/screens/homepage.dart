@@ -448,6 +448,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
   List<_PendingRemoval> _pending = [];
   int showBookclub = 0;
   final ScrollController _bookclubController = ScrollController();
+  String? editingBookPath;
 
   final List<Map<String, dynamic>> bookclubs = [
     {
@@ -871,6 +872,20 @@ class _HomepageBooksState extends State<HomepageBooks> {
 
           Divider(color: const Color(0xFFE6E6E6)),
           const SizedBox(height: 15),
+
+          for (final book in widget.books)
+            BookCard(
+              bookPath: book.path, 
+              title: book.title, 
+              author: book.author, 
+              bookCover: book.coverPath,
+              progress: 0.5, 
+              onClick: (){
+              },
+              onLongPress: () {
+                // isEditMode = true;
+              },
+            ),
           // BookCard(
           //   title: "One Dark Window",
           //   author: "Rachel Gillig",
@@ -916,11 +931,15 @@ class _HomepageSearchState extends State<HomepageSearch> {
           const SizedBox(height: 10),
           for (final result in widget.searchResults)
             BookCard(
+              bookPath: result.path,
               title: result.title,
               author: result.author,
               bookCover: result.coverPath,
               progress: 0.36,
               clubImage: 'assets/bookclub-pfp.png',
+              onClick: () {
+                
+              },
             ),
 
           // Transform.translate(
