@@ -13,6 +13,7 @@ class BookCard extends StatelessWidget{
   final VoidCallback onClick;
   final VoidCallback? onLongPress;
   final bool isEditMode;
+  final bool isSelected;
 
   /// Called when the user taps the edit pencil in edit mode.
   final void Function(String bookPath)? onEditCover;
@@ -29,6 +30,7 @@ class BookCard extends StatelessWidget{
     this.onLongPress,
     required this.isEditMode,
     this.onEditCover,
+    this.isSelected = false,
   });
 
   @override
@@ -36,7 +38,19 @@ class BookCard extends StatelessWidget{
     return GestureDetector(
       onTap: onClick,
       onLongPress: onLongPress,
-        child: Row(
+        child: AnimatedContainer(
+          duration: const Duration(microseconds: 250),
+          padding: const EdgeInsets.symmetric(
+            vertical: 6,
+            horizontal: 8,
+          ),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? const Color(0xFFE74265).withOpacity(0.08)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -198,6 +212,7 @@ class BookCard extends StatelessWidget{
             ),
           ],
         )
+      )
     ); 
   }
 }

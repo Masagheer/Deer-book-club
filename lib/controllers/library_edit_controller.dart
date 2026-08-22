@@ -39,6 +39,13 @@ class LibraryEditController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // same as begingHoldAndDrag 
+  void enterEditMode(String path) {
+    _isEditMode = true;
+    _selectedPaths.add(path);
+    notifyListeners();
+  }
+
   void toggleSelected(String path) {
     if (!_isEditMode) return;
     if (_selectedPaths.contains(path)) {

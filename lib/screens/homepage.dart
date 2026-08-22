@@ -881,13 +881,23 @@ class _HomepageBooksState extends State<HomepageBooks> {
               bookCover: book.coverPath,
               progress: 0.5, 
               onClick: (){
+                setState(() {
+                  if(widget.controller.isEditMode){
+                    widget.controller.toggleSelected(book.path);
+                  }
+                });
+
+                print("SELECTED: ${widget.controller.selectedPaths}");
               },
               onLongPress: () {
-                setState(() {
-                  editingBookPath = book.path;
-                });
+                // setState(() {
+                //   editingBookPath = book.path;
+                // });
+                widget.controller.enterEditMode(book.path);
               },
-              isEditMode: editingBookPath == book.path,
+              // isEditMode: editingBookPath == book.path,
+              isEditMode: widget.controller.isEditMode,
+              isSelected: widget.controller.isSelected(book.path),
               onEditCover: widget.onEditCover,
             ),
           // BookCard(
