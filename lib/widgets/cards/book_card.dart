@@ -45,7 +45,7 @@ class BookCard extends StatelessWidget{
             horizontal: 8,
           ),
           decoration: BoxDecoration(
-            color: isSelected
+            color: isSelected && isEditMode
                 ? const Color(0xFFE74265).withOpacity(0.08)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(10),

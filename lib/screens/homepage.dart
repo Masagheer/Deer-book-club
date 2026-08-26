@@ -873,33 +873,45 @@ class _HomepageBooksState extends State<HomepageBooks> {
           Divider(color: const Color(0xFFE6E6E6)),
           const SizedBox(height: 15),
 
-          for (final book in widget.books)
-            BookCard(
-              bookPath: book.path, 
-              title: book.title, 
-              author: book.author, 
-              bookCover: book.coverPath,
-              progress: 0.5, 
-              onClick: (){
-                setState(() {
-                  if(widget.controller.isEditMode){
-                    widget.controller.toggleSelected(book.path);
-                  }
-                });
+          AnimatedBuilder(
+            animation: widget.controller,
+            builder: (context, _){
+              return Column(
+                children: [
+                  for (final book in widget.books)
+                    BookCard(
+                      bookPath: book.path, 
+                      title: book.title, 
+                      author: book.author, 
+                      bookCover: book.coverPath,
+                      progress: 0.5, 
+                      onClick: (){
+                          if(widget.controller.isEditMode){
+                            widget.controller.toggleSelected(book.path);
+                            // toggleSelected already has notifylisteners inside the function which will rebuild on call
+                          }
 
-                print("SELECTED: ${widget.controller.selectedPaths}");
-              },
-              onLongPress: () {
-                // setState(() {
-                //   editingBookPath = book.path;
-                // });
-                widget.controller.enterEditMode(book.path);
-              },
-              // isEditMode: editingBookPath == book.path,
-              isEditMode: widget.controller.isEditMode,
-              isSelected: widget.controller.isSelected(book.path),
-              onEditCover: widget.onEditCover,
-            ),
+                        print("SELECTED: ${widget.controller.selectedPaths}");
+                      },
+                      onLongPress: () {
+                        // setState(() {
+                        //   editingBookPath = book.path;
+                        // });
+                        widget.controller.beginHoldAndDrag(book.path);
+                        print("LONG PRESS - SHOULD SELECT BOOKCARD");
+                        
+                      },
+                      // isEditMode: editingBookPath == book.path,
+                      isEditMode: widget.controller.isEditMode,
+                      isSelected: widget.controller.isSelected(book.path),
+                      onEditCover: widget.onEditCover,
+                    ),
+                ],
+              );
+            },
+          ),
+
+          
           // BookCard(
           //   title: "One Dark Window",
           //   author: "Rachel Gillig",
