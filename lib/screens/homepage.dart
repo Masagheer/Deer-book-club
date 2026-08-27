@@ -361,10 +361,6 @@ class _HomePageState extends State<HomePage> {
                             onEditCover: _onEditCover,
                             onDragUpdateGlobal: _handleDragUpdateGlobal,
                           ),
-                        // GradientButton(
-                        //   label: "Upload Ebook",
-                        //   onPressed: addBook,
-                        // ),
                       ],
                     ),
                   ),
@@ -650,6 +646,10 @@ class _HomepageBooksState extends State<HomepageBooks> {
       );
     }
 
+    if (_currentlyReading.isEmpty){
+      // show HomePageEmptyState
+    }
+
     _pending = removals;
     _showUndoSnackbar(removals.length);
   }
@@ -663,7 +663,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: const Color(0xFF2A2A2A),
-        duration: const Duration(seconds: 4),
+        duration: const Duration(seconds: 2),
         margin: const EdgeInsets.only(bottom: 90, left: 24, right: 24),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
@@ -878,35 +878,56 @@ class _HomepageBooksState extends State<HomepageBooks> {
             builder: (context, _){
               return Column(
                 children: [
-                  for (final book in widget.books)
-                  // handle delete
-                  
-                    BookCard(
-                      bookPath: book.path, 
-                      title: book.title, 
-                      author: book.author, 
-                      bookCover: book.coverPath,
-                      progress: 0.5, 
-                      onClick: (){
-                          if(widget.controller.isEditMode){
-                            widget.controller.toggleSelected(book.path);
-                            // toggleSelected already has notifylisteners inside the function which will rebuild on call
-                          }
+                  for (final book in _currentlyReading)
+                    // handle delete
+                    Dismissible(
+                      key: ValueKey(book.path),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 30),
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.delete,
+                          color: Colors.white,
+                        ),
+                      ),
+                      
+                      onDismissed: (direction) {
+                        print("LIST OF BOOKS ${book.path}");
+                        print("LIST OF CURRENTLY READING: ${_currentlyReading}");
+                        _handleDelete({book.path});
+                      },
+                      child: BookCard(
+                        bookPath: book.path, 
+                        title: book.title, 
+                        author: book.author, 
+                        bookCover: book.coverPath,
+                        progress: 0.5, 
+                        onClick: (){
+                            if(widget.controller.isEditMode){
+                              widget.controller.toggleSelected(book.path);
+                              // toggleSelected already has notifylisteners inside the function which will rebuild on call
+                            }
 
-                        print("SELECTED: ${widget.controller.selectedPaths}");
-                      },
-                      onLongPress: () {
-                        // setState(() {
-                        //   editingBookPath = book.path;
-                        // });
-                        widget.controller.beginHoldAndDrag(book.path);
-                        print("LONG PRESS - SHOULD SELECT BOOKCARD");
-                        
-                      },
-                      // isEditMode: editingBookPath == book.path,
-                      isEditMode: widget.controller.isEditMode,
-                      isSelected: widget.controller.isSelected(book.path),
-                      onEditCover: widget.onEditCover,
+                          print("SELECTED: ${widget.controller.selectedPaths}");
+                        },
+                        onLongPress: () {
+                          // setState(() {
+                          //   editingBookPath = book.path;
+                          // });
+                          widget.controller.beginHoldAndDrag(book.path);
+                          print("LONG PRESS - SHOULD SELECT BOOKCARD");
+                          
+                        },
+                        // isEditMode: editingBookPath == book.path,
+                        isEditMode: widget.controller.isEditMode,
+                        isSelected: widget.controller.isSelected(book.path),
+                        onEditCover: widget.onEditCover,
+                      ),
                     ),
                 ],
               );
