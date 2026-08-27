@@ -879,6 +879,8 @@ class _HomepageBooksState extends State<HomepageBooks> {
               return Column(
                 children: [
                   for (final book in widget.books)
+                  // handle delete
+                  
                     BookCard(
                       bookPath: book.path, 
                       title: book.title, 
