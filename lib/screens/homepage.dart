@@ -508,6 +508,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
   void initState() {
     super.initState();
     _currentlyReading = List.of(widget.books);
+    // _currentlyReading = widget.books.take(7).toList();
     widget.controller.registerDeleteHandler(_handleDelete);
   }
 
@@ -762,9 +763,9 @@ class _HomepageBooksState extends State<HomepageBooks> {
                 scrollDirection: Axis.horizontal,
                 clipBehavior: Clip.none,
                 padding: const EdgeInsets.only(right: 24),
-                initialItemCount: _currentlyReading.length,
+                initialItemCount: _currentlyReading.take(6).toList().length,
                 itemBuilder: (context, index, animation) {
-                  final book = _currentlyReading[index];
+                  final book = _currentlyReading.take(7).toList()[index];
                   final fadeIn =
                       CurvedAnimation(parent: animation, curve: Curves.easeOut);
                   return FadeTransition(
@@ -878,7 +879,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
             builder: (context, _){
               return Column(
                 children: [
-                  for (final book in _currentlyReading)
+                  for (final book in _currentlyReading.skip(7))
                     // handle delete
                     Dismissible(
                       key: ValueKey(book.path),
