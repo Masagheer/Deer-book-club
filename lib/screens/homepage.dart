@@ -171,6 +171,15 @@ class _HomePageState extends State<HomePage> {
 
       print("✅ ADD BOOK: saved at $savedPath");
 
+      if (books.any((book) => book.path == savedPath)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("This book is already in your library")),
+          );
+        }
+        return;
+      }
+
       print("📖 ADD BOOK: extracting metadata...");
 
       final newBook = await loadBookMetadata(savedPath);
@@ -523,6 +532,13 @@ class _HomepageBooksState extends State<HomepageBooks> {
 
     // Nothing changed.
     if (_samePaths(oldBooks, newBooks)) {
+      return;
+    }
+
+    // Local deletion animations already updated the AnimatedList. When the
+    // parent reports the persisted result, do not remove those same indices
+    // a second time.
+    if (_samePaths(_currentlyReading, newBooks)) {
       return;
     }
 
