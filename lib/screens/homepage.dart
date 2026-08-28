@@ -442,9 +442,11 @@ class _HomepageBooksState extends State<HomepageBooks> {
   final GlobalKey<AnimatedListState> _listKey = GlobalKey<AnimatedListState>();
   late List<Book> _currentlyReading;
   List<_PendingRemoval> _pending = [];
+  int _snackbarGeneration = 0;
   int showBookclub = 0;
   final ScrollController _bookclubController = ScrollController();
   String? editingBookPath;
+  static const int _recentLimit = 6;
 
   final List<Map<String, dynamic>> bookclubs = [
     {
@@ -529,6 +531,9 @@ class _HomepageBooksState extends State<HomepageBooks> {
     // -----------------------------
 
     if (newBooks.length > oldBooks.length) {
+      final oldRecent = oldBooks.take(_recentLimit).toList();
+      final newRecent = newBooks.take(_recentLimit).toList();
+
       final addedBooks = newBooks.where(
         (newBook) => !oldBooks.any(
           (oldBook) => oldBook.path == newBook.path,
@@ -539,13 +544,19 @@ class _HomepageBooksState extends State<HomepageBooks> {
         _currentlyReading = List.of(newBooks);
       });
 
+      // Only animate the addition if the new book actually
+      // belongs in the top/recent section.
       for (final book in addedBooks) {
-        final index = newBooks.indexOf(book);
-
-        _listKey.currentState?.insertItem(
-          index,
-          duration: const Duration(milliseconds: 350),
+        final index = newRecent.indexWhere(
+          (b) => b.path == book.path,
         );
+
+        if (index != -1 && index < _recentLimit) {
+          _listKey.currentState?.insertItem(
+            index,
+            duration: const Duration(milliseconds: 350),
+          );
+        }
       }
 
       return;
@@ -556,18 +567,29 @@ class _HomepageBooksState extends State<HomepageBooks> {
     // -----------------------------
 
     if (newBooks.length < oldBooks.length) {
+      final oldRecent = oldBooks.take(_recentLimit).toList();
+      final newRecent = newBooks.take(_recentLimit).toList();
+
       final removedBooks = oldBooks.where(
         (oldBook) => !newBooks.any(
           (newBook) => newBook.path == oldBook.path,
         ),
       );
 
-      final removals = removedBooks.map((book) {
-        return _PendingRemoval(
-          book,
-          oldBooks.indexOf(book),
+      final removals = <_PendingRemoval>[];
+
+      for (final book in removedBooks) {
+        final index = oldRecent.indexWhere(
+          (b) => b.path == book.path,
         );
-      }).toList();
+
+        // Only AnimatedList items get an AnimatedList removal.
+        if (index != -1) {
+          removals.add(
+            _PendingRemoval(book, index),
+          );
+        }
+      }
 
       removals.sort(
         (a, b) => b.index.compareTo(a.index),
@@ -626,10 +648,6 @@ class _HomepageBooksState extends State<HomepageBooks> {
     if (paths.isEmpty) return;
     HapticFeedback.mediumImpact();
 
-    // A prior deletion's undo window is still open — lock it in before
-    // starting a new one, so pending state never gets tangled.
-    await _commitPending();
-
     final removals = <_PendingRemoval>[];
     for (final path in paths) {
       final idx = _currentlyReading.indexWhere((b) => b.path == path);
@@ -638,25 +656,33 @@ class _HomepageBooksState extends State<HomepageBooks> {
     if (removals.isEmpty) return;
     removals.sort((a, b) => b.index.compareTo(a.index));
 
-    for (final r in removals) {
-      _currentlyReading.removeAt(r.index);
-      _listKey.currentState?.removeItem(
-        r.index,
-        (context, animation) => _buildRemovedItem(r.book, animation),
-        duration: const Duration(milliseconds: 380),
-      );
+    // Dismissible must disappear during this synchronous callback. Waiting
+    // for persistence or the previous snackbar leaves the dismissed widget
+    // in the tree and triggers Flutter's Dismissible assertion.
+    setState(() {
+      for (final removal in removals) {
+        _currentlyReading.removeAt(removal.index);
+      }
+    });
+
+    for (final removal in removals) {
+      if (removal.index < _recentLimit) {
+        _listKey.currentState?.removeItem(
+          removal.index,
+          (context, animation) =>
+              _buildRemovedItem(removal.book, animation),
+          duration: const Duration(milliseconds: 380),
+        );
+      }
     }
 
-    if (_currentlyReading.isEmpty){
-      // show HomePageEmptyState
-    }
-
-    _pending = removals;
-    _showUndoSnackbar(removals.length);
+    _pending = [..._pending, ...removals];
+    _showUndoSnackbar(_pending.length);
   }
 
   void _showUndoSnackbar(int count) {
     if (!mounted) return;
+    final generation = ++_snackbarGeneration;
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger
@@ -684,7 +710,8 @@ class _HomepageBooksState extends State<HomepageBooks> {
         .then((reason) {
       // Any close that isn't "the user tapped Undo" means the deletion
       // stands — commit it (persist + clean up the actual files).
-      if (reason != SnackBarClosedReason.action) {
+      if (reason != SnackBarClosedReason.action &&
+          generation == _snackbarGeneration) {
         _commitPending();
       }
     });
@@ -692,17 +719,23 @@ class _HomepageBooksState extends State<HomepageBooks> {
 
   void _undoPending() {
     if (_pending.isEmpty) return;
+    _snackbarGeneration++;
     HapticFeedback.selectionClick();
     final toRestore = List<_PendingRemoval>.from(_pending)
       ..sort((a, b) => a.index.compareTo(b.index));
-    for (final r in toRestore) {
-      final insertAt = r.index.clamp(0, _currentlyReading.length);
-      _currentlyReading.insert(insertAt, r.book);
-      _listKey.currentState?.insertItem(
-        insertAt,
-        duration: const Duration(milliseconds: 320),
-      );
-    }
+    setState(() {
+      for (final removal in toRestore) {
+        final insertAt = removal.index.clamp(0, _currentlyReading.length);
+        _currentlyReading.insert(insertAt, removal.book);
+
+        if (insertAt < _recentLimit) {
+          _listKey.currentState?.insertItem(
+            insertAt,
+            duration: const Duration(milliseconds: 320),
+          );
+        }
+      }
+    });
     _pending = [];
   }
 
@@ -763,9 +796,9 @@ class _HomepageBooksState extends State<HomepageBooks> {
                 scrollDirection: Axis.horizontal,
                 clipBehavior: Clip.none,
                 padding: const EdgeInsets.only(right: 24),
-                initialItemCount: _currentlyReading.take(6).toList().length,
+                initialItemCount: _currentlyReading.take(_recentLimit).toList().length,
                 itemBuilder: (context, index, animation) {
-                  final book = _currentlyReading.take(7).toList()[index];
+                  final book = _currentlyReading.take(_recentLimit).toList()[index];
                   final fadeIn =
                       CurvedAnimation(parent: animation, curve: Curves.easeOut);
                   return FadeTransition(
@@ -879,7 +912,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
             builder: (context, _){
               return Column(
                 children: [
-                  for (final book in _currentlyReading.skip(7))
+                  for (final book in _currentlyReading.skip(_recentLimit))
                     // handle delete
                     Dismissible(
                       key: ValueKey(book.path),
