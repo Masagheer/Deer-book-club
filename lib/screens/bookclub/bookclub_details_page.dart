@@ -5,7 +5,8 @@ import 'bookclub_settings_page.dart';
 import 'current_book_page.dart';
 import 'votes_page.dart';
 import 'past_books.dart';
-import 'package:deer_bookclub_app/widgets/curved_navbar.dart';
+import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
+import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
 import 'package:deer_bookclub_app/widgets/cards/announcement_card.dart';
@@ -15,7 +16,7 @@ import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
-import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
+// import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 
 class BookclubDetailsPage extends StatefulWidget{
   const BookclubDetailsPage({
@@ -28,6 +29,7 @@ class BookclubDetailsPage extends StatefulWidget{
 
 class _BookclubDetailsState extends State<StatefulWidget>{
   int selectedIndex = 1;
+  final LibraryEditController _editController = LibraryEditController();
 
   @override
   void initState() {
@@ -37,12 +39,20 @@ class _BookclubDetailsState extends State<StatefulWidget>{
       showBookclubRulesPopup(context);
     });
   }
+
+  @override
+  void dispose() {
+    _editController.dispose();
+    super.dispose();
+  }
   
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Stack(
+    return LibraryEditScope(
+      controller: _editController,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Stack(
         children: [
 
           // SCROLLABLE CONTENT
@@ -285,7 +295,6 @@ class _BookclubDetailsState extends State<StatefulWidget>{
 
           // Navbar
           CurvedNavbar(
-            controller: LibraryEditController(),
             selectedIndex: selectedIndex, 
             onChanged: (index) {
               setState(() {
@@ -295,6 +304,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
             onUploadBook: () {
               
             },
+            controller: _editController,
           ),
 
           // HEADER
@@ -312,6 +322,7 @@ class _BookclubDetailsState extends State<StatefulWidget>{
             },
           ),
         ],
+        ),
       ),
     );
   }

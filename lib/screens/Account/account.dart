@@ -2,7 +2,7 @@ import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'account_settings.dart';
-import 'package:deer_bookclub_app/widgets/curved_navbar.dart';
+import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
 import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';

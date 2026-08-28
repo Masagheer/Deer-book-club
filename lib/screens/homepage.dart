@@ -15,7 +15,7 @@ import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:deer_bookclub_app/widgets/Fields/search_bar.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
-import 'package:deer_bookclub_app/widgets/curved_navbar.dart';
+import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
 import 'package:deer_bookclub_app/widgets/headers/main_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card.dart';
