@@ -547,7 +547,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
     // -----------------------------
 
     if (newBooks.length > oldBooks.length) {
-      final oldRecent = oldBooks.take(_recentLimit).toList();
+      // final oldRecent = oldBooks.take(_recentLimit).toList();
       final newRecent = newBooks.take(_recentLimit).toList();
 
       final addedBooks = newBooks.where(
@@ -584,7 +584,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
 
     if (newBooks.length < oldBooks.length) {
       final oldRecent = oldBooks.take(_recentLimit).toList();
-      final newRecent = newBooks.take(_recentLimit).toList();
+      // final newRecent = newBooks.take(_recentLimit).toList();
 
       final removedBooks = oldBooks.where(
         (oldBook) => !newBooks.any(
@@ -840,85 +840,85 @@ class _HomepageBooksState extends State<HomepageBooks> {
           ),
 
           // Bookclub tabs
-          Transform.translate(
-            offset: const Offset(-24, 0),
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width,
-              height: 50,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                padding: const EdgeInsets.only(right: 1),
-                itemCount: bookclubs.length,
-                controller: _bookclubController,
-                itemBuilder: (context, index) {
-                  final bookclub = bookclubs[index];
-                  return Padding(
-                    padding: EdgeInsets.only(left: index == 0 ? 11 : 0),
-                    child: TextButton(
-                      onPressed: () {
-                        setState(() => showBookclub = index);
-                        _bookclubController.animateTo(
-                          index * 120,
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOut,
-                        );
-                      },
-                      child: Text(
-                        bookclub["bookclub_name"],
-                        style: GoogleFonts.breeSerif(
-                            fontSize: 20, color: Colors.black),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
+          // Transform.translate(
+          //   offset: const Offset(-24, 0),
+          //   child: SizedBox(
+          //     width: MediaQuery.of(context).size.width,
+          //     height: 50,
+          //     child: ListView.builder(
+          //       scrollDirection: Axis.horizontal,
+          //       clipBehavior: Clip.none,
+          //       padding: const EdgeInsets.only(right: 1),
+          //       itemCount: bookclubs.length,
+          //       controller: _bookclubController,
+          //       itemBuilder: (context, index) {
+          //         final bookclub = bookclubs[index];
+          //         return Padding(
+          //           padding: EdgeInsets.only(left: index == 0 ? 11 : 0),
+          //           child: TextButton(
+          //             onPressed: () {
+          //               setState(() => showBookclub = index);
+          //               _bookclubController.animateTo(
+          //                 index * 120,
+          //                 duration: const Duration(milliseconds: 300),
+          //                 curve: Curves.easeOut,
+          //               );
+          //             },
+          //             child: Text(
+          //               bookclub["bookclub_name"],
+          //               style: GoogleFonts.breeSerif(
+          //                   fontSize: 20, color: Colors.black),
+          //             ),
+          //           ),
+          //         );
+          //       },
+          //     ),
+          //   ),
+          // ),
 
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 350),
-            transitionBuilder: (child, animation) {
-              final slideAnimation = Tween<Offset>(
-                begin: const Offset(0.05, 0),
-                end: Offset.zero,
-              ).animate(animation);
-              return FadeTransition(
-                opacity: animation,
-                child: SlideTransition(position: slideAnimation, child: child),
-              );
-            },
-            child: Transform.translate(
-              key: ValueKey(showBookclub),
-              offset: const Offset(-24, 0),
-              child: SizedBox(
-                width: MediaQuery.of(context).size.width,
-                height: 270,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  clipBehavior: Clip.none,
-                  padding: const EdgeInsets.only(right: 10),
-                  itemCount: (bookclubs[showBookclub]["books"] as List).length,
-                  itemBuilder: (context, index) {
-                    final clubBooks =
-                        bookclubs[showBookclub]["books"] as List;
-                    final book = clubBooks[index];
-                    return Padding(
-                      padding: EdgeInsets.only(left: index == 0 ? 24 : 14),
-                      child: BookThumbnail(
-                        bookPath: 'club-${showBookclub}-$index',
-                        bookTitle: book["title"]!,
-                        bookAuthor: book["author"]!,
-                        bookCoverURL: book["cover"] as String,
-                        progress: 0.47,
-                        onClick: () {},
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
+          // AnimatedSwitcher(
+          //   duration: const Duration(milliseconds: 350),
+          //   transitionBuilder: (child, animation) {
+          //     final slideAnimation = Tween<Offset>(
+          //       begin: const Offset(0.05, 0),
+          //       end: Offset.zero,
+          //     ).animate(animation);
+          //     return FadeTransition(
+          //       opacity: animation,
+          //       child: SlideTransition(position: slideAnimation, child: child),
+          //     );
+          //   },
+          //   child: Transform.translate(
+          //     key: ValueKey(showBookclub),
+          //     offset: const Offset(-24, 0),
+          //     child: SizedBox(
+          //       width: MediaQuery.of(context).size.width,
+          //       height: 270,
+          //       child: ListView.builder(
+          //         scrollDirection: Axis.horizontal,
+          //         clipBehavior: Clip.none,
+          //         padding: const EdgeInsets.only(right: 10),
+          //         itemCount: (bookclubs[showBookclub]["books"] as List).length,
+          //         itemBuilder: (context, index) {
+          //           final clubBooks =
+          //               bookclubs[showBookclub]["books"] as List;
+          //           final book = clubBooks[index];
+          //           return Padding(
+          //             padding: EdgeInsets.only(left: index == 0 ? 24 : 14),
+          //             child: BookThumbnail(
+          //               bookPath: 'club-${showBookclub}-$index',
+          //               bookTitle: book["title"]!,
+          //               bookAuthor: book["author"]!,
+          //               bookCoverURL: book["cover"] as String,
+          //               progress: 0.47,
+          //               onClick: () {},
+          //             ),
+          //           );
+          //         },
+          //       ),
+          //     ),
+          //   ),
+          // ),
 
           Divider(color: const Color(0xFFE6E6E6)),
           const SizedBox(height: 15),
