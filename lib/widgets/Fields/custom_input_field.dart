@@ -4,15 +4,18 @@ import 'package:google_fonts/google_fonts.dart';
 // InputFormField Widget
 class CustomInputField extends StatelessWidget{
   final String label;
+  final TextEditingController? textController;
 
   const CustomInputField({
     super.key,
     required this.label,
+    this.textController,
   });
 
   @override
   Widget build(BuildContext context){
     return TextFormField(
+      controller: textController,
       style: GoogleFonts.breeSerif(
         fontSize: 15,
         color: Colors.black,

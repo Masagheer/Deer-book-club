@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:deer_bookclub_app/screens/Auth/onboarding_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
+Future<void> main() async {
   // enable immersive mode - app takes full screen so no android navbar etc.
   WidgetsFlutterBinding.ensureInitialized();
+
+  // connect to supabase database
+  await Supabase.initialize(
+    url: 'https://jilzlknrrtipfxkxijqg.supabase.co',
+    publishableKey: 'sb_publishable_XRAqMRYvKgltMmPy9qZHxA_UzpdWsz0',
+  );
 
   SystemChrome.setEnabledSystemUIMode(
     SystemUiMode.immersiveSticky,

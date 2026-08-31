@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'login_page.dart';
 import '../homepage.dart';
 import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
@@ -16,6 +17,26 @@ class SignUpPage extends StatefulWidget {
 }
 
 class _SignPageState extends State<SignUpPage> {
+  final usernameController = TextEditingController();
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
+
+  Future<void> signUpFunction() async{
+    // call the signUp function from Supabase
+    final response = await Supabase.instance.client.auth.signUp(
+      // required parameters are email and password
+      email: emailController.text.trim(),
+      password: passwordController.text,
+
+      // extra parameters other than email and password
+      data:{
+        'username': usernameController.text.trim()
+      }
+    );
+    
+    print(response);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -36,29 +57,49 @@ class _SignPageState extends State<SignUpPage> {
               SizedBox(height: 50,),
 
               // Nickname
-              CustomInputField(label: "Nickname"),
+              CustomInputField(
+                label: "Username",
+                textController: usernameController,
+                ),
               SizedBox(height:12,),
 
               // Email
-              CustomInputField(label: "Email"),
+              CustomInputField(
+                label: "Email",
+                textController: emailController,
+                ),
               SizedBox(height:12,),
 
               // Gender
-              CustomInputField(label: "Gender"),
-              SizedBox(height:12,),
+              // CustomInputField(label: "Gender"),
+              // SizedBox(height:12,),
 
               // Password
-              CustomInputField(label: "Password"),
+              CustomInputField(
+                label: "Password",
+                textController: passwordController,
+                ),
               SizedBox(height: 50,),
 
               // CTA Button
               GradientButton(
                 label: "Register",
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const HomePage()),
-                  );
+                onPressed: () async {
+                  if (usernameController.text.trim().isEmpty ||
+                      emailController.text.trim().isEmpty ||
+                      passwordController.text.isEmpty
+                  ){
+                    print("please fill in all the details");
+                    return;
+                  }
+
+                  await signUpFunction();
+
+                  // navigate to homepage
+                  // Navigator.push(
+                  //   context,
+                  //   MaterialPageRoute(builder: (context) => const HomePage()),
+                  // );
                 },
               ),
               SizedBox(height: 10,),
