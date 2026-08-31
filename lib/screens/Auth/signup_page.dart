@@ -21,6 +21,33 @@ class _SignPageState extends State<SignUpPage> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
+  String? usernameError;
+  String? emailError;
+  String? passwordError;
+
+  bool validateFields() {
+    setState(() {
+      usernameError = usernameController.text.trim().isEmpty
+          ? "Username must not be empty"
+          : null;
+
+      final email = emailController.text.trim();
+      if (email.isEmpty) {
+        emailError = "Email must not be empty";
+      } else if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+        emailError = "Enter a valid email address";
+      } else {
+        emailError = null;
+      }
+
+      passwordError = passwordController.text.length < 6
+          ? "Password must be at least 6 characters"
+          : null;
+    });
+
+    return usernameError == null && emailError == null && passwordError == null;
+  }
+
   Future<void> signUpFunction() async{
     // call the signUp function from Supabase
     final response = await Supabase.instance.client.auth.signUp(
@@ -60,13 +87,17 @@ class _SignPageState extends State<SignUpPage> {
               CustomInputField(
                 label: "Username",
                 textController: usernameController,
-                ),
+                enableError: usernameError != null,
+                errorMessage: usernameError,
+              ),
               SizedBox(height:12,),
 
               // Email
               CustomInputField(
                 label: "Email",
                 textController: emailController,
+                enableError: emailError != null,
+                errorMessage: emailError,
                 ),
               SizedBox(height:12,),
 
@@ -78,6 +109,9 @@ class _SignPageState extends State<SignUpPage> {
               CustomInputField(
                 label: "Password",
                 textController: passwordController,
+                obscureText: true,
+                enableError: passwordError != null,
+                errorMessage: passwordError,
                 ),
               SizedBox(height: 50,),
 
@@ -85,23 +119,31 @@ class _SignPageState extends State<SignUpPage> {
               GradientButton(
                 label: "Register",
                 onPressed: () async {
-                  if (usernameController.text.trim().isEmpty ||
-                      emailController.text.trim().isEmpty ||
-                      passwordController.text.isEmpty
-                  ){
-                    print("please fill in all the details");
-                    return;
-                  }
-
+                  if (!validateFields()) return;
                   await signUpFunction();
-
-                  // navigate to homepage
-                  // Navigator.push(
-                  //   context,
-                  //   MaterialPageRoute(builder: (context) => const HomePage()),
-                  // );
                 },
               ),
+
+              // GradientButton(
+              //   label: "Register",
+              //   onPressed: () async {
+              //     if (usernameController.text.trim().isEmpty ||
+              //         emailController.text.trim().isEmpty ||
+              //         passwordController.text.isEmpty
+              //     ){
+              //       print("please fill in all the details");
+              //       return;
+              //     }
+
+              //     await signUpFunction();
+
+              //     // navigate to homepage
+              //     // Navigator.push(
+              //     //   context,
+              //     //   MaterialPageRoute(builder: (context) => const HomePage()),
+              //     // );
+              //   },
+              // ),
               SizedBox(height: 10,),
               ConnectWithGoogle(onPressed: () {
                 Navigator.push(context, MaterialPageRoute(builder: (context) => const HomePage()));

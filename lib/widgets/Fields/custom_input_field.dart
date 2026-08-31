@@ -5,11 +5,17 @@ import 'package:google_fonts/google_fonts.dart';
 class CustomInputField extends StatelessWidget{
   final String label;
   final TextEditingController? textController;
+  final bool enableError;
+  final String? errorMessage;
+  final bool obscureText;
 
   const CustomInputField({
     super.key,
     required this.label,
     this.textController,
+    this.enableError = false,
+    this.errorMessage,
+    this.obscureText = false,
   });
 
   @override
@@ -23,6 +29,14 @@ class CustomInputField extends StatelessWidget{
 
       decoration: InputDecoration(
         labelText: label,
+
+        // errors
+        errorText: enableError ? errorMessage : null,
+        errorMaxLines: 2,
+        errorStyle: GoogleFonts.figtree(
+          fontSize: 12,
+          color: const Color(0xFFE7425A),
+        ),
 
         labelStyle: GoogleFonts.figtree(
           fontSize: 14,
@@ -42,6 +56,24 @@ class CustomInputField extends StatelessWidget{
           borderSide: const BorderSide(
             color: Color(0xFFF16E88),
             width: 1.2,
+          ),
+        ),
+
+        // Red border when there's an error and field isn't focused
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(
+            color: Color(0xFFE7425A),
+            width: 1.2,
+          ),
+        ),
+
+        // Red border when there's an error and field IS focused
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(
+            color: Color(0xFFE7425A),
+            width: 1.4,
           ),
         ),
 
