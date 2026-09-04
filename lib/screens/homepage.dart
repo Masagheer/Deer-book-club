@@ -42,6 +42,7 @@ class _HomePageState extends State<HomePage> {
   List<Book> searchResults = [];
   bool isSearching = false;
 
+  // get username of current user
   final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
 
   // Shared "hold to edit/delete" state — see library_edit_controller.dart.
@@ -357,6 +358,7 @@ class _HomePageState extends State<HomePage> {
                             });
                           },
                         ),
+                        // add username to the page
                         Text("Hello, ${username ?? 'Reader'}"),
                         if (isLoadingBooks)
                           const Center(child: CircularProgressIndicator())

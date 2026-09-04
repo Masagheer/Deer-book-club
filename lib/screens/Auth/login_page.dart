@@ -20,12 +20,15 @@ class _LoginPageState extends State<LoginPage> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
-  String? usernameError;
+  // catch errors
+  // String? usernameError;
   String? emailError;
   String? passwordError;
 
+  // get current session - if there is session, login user immedietly
   final currentSession = Supabase.instance.client.auth.currentSession;
 
+  // before the page loads, see if session exists, if it exists, log in the user immedietly and send to homepage
   @override
   void initState(){
     super.initState();
@@ -44,6 +47,7 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  // login function using supabase signinwithpassword function
   Future<void> login() async {
     try {
       await Supabase.instance.client.auth.signInWithPassword(
@@ -65,6 +69,7 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  // validate fields here - any errors should be added here
   bool validateFields() {
     setState(() {
 
@@ -123,44 +128,6 @@ class _LoginPageState extends State<LoginPage> {
                 errorMessage: emailError,
                 ),
 
-              // TextFormField(
-              //   controller: emailController,
-              //   style: GoogleFonts.breeSerif(
-              //     fontSize: 15,
-              //     color: Colors.black,
-              //   ),
-
-              //   decoration: InputDecoration(
-              //     labelText: "Email",
-
-              //     labelStyle: GoogleFonts.figtree(
-              //       fontSize: 14,
-              //       color: const Color(0xFFA2A2A2),
-              //     ),
-
-              //     enabledBorder: OutlineInputBorder(
-              //       borderRadius: BorderRadius.circular(10),
-              //       borderSide: const BorderSide(
-              //         color: Color(0xFFE6E6E6),
-              //         width: 1.2,
-              //       ),
-              //     ),
-
-              //     focusedBorder: OutlineInputBorder(
-              //       borderRadius: BorderRadius.circular(10),
-              //       borderSide: const BorderSide(
-              //         color: Color(0xFFF16E88),
-              //         width: 1.2,
-              //       ),
-              //     ),
-
-              //     contentPadding: const EdgeInsets.symmetric(
-              //       horizontal: 22,
-              //       vertical: 13,
-              //     ),
-              //   ),
-              // ),
-
               SizedBox(height:12,),
 
               // Password
@@ -171,43 +138,6 @@ class _LoginPageState extends State<LoginPage> {
                 enableError: passwordError != null,
                 errorMessage: passwordError,
               ),
-
-              // TextFormField(
-              //   controller: passwordController,
-              //   style: GoogleFonts.breeSerif(
-              //     fontSize: 15,
-              //     color: Colors.black,
-              //   ),
-
-              //   decoration: InputDecoration(
-              //     labelText: "Password",
-              //     labelStyle: GoogleFonts.figtree(
-              //       fontSize: 14,
-              //       color: Color(0xFFA2A2A2),
-              //     ),
-
-              //     enabledBorder: OutlineInputBorder(
-              //       borderRadius: BorderRadius.circular(10),
-              //       borderSide: BorderSide(
-              //         color: Color(0xFFE6E6E6),
-              //         width: 1.0,
-              //       )
-              //     ),
-
-              //     focusedBorder: OutlineInputBorder(
-              //       borderRadius: BorderRadius.circular(10),
-              //       borderSide: BorderSide(
-              //         color: Color(0xFFF16E88),
-              //         width: 1.0,
-              //       )
-              //     ),
-
-              //     contentPadding: EdgeInsets.symmetric(
-              //       horizontal: 22,
-              //       vertical: 13,
-              //     )
-              //   ),
-              // ),
 
               Align(
                 alignment: Alignment.centerRight,
@@ -230,11 +160,18 @@ class _LoginPageState extends State<LoginPage> {
 
               SizedBox(height: 70,),
 
-              GradientButton(label: "Login", onPressed: (){
-                login();
-                // Navigator.push(context,
-                // MaterialPageRoute(builder: (context) => const HomePage()));
-              }),
+              GradientButton(
+                label: "Login", 
+                onPressed: () async {
+                  if (!validateFields()) return;
+                  await login();
+
+                  if(mounted){
+                    Navigator.push(context, 
+                      MaterialPageRoute(builder: (context) => const HomePage()));
+                  }
+                },
+              ),
 
               SizedBox(height: 10,),
               

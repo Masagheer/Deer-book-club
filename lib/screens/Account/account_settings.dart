@@ -32,6 +32,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
   // how to get session
   final currentSession = Supabase.instance.client.auth.currentSession;
 
+  // use supabase signout function
   Future<void> SignOut() async{
     await Supabase.instance.client.auth.signOut();
 
@@ -115,6 +116,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                   SettingsListItem(
                     title: "Log Out",
                     onPressed: (){
+                      // add function when this is pressed
                       SignOut();
                       // Navigator.push(context, 
                       //   MaterialPageRoute(builder: 

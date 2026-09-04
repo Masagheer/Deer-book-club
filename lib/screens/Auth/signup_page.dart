@@ -28,6 +28,7 @@ class _SignPageState extends State<SignUpPage> {
 
   final currentSession = Supabase.instance.client.auth.currentSession;
 
+  // if there is current session, then login immedietly and send to homepage.
   @override
   void initState(){
     super.initState();
@@ -126,10 +127,6 @@ class _SignPageState extends State<SignUpPage> {
                 ),
               SizedBox(height:12,),
 
-              // Gender
-              // CustomInputField(label: "Gender"),
-              // SizedBox(height:12,),
-
               // Password
               CustomInputField(
                 label: "Password",
@@ -141,6 +138,7 @@ class _SignPageState extends State<SignUpPage> {
               SizedBox(height: 50,),
 
               // CTA Button
+              // register button
               GradientButton(
                 label: "Register",
                 onPressed: () async {
