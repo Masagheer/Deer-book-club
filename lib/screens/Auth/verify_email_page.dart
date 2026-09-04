@@ -41,7 +41,7 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
               // Heading & Subtitle
               HeadingAndSubtitle(
                 heading: "Verify your Email",
-                subtitle: "We sent a 4-digit code to your email.",
+                subtitle: "We sent a 6-digit code to your email.",
               ),
               SizedBox(height: 60,),
 
@@ -82,7 +82,7 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
                   child: 
                   PinCodeTextField(
                       appContext: context,
-                      length: 4,
+                      length: 6,
                       keyboardType: TextInputType.number,
 
                       animationType: AnimationType.none,

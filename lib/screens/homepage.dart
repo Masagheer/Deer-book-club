@@ -19,6 +19,7 @@ import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
 import 'package:deer_bookclub_app/widgets/headers/main_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -40,6 +41,8 @@ class _HomePageState extends State<HomePage> {
   // final Function(String, List<Book>) onSearch;
   List<Book> searchResults = [];
   bool isSearching = false;
+
+  final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
 
   // Shared "hold to edit/delete" state — see library_edit_controller.dart.
   final LibraryEditController _editController = LibraryEditController();
@@ -354,6 +357,7 @@ class _HomePageState extends State<HomePage> {
                             });
                           },
                         ),
+                        Text("Hello, ${username ?? 'Reader'}"),
                         if (isLoadingBooks)
                           const Center(child: CircularProgressIndicator())
                         else if (books.isEmpty)

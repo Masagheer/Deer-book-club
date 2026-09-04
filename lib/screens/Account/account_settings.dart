@@ -1,6 +1,7 @@
 import 'package:deer_bookclub_app/screens/Auth/login_page.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'contact_us_page.dart';
 import 'report_an_issue.dart';
@@ -27,6 +28,21 @@ class AccountSettingsPage extends StatefulWidget{
 
 class _AccountSettingsPage extends State<AccountSettingsPage>{
   int ruleCount = 1;
+
+  // how to get session
+  final currentSession = Supabase.instance.client.auth.currentSession;
+
+  Future<void> SignOut() async{
+    await Supabase.instance.client.auth.signOut();
+
+    if (mounted){
+      Navigator.pushAndRemoveUntil(
+        context, 
+        MaterialPageRoute(builder: (context) => LoginPage()), 
+        (route) => false,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,10 +115,11 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                   SettingsListItem(
                     title: "Log Out",
                     onPressed: (){
+                      SignOut();
                       // Navigator.push(context, 
                       //   MaterialPageRoute(builder: 
                       //     (context) => AnnouncementsPage()));
-                      Navigator.push(context, MaterialPageRoute(builder: (context) => LoginPage()));
+                      // Navigator.push(context, MaterialPageRoute(builder: (context) => LoginPage()));
                     },
                   ),
 

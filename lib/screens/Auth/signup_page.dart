@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'login_page.dart';
 import '../homepage.dart';
+import 'package:deer_bookclub_app/screens/Auth/check_email_page.dart';
 import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
@@ -24,6 +25,26 @@ class _SignPageState extends State<SignUpPage> {
   String? usernameError;
   String? emailError;
   String? passwordError;
+
+  final currentSession = Supabase.instance.client.auth.currentSession;
+
+  @override
+  void initState(){
+    super.initState();
+    if (currentSession != null){
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // before the page loads completely
+        if (!mounted) return;
+        Navigator.pushAndRemoveUntil(
+          context, 
+          MaterialPageRoute(
+            builder: (context) => const HomePage(),
+          ), 
+          (route) => false,
+        );
+      });
+    }
+  }
 
   bool validateFields() {
     setState(() {
@@ -58,10 +79,14 @@ class _SignPageState extends State<SignUpPage> {
       // extra parameters other than email and password
       data:{
         'username': usernameController.text.trim()
-      }
+      },
+      emailRedirectTo: 'io.deerbookclub://login-callback/',
     );
     
     print(response);
+    print("USERNAME: ${response.user}");
+    print("SESSION: ${response.session}");
+    print("EMAIL CONFIRMED: ${response.user?.emailConfirmedAt}");
   }
 
   @override
@@ -121,6 +146,11 @@ class _SignPageState extends State<SignUpPage> {
                 onPressed: () async {
                   if (!validateFields()) return;
                   await signUpFunction();
+
+                  if(mounted){
+                    Navigator.push(context, 
+                      MaterialPageRoute(builder: (context) => const CheckEmailPage()));
+                  }
                 },
               ),
 
