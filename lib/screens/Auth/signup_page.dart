@@ -71,23 +71,45 @@ class _SignPageState extends State<SignUpPage> {
   }
 
   Future<void> signUpFunction() async{
-    // call the signUp function from Supabase
-    final response = await Supabase.instance.client.auth.signUp(
-      // required parameters are email and password
-      email: emailController.text.trim(),
-      password: passwordController.text,
+    try{
+      // call the signUp function from Supabase
+      final response = await Supabase.instance.client.auth.signUp(
+        // required parameters are email and password
+        email: emailController.text.trim(),
+        password: passwordController.text,
 
-      // extra parameters other than email and password
-      data:{
-        'username': usernameController.text.trim()
-      },
-      emailRedirectTo: 'io.deerbookclub://login-callback/',
-    );
-    
-    print(response);
-    print("USERNAME: ${response.user}");
-    print("SESSION: ${response.session}");
-    print("EMAIL CONFIRMED: ${response.user?.emailConfirmedAt}");
+        // extra parameters other than email and password
+        data:{
+          'username': usernameController.text.trim()
+        },
+        emailRedirectTo: 'io.deerbookclub://login-callback/',
+      );
+
+      print(response);
+      print("USERNAME: ${response.user}");
+      print("SESSION: ${response.session}");
+      print("EMAIL CONFIRMED: ${response.user?.emailConfirmedAt}");
+    }on AuthException catch (e) {
+      print("RESET PASSWORD ERROR: ${e.message}");
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+          ),
+        );
+      }
+    } catch (e) {
+      print("UNKNOWN ERROR: $e");
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Something went wrong."),
+          ),
+        );
+      }
+    }
   }
 
   @override

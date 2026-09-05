@@ -30,7 +30,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
   int ruleCount = 1;
 
   // how to get session
-  final currentSession = Supabase.instance.client.auth.currentSession;
+  // final currentSession = Supabase.instance.client.auth.currentSession;
 
   // use supabase signout function
   Future<void> SignOut() async{

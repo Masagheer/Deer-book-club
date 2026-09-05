@@ -1,12 +1,13 @@
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'account_settings.dart';
 import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
-import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
-import 'package:deer_bookclub_app/widgets/headers/footer.dart';
+// import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
+// import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 
 class AccountDetailsPage extends StatefulWidget{
   const AccountDetailsPage({
@@ -19,6 +20,8 @@ class AccountDetailsPage extends StatefulWidget{
 
 class _AccountDetailsState extends State<AccountDetailsPage>{
   int selectedIndex = 1;
+  final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
+  final userEmail = Supabase.instance.client.auth.currentUser?.userMetadata?['email'];
   
   @override
   Widget build(BuildContext context) {
@@ -41,7 +44,10 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
 
-                  AccountBasicInfoCard(),
+                  AccountBasicInfoCard(
+                    username: username,
+                    email: userEmail,
+                  ),
 
                   // STATS ROW
                   Row(
@@ -141,6 +147,15 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
 }
 
 class AccountBasicInfoCard extends StatelessWidget{
+  final String username;
+  final String email;
+
+  const AccountBasicInfoCard({
+    super.key,
+    required this.username,
+    required this.email,
+  });
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -163,7 +178,7 @@ class AccountBasicInfoCard extends StatelessWidget{
 
         // TITLE
         Text(
-          "Mehad",
+          username,
           style: GoogleFonts.breeSerif(
             fontSize: 18,
             color: Colors.black,
@@ -186,7 +201,7 @@ class AccountBasicInfoCard extends StatelessWidget{
             // const SizedBox(width: 8),
 
             Text(
-              "Mehad@gmail.com",
+              email,
               style: GoogleFonts.breeSerif(
                 fontSize: 12,
               ),

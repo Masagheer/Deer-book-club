@@ -1,5 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'verify_email_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../homepage.dart';
 import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
 import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
@@ -17,6 +18,76 @@ class SetNewPassword extends StatefulWidget {
 
 class _SetNewPasswordState extends State<SetNewPassword> {
 
+  late final StreamSubscription<AuthState> _authSubscription;
+  final passwordController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen(
+      (data) {
+        print("AUTH EVENT: ${data.event}");
+
+        if (data.event == AuthChangeEvent.passwordRecovery) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const SetNewPassword(),
+            ),
+          );
+        }
+      },
+      onError: (error, stackTrace) {
+        print("AUTH ERROR: $error");
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _authSubscription.cancel();
+    super.dispose();
+  }
+
+  Future<void> updatePassword() async {
+    try {
+      await Supabase.instance.client.auth.updateUser(
+        UserAttributes(
+          password: passwordController.text,
+        ),
+      );
+
+      if (!mounted) return;
+
+      SuccessBottomSheetPopup(
+        context,
+        title: "Successful!",
+        paragraph: "Your Password was updated\nsuccessfully",
+        buttonText: "Done",
+        onPressed: () {
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const HomePage(),
+            ),
+            (route) => false,
+          );
+        },
+      );
+    } on AuthException catch (e) {
+      print("PASSWORD UPDATE ERROR: ${e.message}");
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -27,16 +98,13 @@ class _SetNewPasswordState extends State<SetNewPassword> {
             mainAxisAlignment: .start,
             crossAxisAlignment: .start,
             children: [
-              SizedBox(height: 13,),
-              GoBackButton(
-                label: "Go Back",
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const VerifyEmailPage()),
-                  );
-                },
-              ),
+            SizedBox(height: 13,),
+            GoBackButton(
+              label: "Go Back",
+              onPressed: () {
+                Navigator.pop(context);
+              },
+            ),
             SizedBox(height: 25,),
 
             // Heading & Subtitle
@@ -47,24 +115,20 @@ class _SetNewPasswordState extends State<SetNewPassword> {
             SizedBox(height: 180,),
 
             // Email
-            CustomInputField(label: "Password"),
+            CustomInputField(
+              label: "Password",
+              textController: passwordController,
+              obscureText: true,
+            ),
             SizedBox(height: 10,),
 
             // CTA Button
-            GradientButton(
-                label: "Login",
-                onPressed: () {
-                  SuccessBottomSheetPopup(
-                    context, 
-                    title: "Successful!", 
-                    paragraph: "Your Password was updated\n successfully",
-                    buttonText: "Done",
-                    onPressed: () => {
-                      Navigator.push(context, MaterialPageRoute(builder: (context) => const HomePage())),
-                    },
-                  );
-                },
-              )
+            GradientButton( 
+              label: "Update Password", 
+              onPressed: () async { 
+                await updatePassword(); 
+                }, 
+              ),
             ],
           ),
         ),
