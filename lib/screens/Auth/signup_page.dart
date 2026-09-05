@@ -70,17 +70,13 @@ class _SignPageState extends State<SignUpPage> {
     return usernameError == null && emailError == null && passwordError == null;
   }
 
-  Future<void> signUpFunction() async{
-    try{
-      // call the signUp function from Supabase
+  Future<bool> signUpFunction() async {
+    try {
       final response = await Supabase.instance.client.auth.signUp(
-        // required parameters are email and password
         email: emailController.text.trim(),
         password: passwordController.text,
-
-        // extra parameters other than email and password
-        data:{
-          'username': usernameController.text.trim()
+        data: {
+          'username': usernameController.text.trim(),
         },
         emailRedirectTo: 'io.deerbookclub://login-callback/',
       );
@@ -89,8 +85,10 @@ class _SignPageState extends State<SignUpPage> {
       print("USERNAME: ${response.user}");
       print("SESSION: ${response.session}");
       print("EMAIL CONFIRMED: ${response.user?.emailConfirmedAt}");
-    }on AuthException catch (e) {
-      print("RESET PASSWORD ERROR: ${e.message}");
+
+      return true;
+    } on AuthException catch (e) {
+      print("SIGN UP ERROR: ${e.message}");
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -99,6 +97,8 @@ class _SignPageState extends State<SignUpPage> {
           ),
         );
       }
+
+      return false;
     } catch (e) {
       print("UNKNOWN ERROR: $e");
 
@@ -109,6 +109,8 @@ class _SignPageState extends State<SignUpPage> {
           ),
         );
       }
+
+      return false;
     }
   }
 
@@ -164,13 +166,22 @@ class _SignPageState extends State<SignUpPage> {
               GradientButton(
                 label: "Register",
                 onPressed: () async {
-                  if (!validateFields()) return;
-                  await signUpFunction();
-
-                  if(mounted){
-                    Navigator.push(context, 
-                      MaterialPageRoute(builder: (context) => const CheckEmailPage()));
+                  if (!validateFields()) {
+                    return;
                   }
+
+                  final success = await signUpFunction();
+
+                  if (!success || !mounted) {
+                    return;
+                  }
+
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const CheckEmailPage(),
+                    ),
+                  );
                 },
               ),
 

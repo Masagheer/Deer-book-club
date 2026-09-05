@@ -48,24 +48,42 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   // login function using supabase signinwithpassword function
-  Future<void> login() async {
+  Future<bool> login() async {
     try {
-      await Supabase.instance.client.auth.signInWithPassword(
+      final response =
+          await Supabase.instance.client.auth.signInWithPassword(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
 
+      print("LOGIN USER: ${response.user}");
+      print("LOGIN SESSION: ${response.session}");
+
+      return response.session != null;
+    } on AuthException catch (e) {
+      print("LOGIN ERROR: ${e.message}");
+
       if (mounted) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => HomePage()),
-          (route) => false,
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+          ),
         );
       }
-    } on AuthException catch (e) {
-      print(e.message);
+
+      return false;
     } catch (e) {
-      print(e);
+      print("UNKNOWN LOGIN ERROR: $e");
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Something went wrong."),
+          ),
+        );
+      }
+
+      return false;
     }
   }
 
@@ -163,13 +181,19 @@ class _LoginPageState extends State<LoginPage> {
               GradientButton(
                 label: "Login", 
                 onPressed: () async {
-                  if (!validateFields()) return;
-                  await login();
+                  final success = await login();
 
-                  if(mounted){
-                    Navigator.push(context, 
-                      MaterialPageRoute(builder: (context) => const HomePage()));
+                  if (!success || !mounted) {
+                    return;
                   }
+
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const HomePage(),
+                    ),
+                    (route) => false,
+                  );
                 },
               ),
 
