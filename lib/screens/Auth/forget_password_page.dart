@@ -1,7 +1,9 @@
+import 'package:deer_bookclub_app/screens/Auth/check_reset_password_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/set_new_password_page.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'verify_email_page.dart';
+// import 'verify_email_page.dart';
+import 'check_email_page.dart';
 import 'package:deer_bookclub_app/widgets/buttons/go_back_button.dart';
 import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
@@ -29,27 +31,13 @@ class _ForgetPasswordState extends State<ForgetPassword> {
 
       return true;
     } on AuthException catch (e) {
-      print("RESET PASSWORD ERROR: ${e.message}");
+      if (!mounted) return false;
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.message),
-          ),
-        );
-      }
-
-      return false;
-    } catch (e) {
-      print("UNKNOWN ERROR: $e");
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Something went wrong."),
-          ),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+        ),
+      );
 
       return false;
     }
@@ -109,12 +97,14 @@ class _ForgetPasswordState extends State<ForgetPassword> {
                 onPressed: () async {
                   final success = await resetPassword();
 
-                  if (!success || !mounted) return;
+                  if (!success || !mounted) {
+                    return;
+                  }
 
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const SetNewPassword(),
+                      builder: (context) => const CheckResetPasswordPage(),
                     ),
                   );
                 },

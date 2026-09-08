@@ -9,6 +9,7 @@ import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/go_back_button.dart';
 
 // Set New password
+
 class SetNewPassword extends StatefulWidget {
   const SetNewPassword({super.key});
 
@@ -17,41 +18,13 @@ class SetNewPassword extends StatefulWidget {
 }
 
 class _SetNewPasswordState extends State<SetNewPassword> {
-
-  late final StreamSubscription<AuthState> _authSubscription;
   final passwordController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-
-    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen(
-      (data) {
-        print("AUTH EVENT: ${data.event}");
-
-        if (data.event == AuthChangeEvent.passwordRecovery) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const SetNewPassword(),
-            ),
-          );
-        }
-      },
-      onError: (error, stackTrace) {
-        print("AUTH ERROR: $error");
-      },
-    );
-  }
-
-  @override
-  void dispose() {
-    _authSubscription.cancel();
-    super.dispose();
-  }
 
   Future<void> updatePassword() async {
     try {
+      print("CURRENT SESSION: ${Supabase.instance.client.auth.currentSession}");
+      print("CURRENT USER: ${Supabase.instance.client.auth.currentUser}");
+
       await Supabase.instance.client.auth.updateUser(
         UserAttributes(
           password: passwordController.text,
@@ -85,6 +58,16 @@ class _SetNewPasswordState extends State<SetNewPassword> {
           content: Text(e.message),
         ),
       );
+    } catch (e) {
+      print("UNKNOWN PASSWORD ERROR: $e");
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Something went wrong."),
+        ),
+      );
     }
   }
 
@@ -93,41 +76,53 @@ class _SetNewPasswordState extends State<SetNewPassword> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: Padding(padding: EdgeInsets.symmetric(horizontal: 20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
-            mainAxisAlignment: .start,
-            crossAxisAlignment: .start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-            SizedBox(height: 13,),
-            GoBackButton(
-              label: "Go Back",
-              onPressed: () {
-                Navigator.pop(context);
-              },
-            ),
-            SizedBox(height: 25,),
+              const SizedBox(height: 13),
 
-            // Heading & Subtitle
-            HeadingAndSubtitle(
-              heading: "Set new Password",
-              subtitle: "Create a new password",
-            ),
-            SizedBox(height: 180,),
+              GoBackButton(
+                label: "Go Back",
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+              ),
 
-            // Email
-            CustomInputField(
-              label: "Password",
-              textController: passwordController,
-              obscureText: true,
-            ),
-            SizedBox(height: 10,),
+              const SizedBox(height: 25),
 
-            // CTA Button
-            GradientButton( 
-              label: "Update Password", 
-              onPressed: () async { 
-                await updatePassword(); 
-                }, 
+              HeadingAndSubtitle(
+                heading: "Set new Password",
+                subtitle: "Create a new password",
+              ),
+
+              const SizedBox(height: 180),
+
+              CustomInputField(
+                label: "Password",
+                textController: passwordController,
+                obscureText: true,
+              ),
+
+              const SizedBox(height: 10),
+
+              GradientButton(
+                label: "Update Password",
+                onPressed: () async {
+                  if (passwordController.text.length < 6) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          "Password must be at least 6 characters",
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+
+                  await updatePassword();
+                },
               ),
             ],
           ),

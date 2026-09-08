@@ -359,7 +359,7 @@ class _HomePageState extends State<HomePage> {
                           },
                         ),
                         // add username to the page
-                        Text("Hello, ${username ?? 'Reader'}"),
+                        // Text("Hello, ${username ?? 'Reader'}"),
                         if (isLoadingBooks)
                           const Center(child: CircularProgressIndicator())
                         else if (books.isEmpty)
