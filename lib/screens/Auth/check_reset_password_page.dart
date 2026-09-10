@@ -11,8 +11,7 @@ class CheckResetPasswordPage extends StatefulWidget {
   const CheckResetPasswordPage({super.key});
 
   @override
-  State<CheckResetPasswordPage> createState() =>
-      _CheckResetPasswordPageState();
+  State<CheckResetPasswordPage> createState() => _CheckResetPasswordPageState();
 }
 
 class _CheckResetPasswordPageState extends State<CheckResetPasswordPage> {

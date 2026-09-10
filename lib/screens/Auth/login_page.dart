@@ -1,3 +1,4 @@
+import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -80,6 +81,36 @@ class _LoginPageState extends State<LoginPage> {
           const SnackBar(
             content: Text("Something went wrong."),
           ),
+        );
+      }
+
+      return false;
+    }
+  }
+
+  Future<bool> signInWithOAuth() async{
+    try{
+      final response = Supabase.instance.client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: 'io.deerbookclub://login-callback/',
+      );
+
+      return response;
+    } on AuthException catch(e){
+
+      if(mounted){
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message))
+        );
+      }
+
+      return false;
+
+    } catch (e){
+
+      if (mounted){
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Something went wrong"))
         );
       }
 
@@ -198,12 +229,36 @@ class _LoginPageState extends State<LoginPage> {
               ),
 
               SizedBox(height: 10,),
+
+              SecondaryButton(
+                label: "Sign Up", 
+                onPressed: (){
+                  Navigator.push(
+                    context, 
+                    MaterialPageRoute(
+                      builder: (context) => const SignUpPage(), 
+                    ),
+                  );
+                }
+              ),
               
-              ConnectWithGoogle(onPressed: (){
-                Navigator.push(context, 
-                  MaterialPageRoute(builder: (context) => const HomePage())
-                );
-              }),
+              // ConnectWithGoogle(
+              //   onPressed: () async {
+              //     final success = await signInWithOAuth();
+
+              //     if (!success || !mounted) {
+              //       return;
+              //     }
+
+              //     Navigator.pushAndRemoveUntil(
+              //       context,
+              //       MaterialPageRoute(
+              //         builder: (context) => const HomePage(),
+              //       ),
+              //       (route) => false,
+              //     );
+              //   },
+              // ),
 
               SizedBox(height: 90,),
 

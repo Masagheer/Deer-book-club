@@ -1,3 +1,4 @@
+import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -206,9 +207,20 @@ class _SignPageState extends State<SignUpPage> {
               //   },
               // ),
               SizedBox(height: 10,),
-              ConnectWithGoogle(onPressed: () {
-                Navigator.push(context, MaterialPageRoute(builder: (context) => const HomePage()));
-              },),
+              SecondaryButton(
+                label: "Login", 
+                onPressed: (){
+                  Navigator.push(
+                    context, 
+                    MaterialPageRoute(
+                      builder: (context) => const LoginPage(),
+                    ),
+                  );
+                }
+              ),
+              // ConnectWithGoogle(onPressed: () {
+              //   Navigator.push(context, MaterialPageRoute(builder: (context) => const HomePage()));
+              // },),
 
               SizedBox(height: 90,),
 
