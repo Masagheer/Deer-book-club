@@ -22,7 +22,8 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
   String? created_at;
   String? bio;
   int selectedIndex = 1;
-  final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
+  String? username;
+  // final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
   final userEmail = Supabase.instance.client.auth.currentUser?.userMetadata?['email'];
 
   @override
@@ -44,6 +45,7 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
     final profile = await Supabase.instance.client.from('profiles').select().eq('id', user.id).single();
     setState(() {
       created_at = profile['created_at'];
+      username = profile['username'];
       bio = profile['bio'];
     });
   }
@@ -119,7 +121,7 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
                 children: [
 
                   AccountBasicInfoCard(
-                    username: username,
+                    username: username ?? '',
                     email: userEmail,
                     bio: bio,
                   ),

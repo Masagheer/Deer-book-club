@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/custom_radio.dart';
 // import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
 import 'package:deer_bookclub_app/widgets/tiles/settings_list_item.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
@@ -27,26 +28,37 @@ class AccountSettingsPage extends StatefulWidget{
   State<AccountSettingsPage> createState() => _AccountSettingsPage();
 }
 
+  enum Gender{
+    male,
+    female,
+  }
 class _AccountSettingsPage extends State<AccountSettingsPage>{
   int ruleCount = 1;
   var changesDetected = false;
   final bioController = TextEditingController();
+  final usernameController = TextEditingController();
+  Gender? selectedGender;
+
   String? originalBio;
+  String? originalUsername;
+  String? originalGender;
   // how to get session
   // final currentSession = Supabase.instance.client.auth.currentSession;
 
   void initState(){
     super.initState();
     bioController.addListener(_checkForChanges);
+    usernameController.addListener(_checkForChanges);
 
     loadProfile();
   }
 
   void _checkForChanges(){
     final currentBio = bioController.text;
+    final currentUsername = usernameController.text;
 
     setState(() {
-      changesDetected = currentBio != originalBio;
+      changesDetected = currentBio != originalBio || currentUsername != originalUsername || selectedGender?.name != originalGender;
     });
   }
 
@@ -60,10 +72,28 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     }
 
     final profile = await Supabase.instance.client.from('profiles').select().eq('id', user.id).single();
+    
+    // grab the original Username from profiles database
+    final username = profile['username'] ?? '';
+    originalUsername = username;
+    // when the user starts editing the username field, it should contain the older/org bio
+    usernameController.text = username;
 
+    // grab the original bio from profiles database
     final bio = profile['bio'] ?? '';
     originalBio = bio;
+    // when the user starts editing the bio field, it should contain the older/org bio
     bioController.text = bio;
+
+    // grab the original gender from profiles database
+    final gender = profile['gender'] ?? '';
+    originalGender = gender;
+    
+    if (gender != null){
+      selectedGender = Gender.values.firstWhere(
+        (value) => value.name == gender,
+      );
+    }
   }
 
   Future<void> _saveChanges() async {
@@ -85,6 +115,8 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
           .from('profiles')
           .update({
             'bio': bioController.text.trim(),
+            'username': usernameController.text.trim(),
+            'gender': selectedGender?.name,
           })
           .eq('id', user.id)
           .select();
@@ -92,6 +124,8 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
       print("UPDATED PROFILE: $response");
 
       setState(() {
+        // original is the updated text.
+        originalUsername = usernameController.text.trim();
         originalBio = bioController.text.trim();
         changesDetected = false;
       });
@@ -106,6 +140,8 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
   void dispose(){
     bioController.removeListener(_checkForChanges);
     bioController.dispose();
+    usernameController.removeListener(_checkForChanges);
+    usernameController.dispose();
     super.dispose();
   }
 
@@ -141,7 +177,10 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                     type: "Arrow",
                     child: Column(
                       children: [
-                        CustomInputField(label: "Account Name",),
+                        CustomInputField(
+                          label: "Account Name",
+                          textController: usernameController,
+                        ),
                         SizedBox(height: 20,),
                         CustomTextareaField(
                           label: "Bio(optional)", 
@@ -149,6 +188,92 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                           height: 100,
                           controller: bioController,
                         ),
+                        // custom radius
+                          const SizedBox(height: 10),
+
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+
+                              GestureDetector(
+                                onTap: () {
+                                  setState(() {
+                                    selectedGender = Gender.female;
+                                  });
+                                  _checkForChanges();
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                    horizontal: 40,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Text(
+                                        "Female",
+                                        style: GoogleFonts.breeSerif(
+                                          fontSize: 13,
+                                        ),
+                                      ),
+
+                                      const SizedBox(width: 10),
+
+                                      CustomRadio(
+                                        selected: selectedGender == Gender.female,
+                                        size: 20,
+                                        onTap: () {
+                                          setState(() {
+                                            selectedGender = Gender.female;
+                                          });
+                                          _checkForChanges();
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+
+                              GestureDetector(
+                                onTap: () {
+                                  setState(() {
+                                    selectedGender = Gender.male;
+                                  });
+                                  _checkForChanges();
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 10,
+                                    horizontal: 40,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Text(
+                                        "Male",
+                                        style: GoogleFonts.breeSerif(
+                                          fontSize: 13,
+                                        ),
+                                      ),
+
+                                      const SizedBox(width: 10),
+
+                                      CustomRadio(
+                                        selected: selectedGender == Gender.male,
+                                        size: 20,
+                                        onTap: () {
+                                          setState(() {
+                                            selectedGender = Gender.male;
+                                          });
+                                          _checkForChanges();
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+
+
+                            ],
+                          ),
                       ],
                     ),
                   ),
