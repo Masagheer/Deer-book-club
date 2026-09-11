@@ -93,6 +93,7 @@ class CurrentBookPage extends StatelessWidget{
                     label: "Note",
                     maxLength: 60,
                     height: 50,
+                    controller: TextEditingController(),
                   ),
 
                   const SizedBox(height: 15),

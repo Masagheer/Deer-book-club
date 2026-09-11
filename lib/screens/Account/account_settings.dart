@@ -28,9 +28,85 @@ class AccountSettingsPage extends StatefulWidget{
 
 class _AccountSettingsPage extends State<AccountSettingsPage>{
   int ruleCount = 1;
-
+  var changesDetected = false;
+  final bioController = TextEditingController();
+  String? originalBio;
   // how to get session
   // final currentSession = Supabase.instance.client.auth.currentSession;
+
+  void initState(){
+    super.initState();
+    bioController.addListener(_checkForChanges);
+
+    loadProfile();
+  }
+
+  void _checkForChanges(){
+    final currentBio = bioController.text;
+
+    setState(() {
+      changesDetected = currentBio != originalBio;
+    });
+  }
+
+    // prev bio from profiles
+  Future<void> loadProfile() async{
+    final user = Supabase.instance.client.auth.currentUser;
+
+    if (user == null){
+      return;
+      // throw Exception('User not logged in');
+    }
+
+    final profile = await Supabase.instance.client.from('profiles').select().eq('id', user.id).single();
+
+    final bio = profile['bio'] ?? '';
+    originalBio = bio;
+    bioController.text = bio;
+  }
+
+  Future<void> _saveChanges() async {
+    final user = Supabase.instance.client.auth.currentUser;
+
+    if (user == null) return;
+
+    try {
+      print("AUTH USER ID: ${user.id}");
+
+      final profile = await Supabase.instance.client
+          .from('profiles')
+          .select('id, username, bio')
+          .eq('id', user.id);
+
+      print("PROFILE MATCHING AUTH ID: $profile");
+
+      final response = await Supabase.instance.client
+          .from('profiles')
+          .update({
+            'bio': bioController.text.trim(),
+          })
+          .eq('id', user.id)
+          .select();
+
+      print("UPDATED PROFILE: $response");
+
+      setState(() {
+        originalBio = bioController.text.trim();
+        changesDetected = false;
+      });
+
+      print("Bio saved successfully");
+
+    } catch (error) {
+      print("ERROR SAVING BIO: $error");
+    }
+  }
+
+  void dispose(){
+    bioController.removeListener(_checkForChanges);
+    bioController.dispose();
+    super.dispose();
+  }
 
   // use supabase signout function
   Future<void> SignOut() async{
@@ -70,6 +146,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                           label: "Bio(optional)", 
                           maxLength: 60,
                           height: 100,
+                          controller: bioController,
                         ),
                       ],
                     ),
@@ -145,7 +222,11 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
             goBackLabel: "Go Back",
             onPressed: () {
               Navigator.pop(context);
+              loadProfile();
             },
+            icon: 'assets/svgs/check.svg',
+            onIconPressed: changesDetected ? _saveChanges : null,
+            iconOpacity: changesDetected ? 1.0 : 0.0,
           ),
         ],
       ),

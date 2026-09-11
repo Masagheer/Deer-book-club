@@ -5,12 +5,14 @@ class CustomTextareaField extends StatefulWidget {
   final String label;
   final int? maxLength;
   final double height;
+  final TextEditingController controller;
 
   const CustomTextareaField({
     super.key,
     required this.label,
     this.maxLength = 225,
     this.height = 220,
+    required this.controller,
   });
 
   @override
@@ -20,8 +22,8 @@ class CustomTextareaField extends StatefulWidget {
 
 class _CustomTextareaFieldState extends State<CustomTextareaField> {
 
-  final TextEditingController controller =
-      TextEditingController();
+  // final TextEditingController controller =
+  //     TextEditingController();
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +49,7 @@ class _CustomTextareaFieldState extends State<CustomTextareaField> {
           height: widget.height,
 
           child: TextFormField(
-            controller: controller,
+            controller: widget.controller,
 
             expands: true,
             maxLines: null,
@@ -100,7 +102,7 @@ class _CustomTextareaFieldState extends State<CustomTextareaField> {
         Align(
           alignment: Alignment.centerRight,
           child: Text(
-            "${controller.text.length} / ${widget.maxLength}",
+            "${widget.controller.text.length} / ${widget.maxLength}",
             style: GoogleFonts.figtree(
               fontSize: 12,
               color: const Color(0xFFA2A2A2),

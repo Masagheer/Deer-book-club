@@ -10,6 +10,7 @@ class GoBackHeaderTab extends StatelessWidget{
   final VoidCallback onPressed;
   final String? icon;
   final VoidCallback? onIconPressed;
+  final double? iconOpacity;
 
   const GoBackHeaderTab({
     super.key,
@@ -18,6 +19,7 @@ class GoBackHeaderTab extends StatelessWidget{
     required this.onPressed,
     this.icon,
     this.onIconPressed,
+    this.iconOpacity,
   });
 
   @override
@@ -70,9 +72,12 @@ class GoBackHeaderTab extends StatelessWidget{
                               child: 
                               Padding( 
                                 padding: EdgeInsets.only(left: 4, top: 12, bottom: 12, right: 4), 
-                                child: SvgPicture.asset(
-                                  icon!,
-                                  width: 20,
+                                child: Opacity( 
+                                  opacity: iconOpacity ?? 1.0,
+                                  child: SvgPicture.asset(
+                                    icon!,
+                                    width: 20,
+                                  ),
                                 ),
                               ),
                             )

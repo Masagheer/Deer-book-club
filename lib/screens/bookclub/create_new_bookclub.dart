@@ -39,7 +39,7 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
                   SizedBox(height: 30,),
                   CustomInputField(label: "Bookclub Name"),
                   SizedBox(height: 20,),
-                  CustomTextareaField(label: "Bookclub Bio(optional)"),
+                  CustomTextareaField(label: "Bookclub Bio(optional)", controller: TextEditingController(),),
                   SizedBox(height: 20,),
 
                   // CTA Button

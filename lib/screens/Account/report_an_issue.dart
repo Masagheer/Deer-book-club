@@ -36,7 +36,7 @@ class ReportAnIssuePage extends StatelessWidget{
                       children: [
                         CustomInputField(label:"Report Title"),
                         SizedBox(height: 20,),
-                        CustomTextareaField(label: "Report Description"),
+                        CustomTextareaField(label: "Report Description", controller: TextEditingController(),),
                         Container(
                           child: Text("*The more details you provide, the easier it is for us to fix the issue.",
                           style: GoogleFonts.figtree(

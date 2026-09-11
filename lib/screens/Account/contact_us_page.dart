@@ -35,7 +35,7 @@ class ContactUsPage extends StatelessWidget{
                       children: [
                         CustomInputField(label: "Subject"),
                         SizedBox(height: 20,),
-                        CustomTextareaField(label: "Message"),
+                        CustomTextareaField(label: "Message", controller: TextEditingController(),),
                       ],
                     ),
 

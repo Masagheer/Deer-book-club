@@ -20,6 +20,7 @@ class AccountDetailsPage extends StatefulWidget{
 
 class _AccountDetailsState extends State<AccountDetailsPage>{
   String? created_at;
+  String? bio;
   int selectedIndex = 1;
   final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
   final userEmail = Supabase.instance.client.auth.currentUser?.userMetadata?['email'];
@@ -43,10 +44,8 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
     final profile = await Supabase.instance.client.from('profiles').select().eq('id', user.id).single();
     setState(() {
       created_at = profile['created_at'];
+      bio = profile['bio'];
     });
-    print("😂😂😂😂😂😂😂😂😂😂😂😂😂😂 PROFILE details");
-    print(profile);
-    print(created_at);
   }
 
   String formatDate(String date){
@@ -122,6 +121,7 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
                   AccountBasicInfoCard(
                     username: username,
                     email: userEmail,
+                    bio: bio,
                   ),
 
                   // STATS ROW
@@ -224,11 +224,13 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
 class AccountBasicInfoCard extends StatelessWidget{
   final String username;
   final String email;
+  final String? bio;
 
   const AccountBasicInfoCard({
     super.key,
     required this.username,
     required this.email,
+    this.bio,
   });
 
   @override
@@ -299,7 +301,7 @@ class AccountBasicInfoCard extends StatelessWidget{
               const EdgeInsets.symmetric(horizontal: 18),
 
           child: Text(
-            "This is a private bookclub so please dont dm me <3",
+            bio ?? '',
             textAlign: TextAlign.center,
             style: GoogleFonts.breeSerif(
               fontSize: 12,
