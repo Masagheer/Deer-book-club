@@ -19,9 +19,35 @@ class AccountDetailsPage extends StatefulWidget{
 }
 
 class _AccountDetailsState extends State<AccountDetailsPage>{
+  String? created_at;
   int selectedIndex = 1;
   final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
   final userEmail = Supabase.instance.client.auth.currentUser?.userMetadata?['email'];
+
+  @override
+  void initState(){
+    super.initState();
+
+    print('🔥 initState called');
+    loadProfile();
+  }
+
+  Future<void> loadProfile() async{
+    final user = Supabase.instance.client.auth.currentUser;
+
+    if (user == null){
+      return;
+      // throw Exception('User not logged in');
+    }
+
+    final profile = await Supabase.instance.client.from('profiles').select().eq('id', user.id).single();
+    setState(() {
+      created_at = profile['created_at'];
+    });
+    print("😂😂😂😂😂😂😂😂😂😂😂😂😂😂 PROFILE details");
+    print(profile);
+    print(created_at);
+  }
   
   @override
   Widget build(BuildContext context) {
@@ -57,7 +83,7 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
                     children: [
 
                       StatItem(
-                        number: "1 Oct",
+                        number: created_at ?? 'failed to fetch date',
                         label: "Joined",
                       ),
 
