@@ -48,6 +48,55 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
     print(profile);
     print(created_at);
   }
+
+  String formatDate(String date){
+    // fetch month
+    final month = date.substring(5, 7);
+    // fetch day
+    final day = date.substring(8, 10);
+    String? month_string;
+
+    switch (month){
+      case '01': 
+        month_string = "Jan";
+        break;
+      case '02':
+        month_string = "Feb";
+        break;
+      case '03':
+        month_string = "Mar";
+        break;
+      case '04':
+        month_string = "Apr";
+        break;
+      case '05':
+        month_string = "May";
+        break;
+      case '06':
+        month_string = "Jun";
+        break;
+      case '07':
+        month_string = "Jul";
+        break;
+      case '08':
+        month_string = "Aug";
+        break;
+      case '09':
+        month_string = "Sep";
+        break;
+      case '10':
+        month_string = "Oct";
+        break;
+      case '11':
+        month_string = "Nov";
+        break;
+      case '12':
+        month_string = "Dec";
+        break;
+    }
+
+    return "${day} ${month_string}";
+  }
   
   @override
   Widget build(BuildContext context) {
@@ -83,7 +132,7 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
                     children: [
 
                       StatItem(
-                        number: created_at ?? 'failed to fetch date',
+                        number: formatDate(created_at ?? ""),
                         label: "Joined",
                       ),
 
