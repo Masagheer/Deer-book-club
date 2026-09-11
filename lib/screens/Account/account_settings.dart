@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'contact_us_page.dart';
 import 'report_an_issue.dart';
+import 'account.dart';
 // import 'package:table_calendar/table_calendar.dart';
 import 'package:deer_bookclub_app/widgets/Fields/image_picker.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
@@ -220,8 +221,14 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
           GoBackHeaderTab(
             pageName: "Account Settings",
             goBackLabel: "Go Back",
-            onPressed: () {
-              Navigator.pop(context);
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const AccountDetailsPage(),
+                ),
+              );
+
               loadProfile();
             },
             icon: 'assets/svgs/check.svg',
