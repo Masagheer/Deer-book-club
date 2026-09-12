@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:deer_bookclub_app/screens/Auth/login_page.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -35,13 +36,16 @@ class AccountSettingsPage extends StatefulWidget{
 class _AccountSettingsPage extends State<AccountSettingsPage>{
   int ruleCount = 1;
   var changesDetected = false;
+  bool isLoadingProfile = true;
   final bioController = TextEditingController();
   final usernameController = TextEditingController();
   Gender? selectedGender;
+  File? selectedProfileImage;
 
   String? originalBio;
   String? originalUsername;
   String? originalGender;
+  String? originalAvatarUrl;
   // how to get session
   // final currentSession = Supabase.instance.client.auth.currentSession;
 
@@ -57,9 +61,21 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     final currentBio = bioController.text;
     final currentUsername = usernameController.text;
 
+    if (isLoadingProfile) {
+      return;
+    }
+
     setState(() {
-      changesDetected = currentBio != originalBio || currentUsername != originalUsername || selectedGender?.name != originalGender;
+      changesDetected = currentBio != originalBio ||
+          currentUsername != originalUsername ||
+          selectedGender?.name != originalGender ||
+          selectedProfileImage != null;
     });
+
+    print('PROFILE CHANGES: username=${currentUsername != originalUsername}, '
+        'bio=${currentBio != originalBio}, '
+        'gender=${selectedGender?.name != originalGender}, '
+        'newImage=${selectedProfileImage != null}');
   }
 
     // prev bio from profiles
@@ -71,28 +87,51 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
       // throw Exception('User not logged in');
     }
 
-    final profile = await Supabase.instance.client.from('profiles').select().eq('id', user.id).single();
-    
-    // grab the original Username from profiles database
-    final username = profile['username'] ?? '';
-    originalUsername = username;
-    // when the user starts editing the username field, it should contain the older/org bio
-    usernameController.text = username;
+    try {
+      final profile = await Supabase.instance.client
+          .from('profiles')
+          .select()
+          .eq('id', user.id)
+          .single();
 
-    // grab the original bio from profiles database
-    final bio = profile['bio'] ?? '';
-    originalBio = bio;
-    // when the user starts editing the bio field, it should contain the older/org bio
-    bioController.text = bio;
+      final loadedUsername = profile['username'] as String? ?? '';
+      final loadedBio = profile['bio'] as String? ?? '';
+      final loadedGender = profile['gender'] as String?;
+      final loadedAvatarUrl = profile['avatar_url'] as String?;
 
-    // grab the original gender from profiles database
-    final gender = profile['gender'] ?? '';
-    originalGender = gender;
-    
-    if (gender != null){
-      selectedGender = Gender.values.firstWhere(
-        (value) => value.name == gender,
+      print('PROFILE LOADED: $profile');
+      print('PROFILE ORIGINALS: username="$loadedUsername", '
+          'bio="$loadedBio", gender="$loadedGender", '
+          'avatarUrl="$loadedAvatarUrl"');
+
+      originalUsername = loadedUsername;
+      originalBio = loadedBio;
+      originalGender = loadedGender;
+      originalAvatarUrl = loadedAvatarUrl;
+      selectedProfileImage = null;
+      selectedGender = Gender.values.cast<Gender?>().firstWhere(
+        (value) => value?.name == loadedGender,
+        orElse: () => null,
       );
+
+      isLoadingProfile = true;
+      usernameController.text = loadedUsername;
+      bioController.text = loadedBio;
+
+      if (mounted) {
+        setState(() {
+          changesDetected = false;
+          isLoadingProfile = false;
+        });
+      }
+    } catch (error, stackTrace) {
+      print('PROFILE LOAD ERROR: $error');
+      print(stackTrace);
+      if (mounted) {
+        setState(() {
+          isLoadingProfile = false;
+        });
+      }
     }
   }
 
@@ -102,38 +141,59 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     if (user == null) return;
 
     try {
-      print("AUTH USER ID: ${user.id}");
+      String? avatarUrl;
 
-      final profile = await Supabase.instance.client
+      // 1. Upload PFP ONLY if the user selected a new one
+      if (selectedProfileImage != null) {
+        final path = '${user.id}.jpg';
+
+        await Supabase.instance.client.storage
+            .from('avatars')
+            .upload(
+              path,
+              selectedProfileImage!,
+              fileOptions: const FileOptions(
+                upsert: true,
+                contentType: 'image/jpeg',
+              ),
+            );
+
+        avatarUrl = Supabase.instance.client.storage
+            .from('avatars')
+            .getPublicUrl(path);
+      }
+
+      // 2. Update the profile
+      final updates = {
+        'username': usernameController.text.trim(),
+        'bio': bioController.text.trim(),
+        'gender': selectedGender?.name,
+      };
+
+      if (avatarUrl != null) {
+        updates['avatar_url'] = avatarUrl;
+      }
+
+      print("SAVING PROFILE: $updates");
+
+      await Supabase.instance.client
           .from('profiles')
-          .select('id, username, bio')
+          .update(updates)
           .eq('id', user.id);
 
-      print("PROFILE MATCHING AUTH ID: $profile");
-
-      final response = await Supabase.instance.client
-          .from('profiles')
-          .update({
-            'bio': bioController.text.trim(),
-            'username': usernameController.text.trim(),
-            'gender': selectedGender?.name,
-          })
-          .eq('id', user.id)
-          .select();
-
-      print("UPDATED PROFILE: $response");
+      print("PROFILE SAVED");
 
       setState(() {
-        // original is the updated text.
         originalUsername = usernameController.text.trim();
         originalBio = bioController.text.trim();
+        originalGender = selectedGender?.name;
         changesDetected = false;
+        selectedProfileImage = null;
+        originalAvatarUrl = avatarUrl ?? originalAvatarUrl;
       });
 
-      print("Bio saved successfully");
-
     } catch (error) {
-      print("ERROR SAVING BIO: $error");
+      print("ERROR SAVING PROFILE: $error");
     }
   }
 
@@ -170,7 +230,17 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
               child: Column(
                 children: [
                   SizedBox(height: 53,),
-                  CustomImagePicker(imageWidth: 130, editIconWidth: 30,),
+                  CustomImagePicker(
+                    imageWidth: 130, 
+                    editIconWidth: 30,
+                    initialImageUrl: originalAvatarUrl,
+                    onImageSelected: (image) {
+                      setState((){
+                        selectedProfileImage = image;
+                        changesDetected = true;
+                      });
+                    },
+                    ),
                   SizedBox(height: 40,),
                   CollapsibleField(
                     title: "Account Info",

@@ -1,4 +1,5 @@
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
+import 'package:deer_bookclub_app/screens/homepage.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -23,8 +24,10 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
   String? bio;
   int selectedIndex = 1;
   String? username;
+  String? avatarUrl;
   // final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
-  final userEmail = Supabase.instance.client.auth.currentUser?.userMetadata?['email'];
+  // final userEmail = Supabase.instance.client.auth.currentUser?.userMetadata?['email'];
+  final userEmail = Supabase.instance.client.auth.currentUser?.email;
 
   @override
   void initState(){
@@ -34,19 +37,29 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
     loadProfile();
   }
 
-  Future<void> loadProfile() async{
+  Future<void> loadProfile() async {
     final user = Supabase.instance.client.auth.currentUser;
 
-    if (user == null){
+    if (user == null) {
+      print("NO USER");
       return;
-      // throw Exception('User not logged in');
     }
 
-    final profile = await Supabase.instance.client.from('profiles').select().eq('id', user.id).single();
+    print("ACCOUNT USER ID: ${user.id}");
+
+    final profile = await Supabase.instance.client
+        .from('profiles')
+        .select()
+        .eq('id', user.id)
+        .single();
+
+    print("ACCOUNT PROFILE: $profile");
+
     setState(() {
       created_at = profile['created_at'];
       username = profile['username'];
       bio = profile['bio'];
+      avatarUrl = profile['avatar_url'];
     });
   }
 
@@ -122,8 +135,9 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
 
                   AccountBasicInfoCard(
                     username: username ?? '',
-                    email: userEmail,
+                    email: userEmail ?? '',
                     bio: bio,
+                    avatarUrl: avatarUrl,
                   ),
 
                   // STATS ROW
@@ -207,14 +221,19 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
             pageName: "Account",
             goBackLabel: "Go Back",
             onPressed: () {
-              Navigator.pop(context);
+              // Navigator.pop(context);
+              Navigator.push(context, MaterialPageRoute(builder: (context) => HomePage()));
             },
             icon: 'assets/svgs/gear.svg',
-            onIconPressed: () {
-              Navigator.push(context, 
-                MaterialPageRoute(builder: (context) => 
-                  AccountSettingsPage())
+            onIconPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const AccountSettingsPage(),
+                ),
               );
+
+              loadProfile();
             },
           ),
         ],
@@ -227,12 +246,14 @@ class AccountBasicInfoCard extends StatelessWidget{
   final String username;
   final String email;
   final String? bio;
+  final String? avatarUrl;
 
   const AccountBasicInfoCard({
     super.key,
     required this.username,
     required this.email,
     this.bio,
+    this.avatarUrl,
   });
 
   @override
@@ -247,10 +268,19 @@ class AccountBasicInfoCard extends StatelessWidget{
             shape: BoxShape.circle,
           ),
           clipBehavior: Clip.antiAlias,
-          child: Image.asset(
-            'assets/pfp.png',
-            fit: BoxFit.cover,
-          ),
+          child: avatarUrl != null && avatarUrl!.isNotEmpty
+              ? Image.network(
+                  avatarUrl!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Image.asset(
+                    'assets/pfp.png',
+                    fit: BoxFit.cover,
+                  ),
+                )
+              : Image.asset(
+                  'assets/pfp.png',
+                  fit: BoxFit.cover,
+                ),
         ),
 
         const SizedBox(height: 12),

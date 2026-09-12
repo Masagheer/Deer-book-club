@@ -6,11 +6,15 @@ import 'package:image_picker/image_picker.dart';
 class CustomImagePicker extends StatefulWidget {
   final double imageWidth; 
   final double? editIconWidth;
+  final String? initialImageUrl;
+  final ValueChanged<File?>? onImageSelected;
 
   const CustomImagePicker({
     super.key,
     required this.imageWidth,
     this.editIconWidth,
+    this.initialImageUrl,
+    this.onImageSelected,
   });
 
   @override
@@ -21,6 +25,15 @@ class CustomImagePicker extends StatefulWidget {
 class _CustomImagePickerState extends State<CustomImagePicker> {
   File? selectedImage;
 
+  @override
+  void didUpdateWidget(covariant CustomImagePicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialImageUrl != widget.initialImageUrl &&
+        selectedImage == null) {
+      setState(() {});
+    }
+  }
+
   Future<void> pickImage() async {
 
     final pickedFile = await ImagePicker().pickImage(
@@ -29,9 +42,11 @@ class _CustomImagePickerState extends State<CustomImagePicker> {
     );
 
     if (pickedFile != null) {
+      final image = File(pickedFile.path);
       setState(() {
-        selectedImage = File(pickedFile.path);
+        selectedImage = image;
       });
+      widget.onImageSelected?.call(image);
     }
   }
 
@@ -62,10 +77,20 @@ class _CustomImagePickerState extends State<CustomImagePicker> {
 
               child: selectedImage == null
                   ? ClipOval(
-                      child: Image.asset(
-                        'assets/default_bookclub.png',
-                        fit: BoxFit.cover,
-                      ),
+                      child: widget.initialImageUrl != null &&
+                              widget.initialImageUrl!.isNotEmpty
+                          ? Image.network(
+                              widget.initialImageUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Image.asset(
+                                'assets/pfp.png',
+                                fit: BoxFit.cover,
+                              ),
+                            )
+                          : Image.asset(
+                              'assets/pfp.png',
+                              fit: BoxFit.cover,
+                            ),
                     )
                   : null,
             )
