@@ -20,6 +20,7 @@ import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
+import 'connect_goodreads.dart';
 
 class AccountSettingsPage extends StatefulWidget{
   const AccountSettingsPage({
@@ -384,9 +385,9 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                   SettingsListItem(
                     title: "Connect to Goodreads",
                     onPressed: (){
-                      // Navigator.push(context, 
-                      //   MaterialPageRoute(builder: 
-                      //     (context) => AnnouncementsPage()));
+                      Navigator.push(context, 
+                        MaterialPageRoute(builder: 
+                          (context) => ConnectGoodreads()));
                     },
                   ),
                   SettingsListItem(

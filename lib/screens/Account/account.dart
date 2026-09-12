@@ -8,6 +8,7 @@ import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 // import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
 // import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 
@@ -29,6 +30,7 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
   // final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
   // final userEmail = Supabase.instance.client.auth.currentUser?.userMetadata?['email'];
   String? userEmail;
+  String? goodreadsUrl;
 
   @override
   void initState(){
@@ -70,6 +72,8 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
       bio = loadedProfile?['bio'];
       avatarUrl = loadedProfile['avatar_url'] as String?;
       userEmail = loadedProfile?['email'] as String? ?? user.email;
+      goodreadsUrl = loadedProfile['goodreads_url'] as String?;
+      print("GOODREADS FROM PROFILE: ${loadedProfile['goodreads_url']}");
     });
   }
 
@@ -167,10 +171,26 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
                         label: "Books",
                       ),
 
-                      Image.asset('assets/goodreads.png',
-                      width: 35,
-                      height: 35,
-                      ),
+                      if (goodreadsUrl != null && goodreadsUrl!.isNotEmpty)
+                        GestureDetector(
+                          onTap: () async {
+                            final url = Uri.parse(goodreadsUrl!);
+
+                            try {
+                              await launchUrl(
+                                url,
+                                mode: LaunchMode.externalApplication,
+                              );
+                            } catch (e) {
+                              print("Could not open Goodreads: $e");
+                            }
+                          },
+                          child: Image.asset(
+                            'assets/goodreads.png',
+                            width: 35,
+                            height: 35,
+                          ),
+                        ),
                     ],
                   ),
 
