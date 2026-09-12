@@ -7,10 +7,14 @@ import 'package:deer_bookclub_app/screens/Account/account.dart';
 
 class MainHeaderTab extends StatelessWidget{
   final String pageName;
+  final String? avatarUrl;
+  final VoidCallback? onAccountReturned;
 
   const MainHeaderTab({
     super.key,
     required this.pageName,
+    this.avatarUrl,
+    this.onAccountReturned,
   });
 
   @override
@@ -65,9 +69,12 @@ class MainHeaderTab extends StatelessWidget{
                   ),
                   GestureDetector(
                     onTap: (){
-                      Navigator.push(context, 
-                        MaterialPageRoute(builder: (context) => 
-                          AccountDetailsPage()));
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AccountDetailsPage(),
+                        ),
+                      ).then((_) => onAccountReturned?.call());
                     },
                     child: Container(
                       decoration: BoxDecoration(
@@ -84,11 +91,25 @@ class MainHeaderTab extends StatelessWidget{
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadiusGeometry.circular(999),
-                        child: Image.asset('assets/pfp.png',
-                          width: 43,
-                          height: 43,
-                          fit: BoxFit.cover,
-                        ) 
+                        child: avatarUrl != null && avatarUrl!.isNotEmpty
+                            ? Image.network(
+                                avatarUrl!,
+                                width: 43,
+                                height: 43,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Image.asset(
+                                  'assets/pfp.png',
+                                  width: 43,
+                                  height: 43,
+                                  fit: BoxFit.cover,
+                                ),
+                              )
+                            : Image.asset(
+                                'assets/pfp.png',
+                                width: 43,
+                                height: 43,
+                                fit: BoxFit.cover,
+                              ),
                       )
                     ),
                   ),
@@ -100,4 +121,5 @@ class MainHeaderTab extends StatelessWidget{
       ),
     );
   }
+
 }

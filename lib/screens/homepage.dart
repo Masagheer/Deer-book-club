@@ -41,6 +41,7 @@ class _HomePageState extends State<HomePage> {
   // final Function(String, List<Book>) onSearch;
   List<Book> searchResults = [];
   bool isSearching = false;
+  String? avatarUrl;
 
   // get username of current user
   final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
@@ -56,6 +57,36 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _loadBooks();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+
+    try {
+      final profile = await Supabase.instance.client
+          .from('profiles')
+          .select('avatar_url')
+          .eq('id', user.id)
+          .single();
+      final loadedAvatarUrl = profile['avatar_url'] as String?;
+      print('HOMEPAGE PROFILE AVATAR: $loadedAvatarUrl');
+
+      if (!mounted) return;
+      setState(() {
+        avatarUrl = _cacheBust(loadedAvatarUrl);
+      });
+    } catch (error, stackTrace) {
+      print('HOMEPAGE PROFILE LOAD ERROR: $error');
+      print(stackTrace);
+    }
+  }
+
+  String? _cacheBust(String? url) {
+    if (url == null || url.isEmpty) return url;
+    final separator = url.contains('?') ? '&' : '?';
+    return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
   }
 
   @override
@@ -391,7 +422,11 @@ class _HomePageState extends State<HomePage> {
               binKey: _binKey,
             ),
 
-            MainHeaderTab(pageName: "Home"),
+            MainHeaderTab(
+              pageName: "Home",
+              avatarUrl: avatarUrl,
+              onAccountReturned: _loadProfile,
+              ),
           ],
         ),
       ),

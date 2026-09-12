@@ -59,8 +59,14 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
       created_at = profile['created_at'];
       username = profile['username'];
       bio = profile['bio'];
-      avatarUrl = profile['avatar_url'];
+      avatarUrl = _cacheBust(profile['avatar_url'] as String?);
     });
+  }
+
+  String? _cacheBust(String? url) {
+    if (url == null || url.isEmpty) return url;
+    final separator = url.contains('?') ? '&' : '?';
+    return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
   }
 
   String formatDate(String date){
@@ -351,6 +357,7 @@ class AccountBasicInfoCard extends StatelessWidget{
       ],
     );
   }
+
 }
 
 class BookclubThumbnail extends StatelessWidget{

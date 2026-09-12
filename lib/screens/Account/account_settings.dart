@@ -49,6 +49,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
   // how to get session
   // final currentSession = Supabase.instance.client.auth.currentSession;
 
+  @override
   void initState(){
     super.initState();
     bioController.addListener(_checkForChanges);
@@ -107,7 +108,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
       originalUsername = loadedUsername;
       originalBio = loadedBio;
       originalGender = loadedGender;
-      originalAvatarUrl = loadedAvatarUrl;
+      originalAvatarUrl = _cacheBust(loadedAvatarUrl);
       selectedProfileImage = null;
       selectedGender = Gender.values.cast<Gender?>().firstWhere(
         (value) => value?.name == loadedGender,
@@ -189,7 +190,9 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
         originalGender = selectedGender?.name;
         changesDetected = false;
         selectedProfileImage = null;
-        originalAvatarUrl = avatarUrl ?? originalAvatarUrl;
+        originalAvatarUrl = avatarUrl == null
+          ? originalAvatarUrl
+          : _cacheBust(avatarUrl);
       });
 
     } catch (error) {
@@ -203,6 +206,12 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     usernameController.removeListener(_checkForChanges);
     usernameController.dispose();
     super.dispose();
+  }
+
+  String _cacheBust(String? url) {
+    if (url == null || url.isEmpty) return url ?? '';
+    final separator = url.contains('?') ? '&' : '?';
+    return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
   }
 
   // use supabase signout function
@@ -417,14 +426,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
             pageName: "Account Settings",
             goBackLabel: "Go Back",
             onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const AccountDetailsPage(),
-                ),
-              );
-
-              loadProfile();
+              Navigator.pop(context);
             },
             icon: 'assets/svgs/check.svg',
             onIconPressed: changesDetected ? _saveChanges : null,
