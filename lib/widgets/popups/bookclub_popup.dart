@@ -166,13 +166,32 @@ void showBookclubPopup(BuildContext context) {
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (context) {
-      return const BookclubLeavePopup();
+      return BookclubLeavePopup(
+        question: "Are you sure you wanna leave this bookclub?",
+        firstButtonText: "Leave Bookclub",
+        secondButtonText: "Stay in Bookclub",
+        firstButtonOnPressed: () {},
+        secondButtonOnPressed: () {},
+      );
     },
   );
 }
 
 class BookclubLeavePopup extends StatelessWidget {
-  const BookclubLeavePopup({super.key});
+  final String question;
+  final String firstButtonText;
+  final String secondButtonText;
+  final VoidCallback firstButtonOnPressed;
+  final VoidCallback secondButtonOnPressed;
+
+  const BookclubLeavePopup({
+    super.key,
+    required this.question,
+    required this.firstButtonText,
+    required this.secondButtonText,
+    required this.firstButtonOnPressed,
+    required this.secondButtonOnPressed,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +242,8 @@ class BookclubLeavePopup extends StatelessWidget {
                     children: [
                       const SizedBox(height: 25),
                       Text(
-                        "Are you sure you wanna leave this Bookclub?",
+                        question,
+                        // "Are you sure you wanna leave this Bookclub?",
                         textAlign: TextAlign.center,
                         style: GoogleFonts.breeSerif(
                           fontSize: 22,
@@ -234,13 +254,13 @@ class BookclubLeavePopup extends StatelessWidget {
                       const SizedBox(height: 34),
 
                       GradientButton(
-                        label: "Leave Bookclub",
-                        onPressed: () => Navigator.pop(context),
+                        label: firstButtonText,
+                        onPressed: firstButtonOnPressed,
                       ),
                       const SizedBox(height: 10),
                       SecondaryButton(
-                        label: "Stay in Bookclub",
-                        onPressed: (){},  
+                        label: secondButtonText,
+                        onPressed: secondButtonOnPressed,  
                       ),
                     ],
                   ),

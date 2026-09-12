@@ -345,7 +345,13 @@ void showBookclubPopup(BuildContext context) {
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (context) {
-      return const BookclubLeavePopup();
+      return BookclubLeavePopup(
+        question: "Are you sure you wanna leave this bookclub?",
+        firstButtonText: "Leave Bookclub",
+        secondButtonText: "Stay in Bookclub",
+        firstButtonOnPressed: () {},
+        secondButtonOnPressed: () {},
+      );
     },
   );
 }

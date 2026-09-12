@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'package:deer_bookclub_app/screens/Auth/login_page.dart';
+import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'contact_us_page.dart';
 import 'report_an_issue.dart';
-import 'account.dart';
 // import 'package:table_calendar/table_calendar.dart';
 import 'package:deer_bookclub_app/widgets/Fields/image_picker.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
@@ -226,6 +226,49 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     }
   }
 
+  // delete account function
+  Future<void> deleteAccount() async {
+    try {
+      final response = await Supabase.instance.client.functions.invoke(
+        'delete-account',
+      );
+
+      print("Account deleted successfully");
+
+      await Supabase.instance.client.auth.signOut();
+
+      if (mounted) {
+        // 👇 FIX: Use MaterialPageRoute instead of '/login'
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => LoginPage()),
+          (route) => false,
+        );
+      }
+    } catch (e) {
+      print("Failed to delete account: $e");
+    }
+  }
+
+  void confirmationDeleteBottomSheet(){
+    showModalBottomSheet(
+      context: context, 
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => BookclubLeavePopup(
+        question: "Are you sure you wanna delete your account forever?",
+        firstButtonText: "Yes, Delete",
+        firstButtonOnPressed: () async {
+          await deleteAccount();
+        },
+        secondButtonText: "No, Don't Delete",
+        secondButtonOnPressed: () {
+          Navigator.pop(context);
+        },
+      )
+    );
+  }
+
   void dispose(){
     bioController.removeListener(_checkForChanges);
     bioController.dispose();
@@ -438,7 +481,9 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                       description: "If you choose to delete this account, you will lose access to your bookclubs, friends etc.",
                       link: "Delete Account Permenantly",
                       spacing: 22,
-                      onTap: () {},
+                      onTap: () {
+                        confirmationDeleteBottomSheet();
+                      },
                     ),
                   )
                   
