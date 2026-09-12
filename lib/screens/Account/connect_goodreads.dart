@@ -18,14 +18,25 @@ class _ConnectGoodreadsPage extends State<ConnectGoodreads> {
   final goodreadsUrl = TextEditingController();
   String? urlError;
 
-  Future<void> SaveGoodreadsUrl() async {
+  Future<bool> SaveGoodreadsUrl() async {
     final user = Supabase.instance.client.auth.currentUser;
 
     if (user == null) {
-      return;
+      return false;
     }
 
     final url = goodreadsUrl.text.trim();
+
+    if (!url.startsWith('https://www.goodreads.com/user/show/')) {
+      setState(() {
+        urlError = "Please enter a valid Goodreads profile URL";
+      });
+      return false;
+    }
+
+    setState(() {
+      urlError = null;
+    });
 
     final updates = {
       'goodreads_url': url,
@@ -40,11 +51,12 @@ class _ConnectGoodreadsPage extends State<ConnectGoodreads> {
 
     updatedProfile['email'] = user.email;
 
-    // update the cache as well
     await ProfileCacheService.save(user.id, updatedProfile);
 
     print("PROFILE SAVED");
     print("GOODREADS URL SAVED: $url");
+
+    return true;
   }
 
   @override
@@ -79,7 +91,9 @@ class _ConnectGoodreadsPage extends State<ConnectGoodreads> {
                             // Email
               CustomInputField(
                 textController: goodreadsUrl,
-                label: "Goodreads Url"
+                label: "Goodreads Url",
+                enableError: urlError != null,
+                errorMessage: urlError,
               ),
               SizedBox(height: 10,),
 
@@ -88,7 +102,10 @@ class _ConnectGoodreadsPage extends State<ConnectGoodreads> {
                 label: "Enter",
                 onPressed: () async {
                   await SaveGoodreadsUrl();
-                  Navigator.pop(context);
+
+                  if (urlError == null) {
+                    Navigator.pop(context);
+                  }
                 },
               ),
 
