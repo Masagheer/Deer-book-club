@@ -19,6 +19,7 @@ import 'package:deer_bookclub_app/widgets/tiles/settings_list_item.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
+import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 
 class AccountSettingsPage extends StatefulWidget{
   const AccountSettingsPage({
@@ -89,11 +90,19 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     }
 
     try {
-      final profile = await Supabase.instance.client
-          .from('profiles')
-          .select()
-          .eq('id', user.id)
-          .single();
+      var profile = await ProfileCacheService.load(user.id);
+      if (profile != null) {
+        print('SETTINGS PROFILE: loaded from local cache');
+      } else {
+        profile = await Supabase.instance.client
+            .from('profiles')
+            .select()
+            .eq('id', user.id)
+            .single();
+        profile['email'] = user.email;
+        await ProfileCacheService.save(user.id, profile);
+        print('SETTINGS PROFILE: loaded from Supabase and cached');
+      }
 
       final loadedUsername = profile['username'] as String? ?? '';
       final loadedBio = profile['bio'] as String? ?? '';
@@ -181,6 +190,22 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
           .from('profiles')
           .update(updates)
           .eq('id', user.id);
+
+        if (avatarUrl != null && selectedProfileImage != null) {
+          await ProfileCacheService.cacheAvatarFromFile(
+            user.id,
+            avatarUrl,
+            selectedProfileImage!,
+          );
+        }
+
+        final cachedProfile = await ProfileCacheService.load(user.id) ?? {};
+        cachedProfile.addAll(updates);
+        if (avatarUrl != null) {
+          cachedProfile['avatar_url'] = _cacheBust(avatarUrl);
+        }
+        cachedProfile['email'] = cachedProfile['email'] ?? user.email;
+        await ProfileCacheService.save(user.id, cachedProfile);
 
       print("PROFILE SAVED");
 

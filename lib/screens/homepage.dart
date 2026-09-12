@@ -20,6 +20,7 @@ import 'package:deer_bookclub_app/widgets/headers/main_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -42,6 +43,7 @@ class _HomePageState extends State<HomePage> {
   List<Book> searchResults = [];
   bool isSearching = false;
   String? avatarUrl;
+  String? avatarFilePath;
 
   // get username of current user
   final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
@@ -65,28 +67,36 @@ class _HomePageState extends State<HomePage> {
     if (user == null) return;
 
     try {
-      final profile = await Supabase.instance.client
-          .from('profiles')
-          .select('avatar_url')
-          .eq('id', user.id)
-          .single();
+      var profile = await ProfileCacheService.load(user.id);
+      if (profile != null) {
+        print('HOMEPAGE PROFILE: loaded from local cache');
+      } else {
+        profile = await Supabase.instance.client
+            .from('profiles')
+            .select()
+            .eq('id', user.id)
+            .single();
+        profile['email'] = user.email;
+        await ProfileCacheService.save(user.id, profile);
+        print('HOMEPAGE PROFILE: loaded from Supabase and cached');
+      }
       final loadedAvatarUrl = profile['avatar_url'] as String?;
       print('HOMEPAGE PROFILE AVATAR: $loadedAvatarUrl');
 
+      final loadedAvatarFilePath = await ProfileCacheService.cacheAvatarFromUrl(
+        user.id,
+        loadedAvatarUrl,
+      );
+
       if (!mounted) return;
       setState(() {
-        avatarUrl = _cacheBust(loadedAvatarUrl);
+        avatarUrl = loadedAvatarUrl;
+        avatarFilePath = loadedAvatarFilePath;
       });
     } catch (error, stackTrace) {
       print('HOMEPAGE PROFILE LOAD ERROR: $error');
       print(stackTrace);
     }
-  }
-
-  String? _cacheBust(String? url) {
-    if (url == null || url.isEmpty) return url;
-    final separator = url.contains('?') ? '&' : '?';
-    return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
   }
 
   @override
@@ -425,6 +435,7 @@ class _HomePageState extends State<HomePage> {
             MainHeaderTab(
               pageName: "Home",
               avatarUrl: avatarUrl,
+              avatarFilePath: avatarFilePath,
               onAccountReturned: _loadProfile,
               ),
           ],

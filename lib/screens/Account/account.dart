@@ -7,6 +7,7 @@ import 'account_settings.dart';
 import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
+import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 // import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
 // import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 
@@ -27,7 +28,7 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
   String? avatarUrl;
   // final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
   // final userEmail = Supabase.instance.client.auth.currentUser?.userMetadata?['email'];
-  final userEmail = Supabase.instance.client.auth.currentUser?.email;
+  String? userEmail;
 
   @override
   void initState(){
@@ -47,26 +48,29 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
 
     print("ACCOUNT USER ID: ${user.id}");
 
-    final profile = await Supabase.instance.client
-        .from('profiles')
-        .select()
-        .eq('id', user.id)
-        .single();
+    var profile = await ProfileCacheService.load(user.id);
+    if (profile != null) {
+      print("ACCOUNT PROFILE: loaded from local cache");
+    } else {
+      profile = await Supabase.instance.client
+          .from('profiles')
+          .select()
+          .eq('id', user.id)
+          .single();
+      profile['email'] = user.email;
+      await ProfileCacheService.save(user.id, profile);
+      print("ACCOUNT PROFILE: loaded from Supabase and cached");
+    }
 
-    print("ACCOUNT PROFILE: $profile");
+    final loadedProfile = profile;
 
     setState(() {
-      created_at = profile['created_at'];
-      username = profile['username'];
-      bio = profile['bio'];
-      avatarUrl = _cacheBust(profile['avatar_url'] as String?);
+      created_at = loadedProfile?['created_at'];
+      username = loadedProfile?['username'];
+      bio = loadedProfile?['bio'];
+      avatarUrl = loadedProfile['avatar_url'] as String?;
+      userEmail = loadedProfile?['email'] as String? ?? user.email;
     });
-  }
-
-  String? _cacheBust(String? url) {
-    if (url == null || url.isEmpty) return url;
-    final separator = url.contains('?') ? '&' : '?';
-    return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
   }
 
   String formatDate(String date){

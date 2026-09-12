@@ -2,18 +2,21 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'dart:io';
 import 'package:deer_bookclub_app/screens/Notificcations/notifications.dart';
 import 'package:deer_bookclub_app/screens/Account/account.dart';
 
 class MainHeaderTab extends StatelessWidget{
   final String pageName;
   final String? avatarUrl;
+  final String? avatarFilePath;
   final VoidCallback? onAccountReturned;
 
   const MainHeaderTab({
     super.key,
     required this.pageName,
     this.avatarUrl,
+    this.avatarFilePath,
     this.onAccountReturned,
   });
 
@@ -91,7 +94,15 @@ class MainHeaderTab extends StatelessWidget{
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadiusGeometry.circular(999),
-                        child: avatarUrl != null && avatarUrl!.isNotEmpty
+                        child: avatarFilePath != null
+                            ? Image.file(
+                                File(avatarFilePath!),
+                                width: 43,
+                                height: 43,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => _networkAvatar(),
+                              )
+                            : avatarUrl != null && avatarUrl!.isNotEmpty
                             ? Image.network(
                                 avatarUrl!,
                                 width: 43,
@@ -119,6 +130,27 @@ class MainHeaderTab extends StatelessWidget{
           ),
         ),
       ),
+    );
+  }
+
+  Widget _networkAvatar() {
+    return avatarUrl != null && avatarUrl!.isNotEmpty
+        ? Image.network(
+            avatarUrl!,
+            width: 43,
+            height: 43,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => _defaultAvatar(),
+          )
+        : _defaultAvatar();
+  }
+
+  Widget _defaultAvatar() {
+    return Image.asset(
+      'assets/pfp.png',
+      width: 43,
+      height: 43,
+      fit: BoxFit.cover,
     );
   }
 
