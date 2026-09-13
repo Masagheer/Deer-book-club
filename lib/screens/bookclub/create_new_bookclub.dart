@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'bookclubs_page.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
@@ -17,6 +18,73 @@ class CreateNewBookclubPage extends StatefulWidget {
 }
 
 class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
+  final bookclubNameController = TextEditingController();
+  final bookclubBioController = TextEditingController();
+
+  File? selectedImage;
+
+  String? bookclubName;
+  String? bookclubBio;
+
+  Future<void> createBookclub() async { 
+    final user = Supabase.instance.client.auth.currentUser; 
+    if (user == null) { 
+      throw Exception('You must be logged in to create a bookclub.'); 
+    } 
+    
+    final name = bookclubNameController.text.trim(); 
+    final bio = bookclubBioController.text.trim(); 
+    
+    if (name.isEmpty) { 
+      ScaffoldMessenger.of(context).showSnackBar( 
+        const SnackBar( 
+          content: Text('Please enter a bookclub name.'), 
+          ), 
+        ); 
+        
+        return; 
+      } 
+
+      try { 
+        await Supabase.instance.client.from('bookclubs').insert({
+           'name': name, 
+           'bio': bio.isEmpty ? null : bio, 
+           'image_url': null, 
+           'owner_id': user.id, 
+          }); 
+        if (!mounted) return; 
+        SuccessBottomSheetPopup( context, 
+        title: "Successful!", 
+        paragraph: "Your Bookclub was created\nsuccessfully", 
+        buttonText: "Done", 
+        onPressed: () { 
+          Navigator.pushReplacement( context, 
+            MaterialPageRoute( builder: (context) => 
+            const BookclubPage(), 
+            ), 
+          ); 
+        }, 
+      ); 
+      } on PostgrestException catch (e) { 
+        if (!mounted) return; 
+        ScaffoldMessenger.of(context).showSnackBar( 
+          SnackBar( content: Text(e.message), 
+          ), 
+        ); 
+      } catch (e) { 
+        if (!mounted) return; 
+        ScaffoldMessenger.of(context).showSnackBar( 
+          SnackBar( content: Text('Something went wrong: $e'), ), 
+        ); 
+      } 
+    } 
+    
+    
+    @override void dispose() { 
+      bookclubNameController.dispose(); 
+      bookclubBioController.dispose(); 
+      super.dispose(); 
+    }
 
   @override
   Widget build(BuildContext context) {
@@ -35,31 +103,27 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
                   
 
                   // Form
-                  BookclubImagePicker(imageWidth: 210,),
+                  BookclubImagePicker(
+                    imageWidth: 160,
+
+                    // Give the selected image back to the page
+                    onImageSelected: (image){
+                      setState(() {
+                        selectedImage = image;
+                      });
+                    }
+                    ),
                   SizedBox(height: 30,),
-                  CustomInputField(label: "Bookclub Name"),
+                  CustomInputField(textController: bookclubNameController, label: "Bookclub Name"),
                   SizedBox(height: 20,),
-                  CustomTextareaField(label: "Bookclub Bio(optional)", controller: TextEditingController(),),
+                  CustomTextareaField(controller: bookclubBioController, label: "Bookclub Bio(optional)"),
                   SizedBox(height: 20,),
 
                   // CTA Button
                   GradientButton(
                       label: "Create Bookclub",
                       onPressed: () {
-                        SuccessBottomSheetPopup(
-                          context, 
-                          title: "Successful!", 
-                          paragraph: "Your Bookclub was created\n successfully",
-                          buttonText: "Done",
-                          onPressed: () => {
-                            Navigator.push(
-                              context, MaterialPageRoute(
-                                builder: (context) => 
-                                const BookclubPage()
-                              )
-                            ),
-                          },
-                        );
+                        createBookclub();
                       },
                     )
                 ],
@@ -83,11 +147,13 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
 class BookclubImagePicker extends StatefulWidget {
   final double imageWidth; 
   final double? editIconWidth;
+  final ValueChanged<File?>? onImageSelected;
 
   const BookclubImagePicker({
     super.key,
     required this.imageWidth,
     this.editIconWidth,
+    this.onImageSelected,
   });
 
   @override
@@ -107,9 +173,12 @@ class _BookclubImagePickerState extends State<BookclubImagePicker> {
     );
 
     if (pickedFile != null) {
+      final image = File(pickedFile.path);
       setState(() {
-        selectedImage = File(pickedFile.path);
+        selectedImage = image;
       });
+
+      widget.onImageSelected?.call(image);
     }
   }
 

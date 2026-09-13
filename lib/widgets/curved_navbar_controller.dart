@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/screens/homepage.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclubs_page.dart';
+import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart';
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 
 class CurvedNavbar extends StatefulWidget {
@@ -158,7 +159,15 @@ class _CustomNavbarState extends State<CurvedNavbar>
                                   height: 1, color: Color(0xFFE6E6E6)),
                               _menuButton(
                                 title: "Create Booclub",
-                                onTap: () {},
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          const CreateNewBookclubPage(),
+                                    ),
+                                  );
+                                },
                               ),
                             ],
                           ),
