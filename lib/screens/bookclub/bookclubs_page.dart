@@ -319,6 +319,7 @@ class BookclubsListing extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (context) =>
                         BookclubDetailsPage(
+                          bookclubId: bookclubId,
                       // We'll use this ID when we
                       // connect the details page.
                       // bookclubId: bookclubId,
