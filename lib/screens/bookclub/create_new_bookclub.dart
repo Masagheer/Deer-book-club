@@ -7,7 +7,6 @@ import 'bookclubs_page.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
-import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 
 class CreateNewBookclubPage extends StatefulWidget {
@@ -26,65 +25,88 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
   String? bookclubName;
   String? bookclubBio;
 
-  Future<void> createBookclub() async { 
-    final user = Supabase.instance.client.auth.currentUser; 
-    if (user == null) { 
-      throw Exception('You must be logged in to create a bookclub.'); 
-    } 
-    
-    final name = bookclubNameController.text.trim(); 
-    final bio = bookclubBioController.text.trim(); 
-    
-    if (name.isEmpty) { 
-      ScaffoldMessenger.of(context).showSnackBar( 
-        const SnackBar( 
-          content: Text('Please enter a bookclub name.'), 
-          ), 
-        ); 
-        
-        return; 
-      } 
+  Future<bool> createBookclub() async {
+    final user = Supabase.instance.client.auth.currentUser;
 
-      try { 
-        await Supabase.instance.client.from('bookclubs').insert({
-           'name': name, 
-           'bio': bio.isEmpty ? null : bio, 
-           'image_url': null, 
-           'owner_id': user.id, 
-          }); 
-        if (!mounted) return; 
-        SuccessBottomSheetPopup( context, 
-        title: "Successful!", 
-        paragraph: "Your Bookclub was created\nsuccessfully", 
-        buttonText: "Done", 
-        onPressed: () { 
-          Navigator.pushReplacement( context, 
-            MaterialPageRoute( builder: (context) => 
-            const BookclubPage(), 
-            ), 
-          ); 
-        }, 
-      ); 
-      } on PostgrestException catch (e) { 
-        if (!mounted) return; 
-        ScaffoldMessenger.of(context).showSnackBar( 
-          SnackBar( content: Text(e.message), 
-          ), 
-        ); 
-      } catch (e) { 
-        if (!mounted) return; 
-        ScaffoldMessenger.of(context).showSnackBar( 
-          SnackBar( content: Text('Something went wrong: $e'), ), 
-        ); 
-      } 
-    } 
-    
-    
-    @override void dispose() { 
-      bookclubNameController.dispose(); 
-      bookclubBioController.dispose(); 
-      super.dispose(); 
+    if (user == null) {
+      return false;
     }
+
+    final name = bookclubNameController.text.trim();
+    final bio = bookclubBioController.text.trim();
+
+    if (name.isEmpty) {
+      // Your existing validation/error handling here
+      return false;
+    }
+
+    try {
+      // 1. Create the bookclub and get its ID
+      final bookclub = await Supabase.instance.client
+          .from('bookclubs')
+          .insert({
+            'name': name,
+            'bio': bio.isEmpty ? null : bio,
+            'image_url': null,
+            'owner_id': user.id,
+          })
+          .select('id')
+          .single();
+
+      final bookclubId = bookclub['id'] as String;
+
+      // 2. Upload the image if the user selected one
+      if (selectedImage != null) {
+        final filePath = '$bookclubId/image.jpg';
+
+        await Supabase.instance.client.storage
+            .from('bookclub-images')
+            .upload(
+              filePath,
+              selectedImage!,
+              fileOptions: const FileOptions(
+                contentType: 'image/jpeg',
+                upsert: true,
+              ),
+            );
+
+        // 3. Get the public URL
+        final imageUrl = Supabase.instance.client.storage
+            .from('bookclub-images')
+            .getPublicUrl(filePath);
+
+        // 4. Save the URL in the bookclub row
+        await Supabase.instance.client
+            .from('bookclubs')
+            .update({
+              'image_url': imageUrl,
+            })
+            .eq('id', bookclubId);
+      }
+
+      // 5. Success
+      if (mounted) {
+        // Your existing success popup/navigation here
+      }
+
+      return true;
+    } on PostgrestException catch (error) {
+      print('Failed to create bookclub: ${error.message}');
+      return false;
+    } on StorageException catch (error) {
+      print('Failed to upload bookclub image: ${error.message}');
+      return false;
+    } catch (error) {
+      print('Failed to create bookclub: $error');
+      return false;
+    }
+  }
+    
+  @override void dispose() { 
+    bookclubNameController.dispose(); 
+    bookclubBioController.dispose(); 
+    super.dispose(); 
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -122,8 +144,17 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
                   // CTA Button
                   GradientButton(
                       label: "Create Bookclub",
-                      onPressed: () {
-                        createBookclub();
+                      onPressed: () async {
+                        final created = await createBookclub();
+
+                        if (!mounted || !created) return;
+
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const BookclubPage(),
+                          ),
+                        );
                       },
                     )
                 ],
@@ -134,8 +165,7 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
             pageName: "Create Bookclub",
             goBackLabel: "Cancel",
             onPressed: () {
-              Navigator.push(context, 
-              MaterialPageRoute(builder: (context) => const BookclubPage()));
+              Navigator.pop(context);
             },
           ),
         ],

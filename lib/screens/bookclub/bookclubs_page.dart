@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'create_new_bookclub.dart';
 import 'bookclub_details_page.dart';
+
 import 'package:deer_bookclub_app/widgets/Fields/search_bar.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
 import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
@@ -16,11 +19,130 @@ class BookclubPage extends StatefulWidget {
   State<BookclubPage> createState() => _BookclubPageState();
 }
 
-class _BookclubPageState extends State<BookclubPage>{
-  // HOME is active
+class _BookclubPageState extends State<BookclubPage> {
   int selectedIndex = 1;
+
   bool isMenuOpen = false;
-  int bookclubsCount = 10;
+
+  List<Map<String, dynamic>> bookclubs = [];
+
+  bool isLoading = true;
+
+  final supabase = Supabase.instance.client;
+
+  @override
+  void initState() {
+    super.initState();
+    fetchBookclubs();
+  }
+
+  Future<void> fetchBookclubs() async {
+    try {
+      final user = supabase.auth.currentUser;
+
+      if (user == null) {
+        if (!mounted) return;
+
+        setState(() {
+          bookclubs = [];
+          isLoading = false;
+        });
+
+        return;
+      }
+
+      /*
+       * Get only the bookclubs that this user belongs to.
+       *
+       * We query bookclub_members first because this table
+       * tells us:
+       *
+       * - which clubs the user belongs to
+       * - what role they have in each club
+       *
+       * We then fetch the corresponding bookclub information.
+       */
+      final response = await supabase
+          .from('bookclub_members')
+          .select('''
+            role,
+            bookclubs (
+              id,
+              name,
+              bio,
+              image_url,
+              owner_id,
+              created_at
+            )
+          ''')
+          .eq('user_id', user.id)
+          .eq('status', 'active');
+
+      if (!mounted) return;
+
+      final List<Map<String, dynamic>> fetchedBookclubs = [];
+
+      for (final membership in response) {
+        final bookclub = membership['bookclubs'];
+
+        if (bookclub == null) {
+          continue;
+        }
+
+        fetchedBookclubs.add({
+          'id': bookclub['id'],
+          'name': bookclub['name'],
+          'bio': bookclub['bio'],
+          'image_url': bookclub['image_url'],
+          'owner_id': bookclub['owner_id'],
+          'created_at': bookclub['created_at'],
+
+          // This is the user's role in this particular club.
+          'role': membership['role'],
+        });
+      }
+
+      setState(() {
+        bookclubs = fetchedBookclubs;
+        isLoading = false;
+      });
+    } on PostgrestException catch (error) {
+      debugPrint(
+        'Failed to fetch bookclubs: ${error.message}',
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        bookclubs = [];
+        isLoading = false;
+      });
+    } catch (error) {
+      debugPrint(
+        'Failed to fetch bookclubs: $error',
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        bookclubs = [];
+        isLoading = false;
+      });
+    }
+  }
+
+  Future<void> openCreateBookclub() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const CreateNewBookclubPage(),
+      ),
+    );
+
+    // Fetch the clubs again after returning from the
+    // create-bookclub page.
+    await fetchBookclubs();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,140 +154,189 @@ class _BookclubPageState extends State<BookclubPage>{
           // Main scrollable content
           SafeArea(
             child: SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 180),
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                ),
                 child: Column(
                   children: [
-                    SizedBox(height: 69,),
+                    const SizedBox(height: 69),
 
                     // Search bar
                     CustomSearchBar(
-                      placeholder: "Search for Bookclubs", 
+                      placeholder: "Search for Bookclubs",
                       filter: false,
-                      books: [],
-                      onSearch: (p0, p1) {
-                        
-                      },
+                      books: const [],
+                      onSearch: (p0, p1) {},
                     ),
 
-                    bookclubsCount == 0 
-                    ? BookclubpageEmptyState()
-                    : BookclubsListing()
-                    ,
+                    if (isLoading)
+                      const Padding(
+                        padding: EdgeInsets.only(
+                          top: 100,
+                        ),
+                        child: CircularProgressIndicator(),
+                      )
+                    else if (bookclubs.isEmpty)
+                      BookclubpageEmptyState(
+                        onCreateBookclub: openCreateBookclub,
+                      )
+                    else
+                      BookclubsListing(
+                        bookclubs: bookclubs,
+                        onCreateBookclub: openCreateBookclub,
+                      ),
                   ],
                 ),
               ),
-            )
+            ),
           ),
 
-          // Navbar start
+          // Navbar
           CurvedNavbar(
             controller: LibraryEditController(),
-            selectedIndex: selectedIndex, 
+            selectedIndex: selectedIndex,
             onChanged: (index) {
               setState(() {
                 selectedIndex = index;
               });
             },
-            onUploadBook: () {
-              
-            },
+            onUploadBook: () {},
+            onBookclubCreated: fetchBookclubs,
           ),
 
           // Header
-          MainHeaderTab(pageName: "Bookclubs",)
+          const MainHeaderTab(
+            pageName: "Bookclubs",
+          ),
         ],
       ),
     );
   }
 }
 
-class BookclubpageEmptyState extends StatelessWidget{
+class BookclubpageEmptyState extends StatelessWidget {
+  final VoidCallback onCreateBookclub;
+
   const BookclubpageEmptyState({
-    super.key
+    super.key,
+    required this.onCreateBookclub,
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SizedBox(height: 75),
-        EmptyState(
-          message: "You don’t have any\n bookclubs yet", 
-          imageURL: 'assets/empty_states/No_books_empty_crop.png'
+        const SizedBox(height: 75),
+
+        const EmptyState(
+          message: "You don’t have any\n bookclubs yet",
+          imageURL:
+              'assets/empty_states/No_books_empty_crop.png',
         ),
-        SizedBox(height: 75),
+
+        const SizedBox(height: 75),
+
         PlusButton(
-          label: "Create a new bookclub", 
-          onTap: (){
-            Navigator.push(
-              context, MaterialPageRoute(
-                builder: (context) => CreateNewBookclubPage()));
-          } 
+          label: "Create a new bookclub",
+          onTap: onCreateBookclub,
         ),
       ],
     );
   }
 }
 
-class BookclubsListing extends StatelessWidget{
-  const BookclubsListing({super.key});
+class BookclubsListing extends StatelessWidget {
+  final List<Map<String, dynamic>> bookclubs;
+  final VoidCallback onCreateBookclub;
+
+  const BookclubsListing({
+    super.key,
+    required this.bookclubs,
+    required this.onCreateBookclub,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Column(
-        children: [
-          SizedBox(height: 20,),
-          BookclubCard(
-            bookclubName: "Deer Bookclub",
-            bookclubImage: 'assets/default_bookclub.png',
-            currentBookx: 1,
-            isCreator: true,
-            onTap: () {
-              Navigator.push(
-                context, MaterialPageRoute(
-                  builder: (context) => BookclubDetailsPage()
-                )
-              );
-            },
-          ),
-          SizedBox(height: 10,),
-          BookclubCard(
-            bookclubName: "Deer Bookclub",
-            bookclubImage: 'assets/default_bookclub.png',
-            currentBookx: 10,
-            isCreator: false,
-            onTap: () {
-              Navigator.push(
-                context, MaterialPageRoute(
-                  builder: (context) => BookclubDetailsPage()
-                )
-              );
-            },
-          ),
-          SizedBox(height: 10,),
-          BookclubCard(
-            bookclubName: "Deet Bookclub",
-            bookclubImage: 'assets/default_bookclub.png',
-            isCreator: false,
-            onTap: () {
-              Navigator.push(
-                context, MaterialPageRoute(
-                  builder: (context) => BookclubDetailsPage()
-                )
-              );
-            },
-          ),
-          SizedBox(height: 10,),
-          PlusButton(
-            label: "Create a new bookclub", 
-            onTap: (){
-            Navigator.push(
-              context, MaterialPageRoute(
-                builder: (context) => CreateNewBookclubPage()));
-            }
-          ),
-        ],
-      );
+      children: [
+        const SizedBox(height: 20),
+
+        ...bookclubs.map((bookclub) {
+          final String bookclubId =
+              bookclub['id'] as String;
+
+          final String bookclubName =
+              bookclub['name'] as String;
+
+          final String? imageUrl =
+              bookclub['image_url'] as String?;
+
+          final String role =
+              bookclub['role'] as String;
+
+          /*
+           * Only owners and admins get the edit pen.
+           *
+           * Members do not.
+           */
+          final bool canEdit =
+              role == 'owner' || role == 'admin';
+
+          return Padding(
+            padding: const EdgeInsets.only(
+              bottom: 10,
+            ),
+            child: BookclubCard(
+              bookclubName: bookclubName,
+
+              /*
+               * If the club has an uploaded image,
+               * pass the Supabase URL.
+               *
+               * Otherwise use the default asset.
+               */
+              bookclubImage:
+                  imageUrl ??
+                  'assets/default_bookclub.png',
+
+              /*
+               * Books aren't implemented yet,
+               * so this is temporarily 0.
+               */
+              currentBookx: 0,
+
+              /*
+               * Owner/admin = pen.
+               * Member = no pen.
+               */
+              isCreator: canEdit,
+
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        BookclubDetailsPage(
+                      // We'll use this ID when we
+                      // connect the details page.
+                      // bookclubId: bookclubId,
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        }),
+
+        const SizedBox(height: 10),
+
+        PlusButton(
+          label: "Create a new bookclub",
+          onTap: onCreateBookclub,
+        ),
+      ],
+    );
   }
 }

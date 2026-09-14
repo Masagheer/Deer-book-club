@@ -12,6 +12,7 @@ class CurvedNavbar extends StatefulWidget {
   final Function(int) onChanged;
   final VoidCallback onUploadBook;
   final LibraryEditController controller;
+  final VoidCallback? onBookclubCreated;
 
   /// Lets the parent measure this button's on-screen position so it can
   /// compute drag proximity while a book is being dragged toward it.
@@ -23,6 +24,7 @@ class CurvedNavbar extends StatefulWidget {
     required this.onChanged,
     required this.onUploadBook,
     required this.controller,
+    this.onBookclubCreated,
     this.binKey,
   });
 
@@ -159,14 +161,18 @@ class _CustomNavbarState extends State<CurvedNavbar>
                                   height: 1, color: Color(0xFFE6E6E6)),
                               _menuButton(
                                 title: "Create Booclub",
-                                onTap: () {
-                                  Navigator.push(
+                                onTap: () async {
+                                  final created = await Navigator.push<bool>(
                                     context,
                                     MaterialPageRoute(
                                       builder: (context) =>
                                           const CreateNewBookclubPage(),
                                     ),
                                   );
+
+                                  if (created == true) {
+                                    widget.onBookclubCreated?.call();
+                                  }
                                 },
                               ),
                             ],
