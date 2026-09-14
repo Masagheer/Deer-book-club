@@ -21,27 +21,26 @@ class BookclubCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Supabase images are URLs.
+    // Default/fallback images are local Flutter assets.
+    final bool isNetworkImage = bookclubImage.startsWith('http');
+
     return GestureDetector(
       onTap: onTap,
-
       child: Container(
         height: 68,
         padding: const EdgeInsets.symmetric(
           horizontal: 10,
           vertical: 10,
         ),
-
         decoration: BoxDecoration(
           color: Colors.white,
-
           borderRadius: BorderRadius.circular(10),
-
           border: Border.all(
             color: Colors.black.withOpacity(0.08),
             width: 1.2,
           ),
         ),
-
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -54,50 +53,63 @@ class BookclubCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Image.asset(bookclubImage,
-                  fit: BoxFit.cover,
-                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: isNetworkImage
+                      ? Image.network(
+                          bookclubImage,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Image.asset(
+                              'assets/default_bookclub.png',
+                              fit: BoxFit.cover,
+                            );
+                          },
+                        )
+                      : Image.asset(
+                          bookclubImage,
+                          fit: BoxFit.cover,
+                        ),
                 ),
+
                 const SizedBox(width: 10),
+
                 Column(
-                  mainAxisAlignment: MainAxisAlignment.center, // ← center vertically
-                  crossAxisAlignment: CrossAxisAlignment.start, // ← align left
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(bookclubName,
+                    Text(
+                      bookclubName,
                       style: GoogleFonts.breeSerif(
                         fontSize: 13,
                         color: Colors.black,
                       ),
                     ),
-                    currentBookx != null // ← flipped from == to !=
-                    ? Text(
-                      currentBookx == 1
-                      ? "$currentBookx book currently being read"
-                      : "$currentBookx books currently being read",
-                      style: GoogleFonts.figtree(
-                        fontSize: 10,
-                        color: Color(0xFFA2A2A2),
-                      ),
-                    )
-                    : SizedBox(),
+
+                    currentBookx != null
+                        ? Text(
+                            currentBookx == 1
+                                ? "$currentBookx book currently being read"
+                                : "$currentBookx books currently being read",
+                            style: GoogleFonts.figtree(
+                              fontSize: 10,
+                              color: const Color(0xFFA2A2A2),
+                            ),
+                          )
+                        : const SizedBox(),
                   ],
                 ),
               ],
             ),
 
             isCreator
-            ? GestureDetector(
-              onTap: () {
-                
-              },
-              child: SvgPicture.asset('assets/svgs/edit_pen.svg',
-              width: 15,
-              ),
-            )
-            : SizedBox(),
-
-            // SizedBox(width: 5,),
-            
+                ? GestureDetector(
+                    onTap: () {},
+                    child: SvgPicture.asset(
+                      'assets/svgs/edit_pen.svg',
+                      width: 15,
+                    ),
+                  )
+                : const SizedBox(),
           ],
         ),
       ),
