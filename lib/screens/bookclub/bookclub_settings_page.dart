@@ -128,9 +128,11 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       setState(() {
         originalName = nameController.text.trim();
         originalBio = bioController.text.trim();
-
         changesDetected = false;
       });
+
+      // Tell BookclubDetailsPage that the bookclub was updated.
+      Navigator.pop(context, 'updated');
     } catch (error) {
       print('ERROR SAVING BOOKCLUB: $error');
     }

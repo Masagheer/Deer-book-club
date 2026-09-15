@@ -49,6 +49,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
   bool isLoading = true;
   bool canEdit = false;
+  bool bookclubWasUpdated = false;
 
   @override
   void initState() {
@@ -629,7 +630,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
               pageName: "Bookclub Details",
               goBackLabel: "Go Back",
               onPressed: () {
-                Navigator.pop(context);
+                Navigator.pop(context, bookclubWasUpdated);
               },
 
               // Only owner/admin can edit.
@@ -638,16 +639,37 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                   : null,
 
               onIconPressed: canEdit
-                  ? () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              BookclubSettingsPage(bookclubId: widget.bookclubId,),
+                ? () async {
+                    final result = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => BookclubSettingsPage(
+                          bookclubId: widget.bookclubId,
                         ),
-                      );
+                      ),
+                    );
+
+                    if (!mounted) return;
+
+                    if (result == 'updated') {
+                      // Re-fetch the bookclub so the new
+                      // name and bio appear immediately.
+                      await fetchBookclub();
+
+                      // Remember that something changed so
+                      // BookclubPage can refresh when we go back.
+                      setState(() {
+                        bookclubWasUpdated = true;
+                      });
                     }
-                  : null,
+
+                    if (result == 'deleted') {
+                      // Bookclub was deleted.
+                      // Tell BookclubPage to refresh.
+                      Navigator.pop(context, true);
+                    }
+                  }
+                : null,
             ),
           ],
         ),
