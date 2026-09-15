@@ -82,7 +82,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
       final loadedName = bookclub['name'] as String? ?? '';
       final loadedBio = bookclub['bio'] as String? ?? '';
-        final loadedImageUrl = bookclub['image_url'] as String?;
+      final loadedImageUrl = bookclub['image_url'] as String?;
 
       print('BOOKCLUB LOADED: $bookclub');
 
@@ -172,6 +172,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       isScrollControlled: true,
       builder: (context) {
         return BookclubLeavePopup(
+          imageUrl: bookclubImageUrl,
           question:
               "Are you sure you wanna delete this bookclub?",
           firstButtonText: "Delete Bookclub",
