@@ -7,6 +7,7 @@ import 'bookclub_settings_page.dart';
 import 'current_book_page.dart';
 import 'votes_page.dart';
 import 'past_books.dart';
+import 'bookclubs_page.dart';
 
 import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
@@ -62,7 +63,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     });
   }
 
-  Future<void> deleteBookclub(String bookclubId) async{
+  Future<void> deleteBookclub(String bookclubId) async {
     final response = await Supabase.instance.client.functions.invoke(
       'delete-bookclub',
       body: {
@@ -75,6 +76,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         response.data?['error'] ?? 'Failed to delete bookclub',
       );
     }
+
+    if (!mounted) return;
+
+    Navigator.pop(context, true);
   }
 
   @override
@@ -235,6 +240,37 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     ];
 
     return months[month - 1];
+  }
+
+  // ================================================================
+  // DELETE BOOKCLUB POPUP
+  // ================================================================
+
+  void showDeleteBookclubPopup(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return BookclubLeavePopup(
+          question:
+              "Are you sure you wanna delete this bookclub?",
+          firstButtonText: "Delete Bookclub",
+          secondButtonText: "Cancel",
+          firstButtonOnPressed: () async {
+            try{
+              await deleteBookclub(widget.bookclubId);
+              Navigator.push(context, MaterialPageRoute(builder: ((context) => BookclubPage())));
+            } catch (error){
+              debugPrint('failed to delete bookclub because of ${error}');
+            }
+          },
+          secondButtonOnPressed: () {
+            Navigator.pop(context);
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -540,9 +576,22 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                               // LEAVE BOOKCLUB
                               // ------------------------------------------------
 
+                              canEdit ?
                               Footer(
                                 description:
-                                    "Leaving the Bookclub will delete everything related to the bookclub including the books, book progress, and discussions.",
+                                    "Deleting the Bookclub will delete everything related to the bookclub including the books, book progress, and discussions.",
+                                link: "Delete Bookclub",
+                                spacing: 10,
+                                onTap: () {
+                                  showDeleteBookclubPopup(
+                                    context,
+                                  );
+                                },
+                              )
+                              :
+                              Footer(
+                                description:
+                                    "Leaving the Bookclub will remove everything related to the bookclub including the books, book progress, and discussions.",
                                 link: "Leave Bookclub",
                                 spacing: 10,
                                 onTap: () {
@@ -550,7 +599,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                     context,
                                   );
                                 },
-                              ),
+                              )
+                              ,
                             ],
                           ),
                         ),

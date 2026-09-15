@@ -31,6 +31,111 @@ class BookclubSettingsPage extends StatefulWidget{
 class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   int ruleCount = 1;
 
+  bool changesDetected = false;
+  bool isLoadingBookclub = true;
+
+  final nameController = TextEditingController();
+  final bioController = TextEditingController();
+
+  String? originalName;
+  String? originalBio;
+
+  @override
+  void initState() {
+    super.initState();
+
+    nameController.addListener(_checkForChanges);
+    bioController.addListener(_checkForChanges);
+
+    loadBookclub();
+  }
+
+  void _checkForChanges() {
+    if (isLoadingBookclub) {
+      return;
+    }
+
+    final currentName = nameController.text.trim();
+    final currentBio = bioController.text.trim();
+
+    setState(() {
+      changesDetected =
+          currentName != originalName ||
+          currentBio != originalBio;
+    });
+
+    print(
+      'BOOKCLUB CHANGES: '
+      'name=${currentName != originalName}, '
+      'bio=${currentBio != originalBio}',
+    );
+  }
+
+  Future<void> loadBookclub() async {
+    try {
+      final bookclub = await Supabase.instance.client
+          .from('bookclubs')
+          .select('name, bio')
+          .eq('id', widget.bookclubId)
+          .single();
+
+      final loadedName = bookclub['name'] as String? ?? '';
+      final loadedBio = bookclub['bio'] as String? ?? '';
+
+      print('BOOKCLUB LOADED: $bookclub');
+
+      originalName = loadedName;
+      originalBio = loadedBio;
+
+      nameController.text = loadedName;
+      bioController.text = loadedBio;
+
+      if (mounted) {
+        setState(() {
+          changesDetected = false;
+          isLoadingBookclub = false;
+        });
+      }
+    } catch (error) {
+      print('BOOKCLUB LOAD ERROR: $error');
+
+      if (mounted) {
+        setState(() {
+          isLoadingBookclub = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _saveChanges() async {
+    try {
+      final updates = {
+        'name': nameController.text.trim(),
+        'bio': bioController.text.trim(),
+      };
+
+      print('SAVING BOOKCLUB: $updates');
+
+      await Supabase.instance.client
+          .from('bookclubs')
+          .update(updates)
+          .eq('id', widget.bookclubId);
+
+      print('BOOKCLUB SAVED');
+
+      if (!mounted) return;
+
+      setState(() {
+        originalName = nameController.text.trim();
+        originalBio = bioController.text.trim();
+
+        changesDetected = false;
+      });
+    } catch (error) {
+      print('ERROR SAVING BOOKCLUB: $error');
+    }
+  }
+
   Future<void> deleteBookclub(String bookclubId) async {
     final response = await Supabase.instance.client.functions.invoke(
       'delete-bookclub',
@@ -82,6 +187,17 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   }
 
   @override
+  void dispose() {
+    nameController.removeListener(_checkForChanges);
+    bioController.removeListener(_checkForChanges);
+
+    nameController.dispose();
+    bioController.dispose();
+
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
@@ -100,13 +216,16 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                     type: "Arrow",
                     child: Column(
                       children: [
-                        CustomInputField(label: "Bookclub Name",),
+                        CustomInputField(
+                          label: "Bookclub Name",
+                          textController: nameController,
+                          ),
                         SizedBox(height: 20,),
                         CustomTextareaField(
                           label: "Bookclub Bio(optional)", 
                           maxLength: 60,
                           height: 100,
-                          controller: TextEditingController(),
+                          controller: bioController,
                         ),
                       ],
                     ),
@@ -249,6 +368,9 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
             onPressed: () {
               Navigator.pop(context);
             },
+            icon: 'assets/svgs/check.svg',
+            onIconPressed: changesDetected ? _saveChanges : null,
+            iconOpacity: changesDetected ? 1.0 : 0.0,
           ),
         ],
       ),
