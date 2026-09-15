@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'create_new_bookclub.dart';
@@ -40,6 +42,9 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   String? originalName;
   String? originalBio;
   String? bookclubImageUrl;
+  
+  File? selectedBookclubImage;
+  String? originalImageUrl;
 
   @override
   void initState() {
@@ -62,7 +67,8 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     setState(() {
       changesDetected =
           currentName != originalName ||
-          currentBio != originalBio;
+          currentBio != originalBio ||
+          selectedBookclubImage != null;
     });
 
     print(
@@ -88,6 +94,9 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
       originalName = loadedName;
       originalBio = loadedBio;
+      originalImageUrl = _cacheBust(loadedImageUrl);
+
+      selectedBookclubImage = null;
 
       nameController.text = loadedName;
       bioController.text = loadedBio;
@@ -117,6 +126,30 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         'bio': bioController.text.trim(),
       };
 
+      String? imageUrl;
+
+      if (selectedBookclubImage != null) {
+        final filePath =
+            '${widget.bookclubId}/${DateTime.now().millisecondsSinceEpoch}.jpg';
+
+        await Supabase.instance.client.storage
+            .from('bookclub-images')
+            .upload(
+              filePath,
+              selectedBookclubImage!,
+              fileOptions: const FileOptions(
+                contentType: 'image/jpeg',
+                upsert: true,
+              ),
+            );
+
+        imageUrl = Supabase.instance.client.storage
+            .from('bookclub-images')
+            .getPublicUrl(filePath);
+
+        updates['image_url'] = imageUrl;
+      }
+
       print('SAVING BOOKCLUB: $updates');
 
       await Supabase.instance.client
@@ -131,13 +164,22 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       setState(() {
         originalName = nameController.text.trim();
         originalBio = bioController.text.trim();
+        if (imageUrl != null) {
+          bookclubImageUrl = imageUrl;
+          originalImageUrl = _cacheBust(imageUrl);
+        }
+        selectedBookclubImage = null;
         changesDetected = false;
       });
 
       // Tell BookclubDetailsPage that the bookclub was updated.
       Navigator.pop(context, 'updated');
+    } on StorageException catch (error) {
+      debugPrint('Failed to upload bookclub image: ${error.message}');
+    } on PostgrestException catch (error) {
+      debugPrint('Failed to save bookclub: ${error.message}');
     } catch (error) {
-      print('ERROR SAVING BOOKCLUB: $error');
+      debugPrint('ERROR SAVING BOOKCLUB: $error');
     }
   }
 
@@ -158,6 +200,13 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     if (!mounted) return;
 
     // Navigator.pop(context, true);
+  }
+
+  String _cacheBust(String? url) {
+    if (url == null || url.isEmpty) return url ?? '';
+
+    final separator = url.contains('?') ? '&' : '?';
+    return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
   }
 
   // ================================================================
@@ -219,7 +268,13 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                   BookclubImagePicker(
                     imageWidth: 130,
                     editIconWidth: 30,
-                    imageUrl: bookclubImageUrl,
+                    imageUrl: originalImageUrl,
+                    onImageSelected: (image) {
+                      setState(() {
+                        selectedBookclubImage = image;
+                        changesDetected = true;
+                      });
+                    },
                   ),
                   SizedBox(height: 40,),
                   CollapsibleField(

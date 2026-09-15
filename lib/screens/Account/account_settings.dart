@@ -221,6 +221,9 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
           : _cacheBust(avatarUrl);
       });
 
+      // Reload the saved profile so the picker uses the persisted avatar URL.
+      await loadProfile();
+
     } catch (error) {
       print("ERROR SAVING PROFILE: $error");
     }
