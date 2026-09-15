@@ -177,12 +177,14 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
 class BookclubImagePicker extends StatefulWidget {
   final double imageWidth; 
   final double? editIconWidth;
+  final String? imageUrl;
   final ValueChanged<File?>? onImageSelected;
 
   const BookclubImagePicker({
     super.key,
     required this.imageWidth,
     this.editIconWidth,
+    this.imageUrl,
     this.onImageSelected,
   });
 
@@ -239,10 +241,23 @@ class _BookclubImagePickerState extends State<BookclubImagePicker> {
 
               child: selectedImage == null
                   ? ClipOval(
-                      child: Image.asset(
-                        'assets/default_bookclub.png',
-                        fit: BoxFit.cover,
-                      ),
+                      child: widget.imageUrl != null &&
+                              widget.imageUrl!.isNotEmpty
+                          ? Image.network(
+                              widget.imageUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder:
+                                  (context, error, stackTrace) {
+                                return Image.asset(
+                                  'assets/default_bookclub.png',
+                                  fit: BoxFit.cover,
+                                );
+                              },
+                            )
+                          : Image.asset(
+                              'assets/default_bookclub.png',
+                              fit: BoxFit.cover,
+                            ),
                     )
                   : null,
             )

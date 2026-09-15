@@ -39,6 +39,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
   String? originalName;
   String? originalBio;
+  String? bookclubImageUrl;
 
   @override
   void initState() {
@@ -75,12 +76,13 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     try {
       final bookclub = await Supabase.instance.client
           .from('bookclubs')
-          .select('name, bio')
+          .select('name, bio, image_url')
           .eq('id', widget.bookclubId)
           .single();
 
       final loadedName = bookclub['name'] as String? ?? '';
       final loadedBio = bookclub['bio'] as String? ?? '';
+        final loadedImageUrl = bookclub['image_url'] as String?;
 
       print('BOOKCLUB LOADED: $bookclub');
 
@@ -89,6 +91,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
       nameController.text = loadedName;
       bioController.text = loadedBio;
+      bookclubImageUrl = loadedImageUrl;
 
       if (mounted) {
         setState(() {
@@ -162,6 +165,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   // ================================================================
 
   void showDeleteBookclubPopup(BuildContext context) {
+    
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -211,7 +215,11 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
               child: Column(
                 children: [
                   SizedBox(height: 53,),
-                  BookclubImagePicker(imageWidth: 130, editIconWidth: 30,),
+                  BookclubImagePicker(
+                    imageWidth: 130,
+                    editIconWidth: 30,
+                    imageUrl: bookclubImageUrl,
+                  ),
                   SizedBox(height: 40,),
                   CollapsibleField(
                     title: "Basic Info",

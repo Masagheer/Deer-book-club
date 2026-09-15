@@ -3,17 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 
-void showBookclubRulesPopup(BuildContext context) {
-  showModalBottomSheet(
-    context: context,
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
-    builder: (context) {
-      return BookclubRulesPopup();
-    },
-  );
-}
-
 class BookclubRulesPopup extends StatelessWidget {
   final String? imageUrl;
 
