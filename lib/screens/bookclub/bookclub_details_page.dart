@@ -248,12 +248,14 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   // ================================================================
 
   void showDeleteBookclubPopup(BuildContext context) {
+    final String imageUrl = bookclub!['image_url'];
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) {
         return BookclubLeavePopup(
+          imageUrl: imageUrl,
           question:
               "Are you sure you wanna delete this bookclub?",
           firstButtonText: "Delete Bookclub",
@@ -269,6 +271,46 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
           secondButtonOnPressed: () {
             Navigator.pop(context);
           },
+        );
+      },
+    );
+  }
+
+  // ================================================================
+  // RULES POPUP
+  // ================================================================
+
+  void showBookclubRulesPopup(BuildContext context) {
+    final String imageUrl = bookclub!['image_url'];
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return BookclubRulesPopup(imageUrl: imageUrl);
+      },
+    );
+  }
+
+  // ================================================================
+  // LEAVE BOOKCLUB POPUP
+  // ================================================================
+
+  void showBookclubPopup(BuildContext context) {
+    final String imageUrl = bookclub!['image_url'];
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return BookclubLeavePopup(
+          question:
+              "Are you sure you wanna leave this bookclub?",
+          firstButtonText: "Leave Bookclub",
+          secondButtonText: "Stay in Bookclub",
+          firstButtonOnPressed: () {},
+          secondButtonOnPressed: () {},
+          imageUrl: imageUrl,
         );
       },
     );
@@ -821,41 +863,4 @@ class BookclubBasicInfoCard extends StatelessWidget {
       ],
     );
   }
-}
-
-// ================================================================
-// RULES POPUP
-// ================================================================
-
-void showBookclubRulesPopup(BuildContext context) {
-  showModalBottomSheet(
-    context: context,
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
-    builder: (context) {
-      return const BookclubRulesPopup();
-    },
-  );
-}
-
-// ================================================================
-// LEAVE BOOKCLUB POPUP
-// ================================================================
-
-void showBookclubPopup(BuildContext context) {
-  showModalBottomSheet(
-    context: context,
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
-    builder: (context) {
-      return BookclubLeavePopup(
-        question:
-            "Are you sure you wanna leave this bookclub?",
-        firstButtonText: "Leave Bookclub",
-        secondButtonText: "Stay in Bookclub",
-        firstButtonOnPressed: () {},
-        secondButtonOnPressed: () {},
-      );
-    },
-  );
 }

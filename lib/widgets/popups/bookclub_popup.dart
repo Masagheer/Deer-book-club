@@ -9,13 +9,18 @@ void showBookclubRulesPopup(BuildContext context) {
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (context) {
-      return const BookclubRulesPopup();
+      return BookclubRulesPopup();
     },
   );
 }
 
 class BookclubRulesPopup extends StatelessWidget {
-  const BookclubRulesPopup({super.key});
+  final String? imageUrl;
+
+  const BookclubRulesPopup({
+    super.key,
+    this.imageUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -125,10 +130,26 @@ class BookclubRulesPopup extends StatelessWidget {
                 border: Border.all(color: Colors.white, width: 3),
               ),
               child: ClipOval(
-                child: Image.asset(
-                  'assets/default_bookclub.png',
-                  fit: BoxFit.cover,
-                ),
+                child: imageUrl != null
+                ? Image.network(
+                    imageUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder:
+                        (context, error, stackTrace) {
+                      return Image.asset(
+                        'assets/default_bookclub.png',
+                        fit: BoxFit.cover,
+                      );
+                    },
+                  )
+                : Image.asset(
+                    'assets/default_bookclub.png',
+                    fit: BoxFit.cover,
+                  ),
+                // child: Image.asset(
+                //   'assets/default_bookclub.png',
+                //   fit: BoxFit.cover,
+                // ),
               ),
             ),
           ),
@@ -183,6 +204,7 @@ class BookclubLeavePopup extends StatelessWidget {
   final String secondButtonText;
   final VoidCallback firstButtonOnPressed;
   final VoidCallback secondButtonOnPressed;
+  final String? imageUrl;
 
   const BookclubLeavePopup({
     super.key,
@@ -191,6 +213,7 @@ class BookclubLeavePopup extends StatelessWidget {
     required this.secondButtonText,
     required this.firstButtonOnPressed,
     required this.secondButtonOnPressed,
+    this.imageUrl,
   });
 
   @override
@@ -283,10 +306,26 @@ class BookclubLeavePopup extends StatelessWidget {
                 border: Border.all(color: Colors.white, width: 3),
               ),
               child: ClipOval(
-                child: Image.asset(
-                  'assets/default_bookclub.png',
-                  fit: BoxFit.cover,
-                ),
+                child: imageUrl != null
+                ? Image.network(
+                    imageUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder:
+                        (context, error, stackTrace) {
+                      return Image.asset(
+                        'assets/default_bookclub.png',
+                        fit: BoxFit.cover,
+                      );
+                    },
+                  )
+                : Image.asset(
+                    'assets/default_bookclub.png',
+                    fit: BoxFit.cover,
+                  ),
+                // Image.asset(
+                //   'assets/default_bookclub.png',
+                //   fit: BoxFit.cover,
+                // ),
               ),
             ),
           ),
