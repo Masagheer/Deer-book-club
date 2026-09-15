@@ -62,6 +62,21 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     });
   }
 
+  Future<void> deleteBookclub(String bookclubId) async{
+    final response = await Supabase.instance.client.functions.invoke(
+      'delete-bookclub',
+      body: {
+        'bookclubId': bookclubId,
+      },
+    );
+
+    if (response.status != 200) {
+      throw Exception(
+        response.data?['error'] ?? 'Failed to delete bookclub',
+      );
+    }
+  }
+
   @override
   void dispose() {
     _editController.dispose();
@@ -578,7 +593,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                         context,
                         MaterialPageRoute(
                           builder: (context) =>
-                              BookclubSettingsPage(),
+                              BookclubSettingsPage(bookclubId: widget.bookclubId,),
                         ),
                       );
                     }

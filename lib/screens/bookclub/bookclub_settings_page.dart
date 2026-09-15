@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'create_new_bookclub.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 // import 'package:table_calendar/table_calendar.dart';
+import 'bookclubs_page.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
@@ -12,9 +14,13 @@ import 'package:deer_bookclub_app/widgets/tiles/settings_list_item.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
+import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
+  final String bookclubId;
+
   const BookclubSettingsPage({
+    required this.bookclubId,
     super.key,
   });
 
@@ -24,6 +30,56 @@ class BookclubSettingsPage extends StatefulWidget{
 
 class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   int ruleCount = 1;
+
+  Future<void> deleteBookclub(String bookclubId) async {
+    final response = await Supabase.instance.client.functions.invoke(
+      'delete-bookclub',
+      body: {
+        'bookclubId': bookclubId,
+      },
+    );
+
+    if (response.status != 200) {
+      throw Exception(
+        response.data?['error'] ?? 'Failed to delete bookclub',
+      );
+    }
+
+    if (!mounted) return;
+
+    // Navigator.pop(context, true);
+  }
+
+  // ================================================================
+  // DELETE BOOKCLUB POPUP
+  // ================================================================
+
+  void showDeleteBookclubPopup(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return BookclubLeavePopup(
+          question:
+              "Are you sure you wanna delete this bookclub?",
+          firstButtonText: "Delete Bookclub",
+          secondButtonText: "Cancel",
+          firstButtonOnPressed: () async {
+            try{
+              await deleteBookclub(widget.bookclubId);
+              Navigator.push(context, MaterialPageRoute(builder: ((context) => BookclubPage())));
+            } catch (error){
+              debugPrint('failed to delete bookclub because of ${error}');
+            }
+          },
+          secondButtonOnPressed: () {
+            Navigator.pop(context);
+          },
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -176,9 +232,11 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
                   Footer(
                     description: "Deleting the Bookclub will delete everything including \nthe books, book progress, the members and the\n discussions.",
-                    link: "Leave Bookclub",
+                    link: "Delete Bookclub",
                     spacing: 22,
-                    onTap: () {},
+                    onTap: () {
+                      showDeleteBookclubPopup(context);
+                    },
                   ),
                 ],
               ),
