@@ -7,6 +7,8 @@ class CollapsibleField extends StatefulWidget{
   final String? type;
   final Widget child;
   final bool? toggleState;
+  // add a callback to check for changes for the toggle button
+  final ValueChanged<bool>? onToggleChanged;
   
   const CollapsibleField({
     super.key,
@@ -14,6 +16,7 @@ class CollapsibleField extends StatefulWidget{
     this.type,
     required this.child,
     this.toggleState,
+    this.onToggleChanged,
   });
 
   @override
@@ -43,7 +46,6 @@ class _CollapsibleState extends State<CollapsibleField>{
     }
   }
 
-  
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
@@ -93,6 +95,8 @@ class _CollapsibleState extends State<CollapsibleField>{
                             setState(() {
                               expanded = value;
                             });
+                            // onChange, call onToggleChanged
+                            widget.onToggleChanged?.call(value);
                           },
                           activeColor: Colors.white,
                           activeTrackColor: const Color(0xFFE74265),

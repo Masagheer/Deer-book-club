@@ -71,13 +71,17 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       changesDetected =
           currentName != originalName ||
           currentBio != originalBio ||
+          rulesEnabled != originalRulesEnabled ||
           selectedBookclubImage != null;
     });
 
     print(
       'BOOKCLUB CHANGES: '
       'name=${currentName != originalName}, '
-      'bio=${currentBio != originalBio}',
+      'bio=${currentBio != originalBio},'
+      'rulesChanged=${rulesEnabled != originalRulesEnabled}, '
+      'rulesEnabled=$rulesEnabled, '
+      'originalRulesEnabled=$originalRulesEnabled',
     );
   }
 
@@ -132,7 +136,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       final updates = {
         'name': nameController.text.trim(),
         'bio': bioController.text.trim(),
-        // 'rules_enabled': rulesEnabled,
+        'rules_enabled': rulesEnabled,
       };
 
       String? imageUrl;
@@ -177,6 +181,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
           bookclubImageUrl = imageUrl;
           originalImageUrl = _cacheBust(imageUrl);
         }
+        originalRulesEnabled = rulesEnabled;
         selectedBookclubImage = null;
         changesDetected = false;
       });
@@ -309,6 +314,15 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                     title: "Bookclub Rules",
                     type: "Toggle",
                     toggleState: originalRulesEnabled,
+                    onToggleChanged: (value) {
+                      rulesEnabled = value;
+                      _checkForChanges();
+                      // setState(() {
+                      //   rulesEnabled = value;
+                      // });
+
+                      // _checkForChanges();
+                    },
                     child: Column(
                       children: [
                         SizedBox(height: 10,),
