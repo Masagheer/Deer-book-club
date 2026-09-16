@@ -42,9 +42,12 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   String? originalName;
   String? originalBio;
   String? bookclubImageUrl;
+  bool? originalRulesEnabled;
   
   File? selectedBookclubImage;
   String? originalImageUrl;
+
+  bool? rulesEnabled;
 
   @override
   void initState() {
@@ -82,25 +85,30 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     try {
       final bookclub = await Supabase.instance.client
           .from('bookclubs')
-          .select('name, bio, image_url')
+          .select('name, bio, image_url, rules_enabled')
           .eq('id', widget.bookclubId)
           .single();
 
       final loadedName = bookclub['name'] as String? ?? '';
       final loadedBio = bookclub['bio'] as String? ?? '';
       final loadedImageUrl = bookclub['image_url'] as String?;
+      final loadedRulesEnabled = bookclub['rules_enabled'] as bool?;
 
       print('BOOKCLUB LOADED: $bookclub');
 
+      // get data from the supabase database
       originalName = loadedName;
       originalBio = loadedBio;
       originalImageUrl = _cacheBust(loadedImageUrl);
+      originalRulesEnabled = loadedRulesEnabled;
 
       selectedBookclubImage = null;
-
+      
+      // add it to the fields as default (field should already have name and bio / toggle should be on immedietly etc.)
       nameController.text = loadedName;
       bioController.text = loadedBio;
       bookclubImageUrl = loadedImageUrl;
+      rulesEnabled = loadedRulesEnabled;
 
       if (mounted) {
         setState(() {
@@ -124,6 +132,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       final updates = {
         'name': nameController.text.trim(),
         'bio': bioController.text.trim(),
+        // 'rules_enabled': rulesEnabled,
       };
 
       String? imageUrl;
@@ -299,6 +308,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                   CollapsibleField(
                     title: "Bookclub Rules",
                     type: "Toggle",
+                    toggleState: originalRulesEnabled,
                     child: Column(
                       children: [
                         SizedBox(height: 10,),

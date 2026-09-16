@@ -6,12 +6,14 @@ class CollapsibleField extends StatefulWidget{
   final String title;
   final String? type;
   final Widget child;
+  final bool? toggleState;
   
   const CollapsibleField({
     super.key,
     required this.title,
     this.type,
     required this.child,
+    this.toggleState,
   });
 
   @override
@@ -20,6 +22,27 @@ class CollapsibleField extends StatefulWidget{
 
 class _CollapsibleState extends State<CollapsibleField>{
   bool expanded = false;
+
+  @override
+  void initState(){
+    super.initState();
+
+    if (widget.type == "Toggle"){
+      expanded = widget.toggleState ?? false;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant CollapsibleField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (widget.toggleState != oldWidget.toggleState) {
+      setState(() {
+        expanded = widget.toggleState ?? false;
+      });
+    }
+  }
+
   
   @override
   Widget build(BuildContext context) {
@@ -65,19 +88,18 @@ class _CollapsibleState extends State<CollapsibleField>{
                       Transform.scale(
                         scale: 0.8,
                         child: Switch(
-                        value: expanded,
-                        onChanged: (value) {
-                          setState(() {
-                            expanded = !expanded;
-                          });
-                        },
-                        activeColor: Colors.white,
-                        activeTrackColor: const Color(0xFFE74265),
-                        inactiveThumbColor: Colors.white,
-                        inactiveTrackColor: Colors.grey.shade300,
+                          value: expanded,
+                          onChanged: (value) {
+                            setState(() {
+                              expanded = value;
+                            });
+                          },
+                          activeColor: Colors.white,
+                          activeTrackColor: const Color(0xFFE74265),
+                          inactiveThumbColor: Colors.white,
+                          inactiveTrackColor: Colors.grey.shade300,
+                        ),
                       ),
-                    )
-                    ,
                   ],
                 ),
               ),
