@@ -1,3 +1,4 @@
+import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -30,10 +31,42 @@ class _BookclubPageState extends State<BookclubPage> {
 
   final supabase = Supabase.instance.client;
 
+  String? avatarUrl;
+  String? avatarFilePath;
+
   @override
   void initState() {
     super.initState();
     fetchBookclubs();
+    loadProfileAvatr();
+  }
+
+  Future<void> loadProfileAvatr() async{
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+
+    try{
+      var profile = await ProfileCacheService.load(user.id);
+      if (profile != null){
+        print('HOMEPAGE PROFILE: loaded from local cache');
+      } else {
+        profile = await Supabase.instance.client
+          .from('profiles')
+          .select()
+          .eq('id', user.id)
+          .single();
+        await ProfileCacheService.save(user.id, profile);
+      }
+      final loadedAvatarUrl = profile['avatar_url'] as String?;
+
+      if (!mounted) return;
+      setState(() {
+        avatarUrl = loadedAvatarUrl;
+      });
+
+    }catch (error){
+      debugPrint("failed to load pfp: ${error}");
+    }
   }
 
   Future<void> fetchBookclubs() async {
@@ -207,8 +240,11 @@ class _BookclubPageState extends State<BookclubPage> {
           ),
 
           // Header
-          const MainHeaderTab(
+          MainHeaderTab(
             pageName: "Bookclubs",
+            avatarUrl: avatarUrl,
+            avatarFilePath: avatarFilePath,
+            onAccountReturned: loadProfileAvatr,
           ),
         ],
       ),
