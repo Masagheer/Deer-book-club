@@ -54,6 +54,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   List<String> rules = [];
   List<String> originalRules = [];
   List<bool> ruleValidation = [];
+  List<TextEditingController> ruleControllers = [];
 
   @override
   void initState() {
@@ -73,27 +74,46 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     final currentName = nameController.text.trim();
     final currentBio = bioController.text.trim();
 
-    final currentRules = rules.map((rule) => rule.trim()).where((rule) => rule.isNotEmpty).toList();
-
+    final currentRules = rules
+      .map((rule) => rule.trim())
+      .where((rule) => rule.isNotEmpty)
+      .toList();
+    
     final rulesChanged = !listEquals(currentRules, originalRules);
 
     final hasRuleValidationError = ruleValidation.contains(false);
 
-    setState(() {
-      changesDetected =
-          currentName != originalName ||
-          currentBio != originalBio ||
-          rulesChanged ||
-          rulesEnabled != originalRulesEnabled ||
-          !listEquals(rules, originalRules) ||
-          selectedBookclubImage != null;
+    final newChangesDetected =
+        currentName != originalName ||
+        currentBio != originalBio ||
+        rulesChanged ||
+        rulesEnabled != originalRulesEnabled ||
+        selectedBookclubImage != null;
 
-          // If there is a validation error,
-          // don't allow the checkmark to appear.
-          if (hasRuleValidationError) {
-            changesDetected = false;
-          }
-    });
+    final finalChangesDetected =
+        newChangesDetected && !hasRuleValidationError;
+
+    if (changesDetected != finalChangesDetected) {
+      setState(() {
+        changesDetected = finalChangesDetected;
+      });
+    }
+
+    // setState(() {
+    //   changesDetected =
+    //       currentName != originalName ||
+    //       currentBio != originalBio ||
+    //       rulesChanged ||
+    //       rulesEnabled != originalRulesEnabled ||
+    //       !listEquals(rules, originalRules) ||
+    //       selectedBookclubImage != null;
+
+    //       // If there is a validation error,
+    //       // don't allow the checkmark to appear.
+    //       if (hasRuleValidationError) {
+    //         changesDetected = false;
+    //       }
+    // });
 
     print(
       'BOOKCLUB CHANGES: '
@@ -109,7 +129,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     try {
       final bookclub = await Supabase.instance.client
           .from('bookclubs')
-          .select('name, bio, image_url, rules_enabled')
+          .select('name, bio, image_url, rules_enabled, rules')
           .eq('id', widget.bookclubId)
           .single();
 
@@ -117,6 +137,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       final loadedBio = bookclub['bio'] as String? ?? '';
       final loadedImageUrl = bookclub['image_url'] as String?;
       final loadedRulesEnabled = bookclub['rules_enabled'] as bool?;
+      final loadedRules = List<String>.from(bookclub['rules'] ?? []);
 
       print('BOOKCLUB LOADED: $bookclub');
 
@@ -126,11 +147,24 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       originalImageUrl = _cacheBust(loadedImageUrl);
       originalRulesEnabled = loadedRulesEnabled;
 
+      originalRules = List<String>.from(loadedRules);
+      rules = List<String>.from(loadedRules);
+
+      ruleControllers = rules
+        .map((rule) => TextEditingController(text: rule))
+        .toList();
+
+      ruleValidation = List.generate(
+        rules.length,
+        (_) => true,
+      );
+
       selectedBookclubImage = null;
       
       // add it to the fields as default (field should already have name and bio / toggle should be on immedietly etc.)
       nameController.text = loadedName;
       bioController.text = loadedBio;
+
       bookclubImageUrl = loadedImageUrl;
       rulesEnabled = loadedRulesEnabled;
 
@@ -285,6 +319,10 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     nameController.dispose();
     bioController.dispose();
 
+    for (final controller in ruleControllers) {
+      controller.dispose();
+    }
+
     super.dispose();
   }
 
@@ -360,6 +398,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
                                   PlainInputField(
                                     placeholder: "Rule",
+                                    controller: ruleControllers[i],
 
                                     onChanged: (value) {
                                       rules[i] = value;
@@ -367,14 +406,23 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                                     },
 
                                     onValidationChanged: (isValid) {
-                                      ruleValidation[i] = isValid;
-                                      _checkForChanges();
+                                      if (i < ruleValidation.length) {
+                                        ruleValidation[i] = isValid;
+                                        _checkForChanges();
+                                      }
                                     },
 
                                     onClose: () {
+                                      final controllerToDispose = ruleControllers[i];
+
                                       setState(() {
                                         rules.removeAt(i);
+                                        ruleControllers.removeAt(i);
                                         ruleValidation.removeAt(i);
+                                      });
+
+                                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                                        controllerToDispose.dispose();
                                       });
 
                                       _checkForChanges();
@@ -390,6 +438,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                             setState(() {
                               ruleCount++;
                               rules.add('');
+                              ruleControllers.add(TextEditingController());
                               ruleValidation.add(true);
                             });
                             _checkForChanges();
