@@ -57,11 +57,11 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
     fetchBookclub();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        showBookclubRulesPopup(context);
-      }
-    });
+    // WidgetsBinding.instance.addPostFrameCallback((_) {
+    //   if (mounted) {
+    //     showBookclubRulesPopup(context);
+    //   }
+    // });
   }
 
   Future<void> deleteBookclub(String bookclubId) async {
@@ -208,6 +208,12 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         isLoading = false;
       });
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && bookclub != null) {
+        showBookclubRulesPopup(context);
+      }
+    });
   }
 
   String formatCreatedDate(String? dateString) {
