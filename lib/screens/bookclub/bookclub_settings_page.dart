@@ -53,6 +53,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   // rules list
   List<String> rules = [];
   List<String> originalRules = [];
+  List<bool> ruleValidation = [];
 
   @override
   void initState() {
@@ -74,13 +75,24 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
     final currentRules = rules.map((rule) => rule.trim()).where((rule) => rule.isNotEmpty).toList();
 
+    final rulesChanged = !listEquals(currentRules, originalRules);
+
+    final hasRuleValidationError = ruleValidation.contains(false);
+
     setState(() {
       changesDetected =
           currentName != originalName ||
           currentBio != originalBio ||
+          rulesChanged ||
           rulesEnabled != originalRulesEnabled ||
           !listEquals(rules, originalRules) ||
           selectedBookclubImage != null;
+
+          // If there is a validation error,
+          // don't allow the checkmark to appear.
+          if (hasRuleValidationError) {
+            changesDetected = false;
+          }
     });
 
     print(
@@ -347,13 +359,21 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
                                   PlainInputField(
                                     placeholder: "Rule",
+
                                     onChanged: (value) {
                                       rules[i] = value;
                                       _checkForChanges();
                                     },
+
+                                    onValidationChanged: (isValid) {
+                                      ruleValidation[i] = isValid;
+                                      _checkForChanges();
+                                    },
+
                                     onClose: () {
                                       setState(() {
                                         rules.removeAt(i);
+                                        ruleValidation.removeAt(i);
                                       });
 
                                       _checkForChanges();
@@ -369,6 +389,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                             setState(() {
                               ruleCount++;
                               rules.add('');
+                              ruleValidation.add(true);
                             });
                             _checkForChanges();
                           },

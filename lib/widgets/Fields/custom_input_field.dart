@@ -92,6 +92,7 @@ class PlainInputField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final TextEditingController? controller;
   final bool? maxLengthError;
+  final ValueChanged<bool>? onValidationChanged;
 
   const PlainInputField({
     super.key,
@@ -100,6 +101,7 @@ class PlainInputField extends StatefulWidget {
     this.onChanged,
     this.controller,
     this.maxLengthError,
+    this.onValidationChanged,
   });
 
   @override
@@ -126,18 +128,19 @@ class _PlainInputFieldState extends State<PlainInputField> {
     return Stack(
       children: [
         TextFormField(
-          onChanged: widget.onChanged,
           controller: _controller,
-          validator: (value) {
-            // if field is required
-            // if (value == null || value.trim().isEmpty) return 'required';
-            // return null;
+          // onChanged: widget.onChanged,
+          onChanged: (value) {
+            widget.onChanged?.call(value);
 
-            // if length is more than 255 letters
-            if (value != null && value.length >= 2) {
-              
+            final isValid = value.length <= 255;
+            widget.onValidationChanged?.call(isValid);
+          },
+          validator: (value) {
+            if (value != null && value.length > 255) {
               return 'Max Limit reached';
             }
+
             return null;
           },
           autovalidateMode: AutovalidateMode.onUserInteraction,
