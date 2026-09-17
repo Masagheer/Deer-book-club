@@ -157,6 +157,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         'name': nameController.text.trim(),
         'bio': bioController.text.trim(),
         'rules_enabled': rulesEnabled,
+        'rules': rules,
       };
 
       String? imageUrl;
