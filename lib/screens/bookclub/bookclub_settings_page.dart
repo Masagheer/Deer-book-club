@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'create_new_bookclub.dart';
@@ -49,6 +50,10 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
   bool? rulesEnabled;
 
+  // rules list
+  List<String> rules = [];
+  List<String> originalRules = [];
+
   @override
   void initState() {
     super.initState();
@@ -67,11 +72,14 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     final currentName = nameController.text.trim();
     final currentBio = bioController.text.trim();
 
+    final currentRules = rules.map((rule) => rule.trim()).where((rule) => rule.isNotEmpty).toList();
+
     setState(() {
       changesDetected =
           currentName != originalName ||
           currentBio != originalBio ||
           rulesEnabled != originalRulesEnabled ||
+          !listEquals(rules, originalRules) ||
           selectedBookclubImage != null;
     });
 
@@ -316,28 +324,39 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                     toggleState: originalRulesEnabled,
                     onToggleChanged: (value) {
                       rulesEnabled = value;
-                      _checkForChanges();
-                      // setState(() {
-                      //   rulesEnabled = value;
-                      // });
-
                       // _checkForChanges();
+                      setState(() {
+                        rulesEnabled = value;
+
+                        if (value && rules.isEmpty){
+                          rules.add('');
+                        }
+                      });
+
+                      _checkForChanges();
                     },
                     child: Column(
                       children: [
                         SizedBox(height: 10,),
                         Column(
                           children: [
-                            for (int i = 0; i <= ruleCount; i++)
+                            for (int i = 0; i < rules.length; i++)
                               Column(
                                 children: [
-                                  SizedBox(height: 10,),
+                                  const SizedBox(height: 10),
+
                                   PlainInputField(
                                     placeholder: "Rule",
+                                    onChanged: (value) {
+                                      rules[i] = value;
+                                      _checkForChanges();
+                                    },
                                     onClose: () {
                                       setState(() {
-                                        ruleCount--;
+                                        rules.removeAt(i);
                                       });
+
+                                      _checkForChanges();
                                     },
                                   ),
                                 ],
@@ -349,7 +368,9 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                           onTap: (){
                             setState(() {
                               ruleCount++;
+                              rules.add('');
                             });
+                            _checkForChanges();
                           },
                           child: PlusCircle(size: 30,),
                         ),

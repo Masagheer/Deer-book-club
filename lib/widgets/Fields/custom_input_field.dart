@@ -86,28 +86,68 @@ class CustomInputField extends StatelessWidget{
   }
 }
 
-class PlainInputField extends StatelessWidget{
+class PlainInputField extends StatefulWidget {
   final String placeholder;
   final VoidCallback onClose;
+  final ValueChanged<String>? onChanged;
+  final TextEditingController? controller;
+  final bool? maxLengthError;
 
   const PlainInputField({
     super.key,
     required this.placeholder,
     required this.onClose,
+    this.onChanged,
+    this.controller,
+    this.maxLengthError,
   });
+
+  @override
+  State<PlainInputField> createState() => _PlainInputFieldState();
+}
+
+class _PlainInputFieldState extends State<PlainInputField> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = widget.controller ?? TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context){
     return Stack(
       children: [
         TextFormField(
+          onChanged: widget.onChanged,
+          controller: _controller,
+          validator: (value) {
+            // if field is required
+            // if (value == null || value.trim().isEmpty) return 'required';
+            // return null;
+
+            // if length is more than 255 letters
+            if (value != null && value.length >= 2) {
+              
+              return 'Max Limit reached';
+            }
+            return null;
+          },
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           style: GoogleFonts.breeSerif(
             fontSize: 15,
             color: Colors.black,
           ),
 
           decoration: InputDecoration(
-            hintText: placeholder,
+            hintText: widget.placeholder,
             hintStyle: GoogleFonts.figtree(
               fontSize: 14,
               color: Color(0xFFA2A2A2),
@@ -135,7 +175,7 @@ class PlainInputField extends StatelessWidget{
             ),
 
             suffixIcon: IconButton(
-              onPressed: onClose, 
+              onPressed: widget.onClose, 
               icon: Icon(Icons.close,
               size: 18,
               color: Color(0xFFE74265),
