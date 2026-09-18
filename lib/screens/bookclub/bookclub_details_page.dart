@@ -51,6 +51,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   bool canEdit = false;
   bool bookclubWasUpdated = false;
 
+  bool rules_enabled = false;
+
   @override
   void initState() {
     super.initState();
@@ -186,6 +188,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         canEdit = userCanEdit;
 
         isLoading = false;
+        rules_enabled = bookclub!['rules_enabled'];
+        print(
+          "BOOKCLUB LOADED: ${bookclub}"
+        );
       });
     } on PostgrestException catch (error) {
       debugPrint(
@@ -210,7 +216,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && bookclub != null) {
+      if (mounted && bookclub != null && rules_enabled == true) {
         showBookclubRulesPopup(context);
       }
     });
