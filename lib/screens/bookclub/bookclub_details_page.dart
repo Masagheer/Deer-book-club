@@ -9,6 +9,9 @@ import 'votes_page.dart';
 import 'past_books.dart';
 import 'bookclubs_page.dart';
 
+import '../../services/epub_service.dart';
+import 'package:deer_bookclub_app/models/book.dart';
+
 import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
@@ -35,6 +38,9 @@ class BookclubDetailsPage extends StatefulWidget {
 
 class _BookclubDetailsState extends State<BookclubDetailsPage> {
   int selectedIndex = 1;
+  final EpubService _epubService = EpubService();
+
+  Book? currentBook;
 
   final LibraryEditController _editController =
       LibraryEditController();
@@ -331,6 +337,32 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     );
   }
 
+  Future<void> selectBook() async {
+    try {
+      final book = await _epubService.importEpub();
+
+      if (book == null) {
+        return;
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        currentBook = book;
+      });
+    } catch (e) {
+      debugPrint('Failed to select book: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to upload book.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return LibraryEditScope(
@@ -423,34 +455,20 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                               // CURRENT BOOK
                               // ------------------------------------------------
 
-                              SectionHeader(
-                                title: "Current Book",
-                                action: "View More",
-                                onTap: () {
+                              CurrentBookSection(
+                                currentBook: currentBook,
+
+                                onSelectBook: selectBook,
+
+                                onViewMore: () {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) =>
-                                          CurrentBookPage(),
+                                      builder: (context) => CurrentBookPage(),
                                     ),
                                   );
                                 },
                               ),
-
-                              const SizedBox(height: 20),
-
-                              BookThumbnail(
-                                bookPath: "",
-                                bookTitle: "One Dark Window",
-                                bookAuthor: "Rachel Gillig",
-                                bookCoverURL:
-                                    "assets/bookcover.png",
-                                bookSize: "large",
-                                progress: 0.5,
-                                onClick: () {},
-                              ),
-
-                              const SizedBox(height: 24),
 
                               // ------------------------------------------------
                               // ANNOUNCEMENTS
@@ -734,6 +752,179 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     );
   }
 }
+
+// ================================================================
+// CURRENT BOOK SECTION
+// ================================================================
+
+class CurrentBookSection extends StatelessWidget {
+  final Book? currentBook;
+  final VoidCallback onSelectBook;
+  final VoidCallback onViewMore;
+
+  const CurrentBookSection({
+    super.key,
+    required this.currentBook,
+    required this.onSelectBook,
+    required this.onViewMore,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SectionHeader(
+          title: "Current Book",
+          action: currentBook == null
+              ? "Upload Epub Book"
+              : "View More",
+          onTap: currentBook == null
+              ? onSelectBook
+              : onViewMore,
+        ),
+
+        const SizedBox(height: 20),
+
+        if (currentBook == null)
+          _EmptyBookCard(
+            onTap: onSelectBook,
+          )
+        else
+          BookThumbnail(
+            bookPath: currentBook!.path,
+            bookTitle: currentBook!.title,
+            bookAuthor: currentBook!.author,
+            bookCoverURL: currentBook!.coverPath ?? 'assets/bookplaceholder.png',
+            bookSize: "large",
+            progress: 0,
+            onClick: () {
+              // Later: open the current book
+            },
+          ),
+
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+class _EmptyBookCard extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _EmptyBookCard({
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 132,
+            height: 200,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFCC6C8),
+              borderRadius: BorderRadius.circular(6),
+              // image: Image.asset('assets/bookplaceholder.png'),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Image.asset('assets/book_icon.png',
+                width: 50,
+                height: 50,
+                ),
+
+                const SizedBox(height: 10),
+
+                Text(
+                  "No Book Selected",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.figtree(
+                    fontSize: 12,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 6),
+
+          Text(
+            "Click to Upload Book",
+            style: GoogleFonts.figtree(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Colors.black,
+            ),
+          ),
+
+          const SizedBox(height: 2),
+
+          Text(
+            "Only epub allowed",
+            style: GoogleFonts.figtree(
+              fontSize: 10,
+              color: const Color(0xFFA2A2A2),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// class CurrentBookSection extends StatefulWidget{
+//   final bool bookUploaded;
+
+//   const CurrentBookSection({
+//     super.key,
+//     required this.bookUploaded,
+//   });
+
+//   @override
+//   State<CurrentBookSection> createState() => _CurrentBookSectionState();
+// }
+
+// class _CurrentBookSectionState extends State<CurrentBookSection>{
+//   @override
+//   Widget build(BuildContext context){
+//     return Column(children: [
+//       SectionHeader(
+//         title: "Current Book",
+//         action: "View More",
+//         onTap: () {
+//           Navigator.push(
+//             context,
+//             MaterialPageRoute(
+//               builder: (context) =>
+//                   CurrentBookPage(),
+//             ),
+//           );
+//         },
+//       ),
+
+//       const SizedBox(height: 20),
+
+//       BookThumbnail(
+//         bookPath: "",
+//         bookTitle: "One Dark Window",
+//         bookAuthor: "Rachel Gillig",
+//         bookCoverURL:
+//             "assets/bookcover.png",
+//         bookSize: "large",
+//         progress: 0.5,
+//         onClick: () {},
+//       ),
+
+//       const SizedBox(height: 24),
+//     ],
+//     );
+//   }
+// } 
 
 // ================================================================
 // BASIC BOOKCLUB INFO CARD
