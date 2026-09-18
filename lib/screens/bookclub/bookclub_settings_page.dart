@@ -33,6 +33,7 @@ class BookclubSettingsPage extends StatefulWidget{
 
 class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   int ruleCount = 1;
+  static const int maxRules = 7;
 
   bool changesDetected = false;
   bool isLoadingBookclub = true;
@@ -436,6 +437,14 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                         GestureDetector(
                           onTap: (){
                             setState(() {
+                              if (rules.length >= maxRules){
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('You can have up to 7 rules per bookclub.'),
+                                  ),
+                                );
+                                return;
+                              }
                               ruleCount++;
                               rules.add('');
                               ruleControllers.add(TextEditingController());
