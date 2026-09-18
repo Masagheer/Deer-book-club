@@ -5,10 +5,12 @@ import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 
 class BookclubRulesPopup extends StatelessWidget {
   final String? imageUrl;
+  final List<String> rules;
 
   const BookclubRulesPopup({
     super.key,
     this.imageUrl,
+    required this.rules,
   });
 
   @override
@@ -16,12 +18,12 @@ class BookclubRulesPopup extends StatelessWidget {
     final screenWidth = MediaQuery.of(context).size.width;
     final headerHeight = screenWidth * (66/402);
 
-    final List<String> rules = [
-      "Be respectful",
-      "Spoilers must be hidden",
-      "Spoilers must be hidden",
-      "No Bullying",
-    ];
+    // final List<String> rules = [
+    //   "Be respectful",
+    //   "Spoilers must be hidden",
+    //   "Spoilers must be hidden",
+    //   "No Bullying",
+    // ];
 
     return 
     Stack(

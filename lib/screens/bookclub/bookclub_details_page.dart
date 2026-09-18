@@ -110,7 +110,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       final clubResponse = await supabase
           .from('bookclubs')
           .select(
-            'id, name, bio, image_url, owner_id, created_at',
+            'id, name, bio, image_url, owner_id, created_at, rules_enabled, rules',
           )
           .eq('id', widget.bookclubId)
           .maybeSingle();
@@ -293,7 +293,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) {
-        return BookclubRulesPopup(imageUrl: imageUrl);
+        return BookclubRulesPopup(
+          imageUrl: imageUrl, 
+          rules: List<String>.from(bookclub!['rules'] ?? [])
+        );
       },
     );
   }
