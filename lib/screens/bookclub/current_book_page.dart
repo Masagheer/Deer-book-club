@@ -30,15 +30,17 @@ class CurrentBookPage extends StatelessWidget{
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SizedBox(height: 20,),
-                  BookThumbnail(
-                    bookPath: "",
-                    bookTitle: "One Dark Window", 
-                    bookAuthor: "Rachel Gillig", 
-                    bookCoverURL: 'assets/bookcover.png',
-                    bookSize: "large",
-                    onClick: () {
-                      
-                    },
+                  Container(
+                    width: 180,
+                    height: 270,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      'assets/bookcover.png',
+                      fit: BoxFit.cover,
+                    ),
                   ),
                   SizedBox(height: 20,),
 
