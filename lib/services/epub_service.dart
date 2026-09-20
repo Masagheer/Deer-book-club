@@ -1,15 +1,130 @@
 import 'dart:io';
-
+import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:epubx/epubx.dart' as epubx;
 import 'package:image/image.dart' as img;
-
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 import '../models/book.dart';
 
 class EpubService {
+  Future<Book> uploadBookToBookclub({
+    required String bookclubId,
+    required String epubPath,
+  }) async {
+    final supabase = Supabase.instance.client;
+
+    final savedPath = await saveEpubLocally(epubPath);
+    final book = await loadBookMetadata(savedPath);
+
+    try {
+      debugPrint('📚 BOOKCLUB UPLOAD: reading EPUB metadata...');
+
+      // Read EPUB without saving it to the user's Library.
+      final bytes = await File(epubPath).readAsBytes();
+      final epub = await epubx.EpubReader.readBook(bytes);
+
+      final title = epub.Title ?? 'Unknown Title';
+      final author = epub.Author ?? 'Unknown Author';
+
+      debugPrint('📖 TITLE: $title');
+      debugPrint('✍️ AUTHOR: $author');
+
+      // Generate ID for this book.
+      final bookId = const Uuid().v4();
+
+      // -----------------------------
+      // EPUB STORAGE
+      // -----------------------------
+
+      final epubStoragePath =
+          '$bookclubId/$bookId/book.epub';
+
+      debugPrint('☁️ Uploading EPUB...');
+      debugPrint('   $epubStoragePath');
+
+      await supabase.storage
+          .from('bookclub-epubs')
+          .upload(
+            epubStoragePath,
+            File(epubPath),
+            fileOptions: const FileOptions(
+              upsert: false,
+            ),
+          );
+
+      debugPrint('✅ EPUB uploaded');
+
+      // -----------------------------
+      // COVER STORAGE
+      // -----------------------------
+
+      String? coverUrl;
+
+      if (epub.CoverImage != null) {
+        final coverStoragePath =
+            '$bookclubId/$bookId/cover.jpg';
+
+        final coverBytes = Uint8List.fromList(
+          img.encodeJpg(epub.CoverImage!),
+        );
+
+        debugPrint('🖼️ Uploading cover...');
+        debugPrint('   $coverStoragePath');
+
+        await supabase.storage
+            .from('bookclub-book-covers')
+            .uploadBinary(
+              coverStoragePath,
+              coverBytes,
+              fileOptions: const FileOptions(
+                contentType: 'image/jpeg',
+                upsert: false,
+              ),
+            );
+
+        debugPrint('✅ Cover uploaded');
+
+        coverUrl = supabase.storage
+            .from('bookclub-book-covers')
+            .getPublicUrl(coverStoragePath);
+
+        debugPrint('🔗 COVER URL: $coverUrl');
+      }
+
+      // -----------------------------
+      // DATABASE
+      // -----------------------------
+
+      debugPrint('💾 Saving book metadata...');
+
+      await supabase.from('bookclub_books').insert({
+        'id': bookId,
+        'bookclub_id': bookclubId,
+        'title': title,
+        'author': author,
+        'cover_url': coverUrl,
+        'epub_path': epubStoragePath,
+      });
+
+      debugPrint('✅ BOOKCLUB BOOK SAVED');
+      debugPrint('   ID: $bookId');
+      debugPrint('   TITLE: $title');
+      debugPrint('   AUTHOR: $author');
+      debugPrint('   COVER: $coverUrl');
+      debugPrint('   EPUB: $epubStoragePath');
+    } catch (e, stackTrace) {
+      debugPrint('❌ BOOKCLUB UPLOAD ERROR: $e');
+      debugPrint('$stackTrace');
+
+      rethrow;
+    }
+
+    return book;
+  }
   /// Opens the file picker and lets the user choose an EPUB.
   Future<String?> pickEpubFile() async {
     final result = await FilePicker.pickFiles(

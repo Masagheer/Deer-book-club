@@ -4,19 +4,39 @@ class Book {
   final String author;
   final String? coverPath;
 
+  // Bookclub / Supabase fields
+  final String? id;
+  final String? bookclubId;
+  final String? coverUrl;
+  final String? epubPath;
+
   Book({
     required this.path,
     required this.title,
     required this.author,
     this.coverPath,
+    this.id,
+    this.bookclubId,
+    this.coverUrl,
+    this.epubPath,
   });
 
-  Book copyWith({String? coverPath}) {
+  Book copyWith({
+    String? coverPath,
+    String? id,
+    String? bookclubId,
+    String? coverUrl,
+    String? epubPath,
+  }) {
     return Book(
       path: path,
       title: title,
       author: author,
       coverPath: coverPath ?? this.coverPath,
+      id: id ?? this.id,
+      bookclubId: bookclubId ?? this.bookclubId,
+      coverUrl: coverUrl ?? this.coverUrl,
+      epubPath: epubPath ?? this.epubPath,
     );
   }
 
@@ -26,6 +46,12 @@ class Book {
       'title': title,
       'author': author,
       'coverPath': coverPath,
+
+      // Only present when applicable to a bookclub book
+      'id': id,
+      'bookclubId': bookclubId,
+      'coverUrl': coverUrl,
+      'epubPath': epubPath,
     };
   }
 
@@ -35,6 +61,10 @@ class Book {
       title: json['title'],
       author: json['author'],
       coverPath: json['coverPath'],
+      id: json['id'],
+      bookclubId: json['bookclubId'],
+      coverUrl: json['coverUrl'],
+      epubPath: json['epubPath'],
     );
   }
 }

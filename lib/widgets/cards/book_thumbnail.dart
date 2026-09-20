@@ -134,19 +134,58 @@ class _BookThumbnailState extends State<BookThumbnail>
       ),
     );
   }
+  
 
   /// Supports both a saved epub cover (file path) and the static demo
   /// bookclub covers (bundled asset path like 'assets/bookcover.png').
   Widget _buildCoverImage() {
     final url = widget.bookCoverURL;
-    if (url == null) {
-      return Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover);
+
+    if (url == null || url.isEmpty) {
+      return Image.asset(
+        'assets/bookplaceholder.png',
+        fit: BoxFit.cover,
+      );
     }
+
+    // Supabase / any web image
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return Image.network(
+        url,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return Image.asset(
+            'assets/bookplaceholder.png',
+            fit: BoxFit.cover,
+          );
+        },
+      );
+    }
+
+    // Flutter bundled asset
     if (url.startsWith('assets/')) {
-      return Image.asset(url, fit: BoxFit.cover);
+      return Image.asset(
+        url,
+        fit: BoxFit.cover,
+      );
     }
-    return Image.file(File(url), fit: BoxFit.cover);
+
+    // Local EPUB cover saved on the device
+    return Image.file(
+      File(url),
+      fit: BoxFit.cover,
+    );
   }
+  // Widget _buildCoverImage() {
+  //   final url = widget.bookCoverURL;
+  //   if (url == null) {
+  //     return Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover);
+  //   }
+  //   if (url.startsWith('assets/')) {
+  //     return Image.asset(url, fit: BoxFit.cover);
+  //   }
+  //   return Image.file(File(url), fit: BoxFit.cover);
+  // }
 
   /// Shown in the row in place of the book while it's being dragged.
   /// Collapses to zero width immediately on pickup — so the neighboring

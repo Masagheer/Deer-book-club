@@ -39,6 +39,7 @@ class BookclubDetailsPage extends StatefulWidget {
 class _BookclubDetailsState extends State<BookclubDetailsPage> {
   int selectedIndex = 1;
   final EpubService _epubService = EpubService();
+  bool isUploadingBook = false;
 
   Book? currentBook;
 
@@ -64,6 +65,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     super.initState();
 
     fetchBookclub();
+    loadCurrentBook();
 
     // WidgetsBinding.instance.addPostFrameCallback((_) {
     //   if (mounted) {
@@ -228,6 +230,48 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     });
   }
 
+  Future<void> loadCurrentBook() async {
+    try {
+      final data = await Supabase.instance.client
+          .from('bookclub_books')
+          .select()
+          .eq('bookclub_id', widget.bookclubId)
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+
+      if (!mounted) return;
+
+      if (data == null) {
+        setState(() {
+          currentBook = null;
+        });
+        return;
+      }
+
+      debugPrint('📚 CURRENT BOOK LOADED: $data');
+
+      final book = Book(
+        path: '', // This device hasn't downloaded the book yet
+        title: data['title'] as String,
+        author: data['author'] as String,
+        coverPath: null,
+
+        // Supabase / bookclub information
+        id: data['id'] as String,
+        bookclubId: data['bookclub_id'] as String,
+        coverUrl: data['cover_url'] as String?,
+        epubPath: data['epub_path'] as String,
+      );
+
+      setState(() {
+        currentBook = book;
+      });
+    } catch (e) {
+      debugPrint('❌ FAILED TO LOAD CURRENT BOOK: $e');
+    }
+  }
+
   String formatCreatedDate(String? dateString) {
     if (dateString == null) {
       return '-';
@@ -339,21 +383,37 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
   Future<void> selectBook() async {
     try {
-      final book = await _epubService.importEpub();
+      final pickedPath = await _epubService.pickEpubFile();
 
-      if (book == null) {
+      if (pickedPath == null) {
         return;
       }
 
       if (!mounted) return;
 
       setState(() {
-        currentBook = book;
+        isUploadingBook = true;
       });
-    } catch (e) {
-      debugPrint('Failed to select book: $e');
+
+      final book = await _epubService.uploadBookToBookclub(
+        bookclubId: widget.bookclubId,
+        epubPath: pickedPath,
+      );
 
       if (!mounted) return;
+
+      setState(() {
+        currentBook = book;
+        isUploadingBook = false;
+      });
+    } catch (e) {
+      debugPrint('Failed to upload book: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        isUploadingBook = false;
+      });
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -457,6 +517,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
                               CurrentBookSection(
                                 currentBook: currentBook,
+                                isUploadingBook: isUploadingBook,
 
                                 onSelectBook: selectBook,
 
@@ -761,12 +822,14 @@ class CurrentBookSection extends StatelessWidget {
   final Book? currentBook;
   final VoidCallback onSelectBook;
   final VoidCallback onViewMore;
+  final bool isUploadingBook;
 
   const CurrentBookSection({
     super.key,
     required this.currentBook,
     required this.onSelectBook,
     required this.onViewMore,
+    required this.isUploadingBook,
   });
 
   @override
@@ -785,7 +848,19 @@ class CurrentBookSection extends StatelessWidget {
 
         const SizedBox(height: 20),
 
-        if (currentBook == null)
+        if (isUploadingBook)
+          Container(
+            height: 220,
+            width: 150,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade200,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Center(
+              child: CircularProgressIndicator(),
+            ),
+          )
+        else if (currentBook == null)
           _EmptyBookCard(
             onTap: onSelectBook,
           )
@@ -794,12 +869,10 @@ class CurrentBookSection extends StatelessWidget {
             bookPath: currentBook!.path,
             bookTitle: currentBook!.title,
             bookAuthor: currentBook!.author,
-            bookCoverURL: currentBook!.coverPath ?? 'assets/bookplaceholder.png',
+            bookCoverURL: currentBook!.coverPath ?? currentBook!.coverUrl ?? 'assets/bookplaceholder.png',
             bookSize: "large",
             progress: 0,
-            onClick: () {
-              // Later: open the current book
-            },
+            onClick: () {},
           ),
 
         const SizedBox(height: 24),
