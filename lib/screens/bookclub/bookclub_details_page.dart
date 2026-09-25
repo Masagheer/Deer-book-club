@@ -523,13 +523,20 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
                                 onSelectBook: selectBook,
 
-                                onViewMore: () {
-                                  Navigator.push(
+                                onViewMore: () async {
+                                  final bookWasDeleted = await Navigator.push<bool>(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => CurrentBookPage(bookclubId: widget.bookclubId, currentBook: currentBook!,),
+                                      builder: (context) => CurrentBookPage(
+                                        bookclubId: widget.bookclubId,
+                                        currentBook: currentBook!,
+                                      ),
                                     ),
                                   );
+
+                                  if (bookWasDeleted == true) {
+                                    await loadCurrentBook();
+                                  }
                                 },
                               ),
 

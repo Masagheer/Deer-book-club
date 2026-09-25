@@ -1,6 +1,6 @@
-import 'dart:io';
+// import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+// import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
@@ -9,30 +9,61 @@ import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
 // import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/services/bookclub_book_service.dart';
 
-class CurrentBookSettingsPage extends StatelessWidget{
+class CurrentBookSettingsPage extends StatefulWidget {
+  final String bookclubId;
+  final String bookclubBookId;
+
+  const CurrentBookSettingsPage({
+    super.key,
+    required this.bookclubId,
+    required this.bookclubBookId,
+  });
+
+  @override
+  State<CurrentBookSettingsPage> createState() =>
+      _CurrentBookSettingsPageState();
+}
+
+class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
+
+  final BookclubBookService _bookclubBookService = BookclubBookService();
+
+  bool _deletingBook = false;
 
   // delete book
-  // Future<void> _deleteBook() async {
-  //   try {
-  //     final supabase = Supabase.instance.client;
+  Future<void> _deleteBook() async {
+    if (_deletingBook) return;
 
-  //     final response = await supabase.functions.invoke(
-  //       'delete-bookclub-book',
-  //       body: {
-  //         'bookId': bookId,
-  //       },
-  //     );
+    setState(() {
+      _deletingBook = true;
+    });
 
-  //     debugPrint('🗑️ DELETE BOOK RESPONSE: ${response.data}');
+    try {
+      await _bookclubBookService.deleteBookclubBook(
+        bookId: widget.bookclubBookId,
+      );
 
-  //     if (!mounted) return;
+      if (!mounted) return;
 
-  //     Navigator.pop(context, true);
-  //   } catch (e) {
-  //     debugPrint('❌ DELETE BOOK ERROR: $e');
-  //   }
-  // }
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.toString().replaceFirst('Exception: ', ''),
+          ),
+        ),
+      );
+
+      setState(() {
+        _deletingBook = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -135,14 +166,37 @@ class CurrentBookSettingsPage extends StatelessWidget{
                     ),
                   ),
 
-                  Footer(
-                    description: "We’ve decided not to continue this book",
-                    link: "DNF/Delete Book",
-                    onTap: () {
-                      
-                    },
-                    // onTap: _deleteBook,
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: _deleteBook,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 18,
+                          horizontal: 16,
+                        ),
+                        child: Footer(
+                          description: "We’ve decided not to continue this book",
+                          link: "DNF/Delete Book",
+                          onTap: () {
+                            if (!_deletingBook) {
+                              _deleteBook();
+                            }
+                          },
+                        )
+                      ),
+                    ),
                   )
+
+                  // Footer(
+                  //   description: "We’ve decided not to continue this book",
+                  //   link: "DNF/Delete Book",
+                  //   onTap: () {
+                  //     if (!_deletingBook) {
+                  //       _deleteBook();
+                  //     }
+                  //   },
+                  // )
                 ],
               ),
             ),
@@ -162,6 +216,16 @@ class CurrentBookSettingsPage extends StatelessWidget{
             //   );
             // },
           ),
+
+          if (_deletingBook) ...[
+            const ModalBarrier(
+              dismissible: false,
+              color: Colors.black26,
+            ),
+            const Center(
+              child: CircularProgressIndicator(),
+            ),
+          ],
 
         ],
       ),

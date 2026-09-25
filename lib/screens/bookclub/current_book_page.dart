@@ -138,19 +138,19 @@ class _CurrentBookState extends State<CurrentBookPage>{
                   const SizedBox(height: 30),
 
                   // Book plot
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 18),
+                  // Padding(
+                  //   padding:
+                  //       const EdgeInsets.symmetric(horizontal: 18),
 
-                    child: Text(
-                      "Elspeth needs a monster. The monster might be her. Elspeth Spindle needs more than luck to stay safe in the eerie",
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.breeSerif(
-                        fontSize: 12,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
+                  //   child: Text(
+                  //     "Elspeth needs a monster. The monster might be her. Elspeth Spindle needs more than luck to stay safe in the eerie",
+                  //     textAlign: TextAlign.center,
+                  //     style: GoogleFonts.breeSerif(
+                  //       fontSize: 12,
+                  //       color: Colors.black,
+                  //     ),
+                  //   ),
+                  // ),
 
                   const SizedBox(height: 15),
 
@@ -233,10 +233,22 @@ class _CurrentBookState extends State<CurrentBookPage>{
               Navigator.pop(context);
             },
             icon: 'assets/svgs/edit_pen.svg',
-            onIconPressed: () {
-              Navigator.push(context, 
-              MaterialPageRoute(builder: (context) => CurrentBookSettingsPage())
+            onIconPressed: () async {
+              final bookWasDeleted = await Navigator.push<bool>(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CurrentBookSettingsPage(
+                    bookclubId: widget.bookclubId,
+                    bookclubBookId: widget.currentBook.id!,
+                  ),
+                ),
               );
+
+              if (!context.mounted) return;
+
+              if (bookWasDeleted == true) {
+                Navigator.pop(context, true);
+              }
             },
           ),
 

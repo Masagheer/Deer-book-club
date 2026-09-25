@@ -118,16 +118,20 @@ class EpubService {
 
       debugPrint('💾 Saving book metadata...');
 
-      await supabase.from('bookclub_books').insert({
-        'id': bookId,
-        'bookclub_id': bookclubId,
-        'title': title,
-        'author': author,
-        'cover_url': coverUrl,
-        'epub_path': epubStoragePath,
-        'chapter_count': chaptersCount,
-        // 'page_count': pageCount,
-      });
+      final savedBook = await supabase
+          .from('bookclub_books')
+          .insert({
+            'id': bookId,
+            'bookclub_id': bookclubId,
+            'title': title,
+            'author': author,
+            'cover_url': coverUrl,
+            'epub_path': epubStoragePath,
+            'chapter_count': chaptersCount,
+            // 'page_count': pageCount,
+          })
+          .select()
+          .single();
 
       debugPrint('✅ BOOKCLUB BOOK SAVED');
       debugPrint('   ID: $bookId');
@@ -136,14 +140,25 @@ class EpubService {
       debugPrint('   COVER: $coverUrl');
       debugPrint('   EPUB: $epubStoragePath');
       debugPrint('   CHAPTERS COUNT: $chaptersCount');
+
+      return Book(
+        path: book.path,
+        title: savedBook['title'] as String,
+        author: savedBook['author'] as String,
+        coverPath: book.coverPath,
+        id: savedBook['id'] as String,
+        bookclubId: savedBook['bookclub_id'] as String,
+        coverUrl: savedBook['cover_url'] as String?,
+        epubPath: savedBook['epub_path'] as String,
+        chapterCount: savedBook['chapter_count'] as int?,
+        startedAt: savedBook['created_at'] as String?,
+      );
     } catch (e, stackTrace) {
       debugPrint('❌ BOOKCLUB UPLOAD ERROR: $e');
       debugPrint('$stackTrace');
 
       rethrow;
     }
-
-    return book;
   }
   /// Opens the file picker and lets the user choose an EPUB.
   Future<String?> pickEpubFile() async {
