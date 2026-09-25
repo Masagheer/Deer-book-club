@@ -136,23 +136,23 @@ class CurrentBookPage extends StatelessWidget{
           ),
 
           // Pinned chapters
-          Padding(
-            padding: EdgeInsetsGeometry.only(top: 94.1),
-            child: Container(
-              width: double.infinity,
-              height: 40,
-              decoration: BoxDecoration(
-                color: Color(0xFFFDE5E6),
-              ),
-              child: Center(
-                child: Text("Required Chapters:  15 to 27 ",
-                style: GoogleFonts.breeSerif(
-                  color: Colors.black
-                ),
-                ),
-              ),
-            ),
-          ),
+          // Padding(
+          //   padding: EdgeInsetsGeometry.only(top: 94.1),
+          //   child: Container(
+          //     width: double.infinity,
+          //     height: 40,
+          //     decoration: BoxDecoration(
+          //       color: Color(0xFFFDE5E6),
+          //     ),
+          //     child: Center(
+          //       child: Text("Required Chapters:  15 to 27 ",
+          //       style: GoogleFonts.breeSerif(
+          //         color: Colors.black
+          //       ),
+          //       ),
+          //     ),
+          //   ),
+          // ),
           
           // HEADER
           GoBackHeaderTab(

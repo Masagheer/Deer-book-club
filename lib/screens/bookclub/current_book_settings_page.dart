@@ -74,21 +74,21 @@ class CurrentBookSettingsPage extends StatelessWidget{
                     ),
                   ),
 
-                  CollapsibleField(
-                    title: "Required Chapters",
-                    type: "Arrow",
-                    child: Column(
-                      children: [
-                        SizedBox(height: 30,),
-                        RequiredChapters(),
-                        SizedBox(height: 20,),
-                        // CustomInputField(label: "Start Chapter",),
-                        // SizedBox(height: 20,),
-                        // CustomInputField(label: "End Chapter",),
-                        // SizedBox(height: 30,),
-                      ],
-                    ),
-                  ),
+                  // CollapsibleField(
+                  //   title: "Required Chapters",
+                  //   type: "Arrow",
+                  //   child: Column(
+                  //     children: [
+                  //       SizedBox(height: 30,),
+                  //       RequiredChapters(),
+                  //       SizedBox(height: 20,),
+                  //       // CustomInputField(label: "Start Chapter",),
+                  //       // SizedBox(height: 20,),
+                  //       // CustomInputField(label: "End Chapter",),
+                  //       // SizedBox(height: 30,),
+                  //     ],
+                  //   ),
+                  // ),
 
                   CollapsibleField(
                     title: "Advanced Settings",
