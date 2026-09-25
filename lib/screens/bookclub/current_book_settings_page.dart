@@ -29,16 +29,28 @@ class CurrentBookSettingsPage extends StatelessWidget{
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // SizedBox(height: 20,),
-                  BookThumbnail(
-                    bookPath: "",
-                    bookTitle: "One Dark Window", 
-                    bookAuthor: "Rachel Gillig", 
-                    bookCoverURL: 'assets/bookcover.png',
-                    bookSize: "normal",
-                    // onEditCover: true,
-                    onClick: () {
+                  // BookThumbnail(
+                  //   bookPath: "",
+                  //   bookTitle: "One Dark Window", 
+                  //   bookAuthor: "Rachel Gillig", 
+                  //   bookCoverURL: 'assets/bookcover.png',
+                  //   bookSize: "normal",
+                  //   // onEditCover: true,
+                  //   onClick: () {
                       
-                    },
+                  //   },
+                  // ),
+                  Container(
+                    width: 150,
+                    height: 225,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      'assets/bookcover.png',
+                      fit: BoxFit.cover,
+                    ),
                   ),
 
                   SizedBox(height: 20,),

@@ -85,18 +85,18 @@ class CurrentBookPage extends StatelessWidget{
 
                   const SizedBox(height: 15),
 
-                  Divider(
-                    color: Colors.black.withOpacity(0.1),
-                  ),
+                  // Divider(
+                  //   color: Colors.black.withOpacity(0.1),
+                  // ),
 
-                  const SizedBox(height: 15),
+                  // const SizedBox(height: 15),
 
-                  CustomTextareaField(
-                    label: "Note",
-                    maxLength: 60,
-                    height: 50,
-                    controller: TextEditingController(),
-                  ),
+                  // CustomTextareaField(
+                  //   label: "Note",
+                  //   maxLength: 60,
+                  //   height: 50,
+                  //   controller: TextEditingController(),
+                  // ),
 
                   const SizedBox(height: 15),
 

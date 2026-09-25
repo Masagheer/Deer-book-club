@@ -535,139 +535,139 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                               // ANNOUNCEMENTS
                               // ------------------------------------------------
 
-                              SectionHeader(
-                                title: "Announcements",
-                                action: "View All",
-                                onTap: () {},
-                              ),
+                              // SectionHeader(
+                              //   title: "Announcements",
+                              //   action: "View All",
+                              //   onTap: () {},
+                              // ),
 
-                              const SizedBox(height: 18),
+                              // const SizedBox(height: 18),
 
-                              AnnouncementCard(
-                                title:
-                                    "Meeting this Friday at 7pm",
-                                message:
-                                    "Read until Chapter 6 by next week. Discussion on Whatsapp",
-                                date: "21/2/2025",
-                                time: "07: 00 PM",
-                              ),
+                              // AnnouncementCard(
+                              //   title:
+                              //       "Meeting this Friday at 7pm",
+                              //   message:
+                              //       "Read until Chapter 6 by next week. Discussion on Whatsapp",
+                              //   date: "21/2/2025",
+                              //   time: "07: 00 PM",
+                              // ),
 
-                              const SizedBox(height: 0),
+                              // const SizedBox(height: 0),
 
-                              AnnouncementCard(
-                                title:
-                                    "We’re extending the deadline",
-                                message: "Thats it folks",
-                                date: "21/2/2025",
-                                time: "07: 00 PM",
-                              ),
+                              // AnnouncementCard(
+                              //   title:
+                              //       "We’re extending the deadline",
+                              //   message: "Thats it folks",
+                              //   date: "21/2/2025",
+                              //   time: "07: 00 PM",
+                              // ),
 
-                              const SizedBox(height: 24),
+                              // const SizedBox(height: 24),
 
                               // ------------------------------------------------
                               // BOOK POLL
                               // ------------------------------------------------
 
-                              SectionHeader(
-                                title: "Book Poll",
-                                action: "View Votes",
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          VotesPage(),
-                                    ),
-                                  );
-                                },
-                              ),
+                              // SectionHeader(
+                              //   title: "Book Poll",
+                              //   action: "View Votes",
+                              //   onTap: () {
+                              //     Navigator.push(
+                              //       context,
+                              //       MaterialPageRoute(
+                              //         builder: (context) =>
+                              //             VotesPage(),
+                              //       ),
+                              //     );
+                              //   },
+                              // ),
 
-                              const SizedBox(height: 20),
+                              // const SizedBox(height: 20),
 
-                              PollCard(),
+                              // PollCard(),
 
-                              const SizedBox(height: 0),
+                              // const SizedBox(height: 0),
 
-                              PollCard(),
+                              // PollCard(),
 
-                              const SizedBox(height: 20),
+                              // const SizedBox(height: 20),
 
                               // ------------------------------------------------
                               // PAST BOOKS
                               // ------------------------------------------------
 
-                              SectionHeader(
-                                title: "Past Books",
-                                action: "View All",
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          PastBooksPage(),
-                                    ),
-                                  );
-                                },
-                              ),
+                              // SectionHeader(
+                              //   title: "Past Books",
+                              //   action: "View All",
+                              //   onTap: () {
+                              //     Navigator.push(
+                              //       context,
+                              //       MaterialPageRoute(
+                              //         builder: (context) =>
+                              //             PastBooksPage(),
+                              //       ),
+                              //     );
+                              //   },
+                              // ),
 
-                              const SizedBox(height: 20),
+                              // const SizedBox(height: 20),
 
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.start,
-                                children: [
-                                  BookThumbnail(
-                                    bookPath: "",
-                                    bookTitle:
-                                        "House Of Hollow",
-                                    bookAuthor:
-                                        "Rachel Gillig",
-                                    bookCoverURL:
-                                        "assets/bookcover4.png",
-                                    starRating: "4.3",
-                                    bookSize: "small",
-                                    onClick: () {},
-                                  ),
+                              // Row(
+                              //   mainAxisAlignment:
+                              //       MainAxisAlignment.start,
+                              //   children: [
+                              //     BookThumbnail(
+                              //       bookPath: "",
+                              //       bookTitle:
+                              //           "House Of Hollow",
+                              //       bookAuthor:
+                              //           "Rachel Gillig",
+                              //       bookCoverURL:
+                              //           "assets/bookcover4.png",
+                              //       starRating: "4.3",
+                              //       bookSize: "small",
+                              //       onClick: () {},
+                              //     ),
 
-                                  const SizedBox(width: 7),
+                              //     const SizedBox(width: 7),
 
-                                  BookThumbnail(
-                                    bookPath: "",
-                                    bookTitle: "The Likeness",
-                                    bookAuthor:
-                                        "Tana French",
-                                    bookCoverURL:
-                                        "assets/bookcover.png",
-                                    starRating: "4.3",
-                                    bookSize: "small",
-                                    onClick: () {},
-                                  ),
+                              //     BookThumbnail(
+                              //       bookPath: "",
+                              //       bookTitle: "The Likeness",
+                              //       bookAuthor:
+                              //           "Tana French",
+                              //       bookCoverURL:
+                              //           "assets/bookcover.png",
+                              //       starRating: "4.3",
+                              //       bookSize: "small",
+                              //       onClick: () {},
+                              //     ),
 
-                                  const SizedBox(width: 7),
+                              //     const SizedBox(width: 7),
 
-                                  BookThumbnail(
-                                    bookPath: "",
-                                    bookTitle:
-                                        "House Of Hollow",
-                                    bookAuthor:
-                                        "Rachel Gillig",
-                                    bookCoverURL:
-                                        "assets/bookcover2.png",
-                                    starRating: "4.3",
-                                    bookSize: "small",
-                                    onClick: () {},
-                                  ),
-                                ],
-                              ),
+                              //     BookThumbnail(
+                              //       bookPath: "",
+                              //       bookTitle:
+                              //           "House Of Hollow",
+                              //       bookAuthor:
+                              //           "Rachel Gillig",
+                              //       bookCoverURL:
+                              //           "assets/bookcover2.png",
+                              //       starRating: "4.3",
+                              //       bookSize: "small",
+                              //       onClick: () {},
+                              //     ),
+                              //   ],
+                              // ),
 
-                              const SizedBox(height: 15),
+                              // const SizedBox(height: 15),
 
-                              Divider(
-                                color:
-                                    Colors.black.withOpacity(0.1),
-                              ),
+                              // Divider(
+                              //   color:
+                              //       Colors.black.withOpacity(0.1),
+                              // ),
 
-                              const SizedBox(height: 10),
+                              // const SizedBox(height: 10),
 
                               // ------------------------------------------------
                               // RULES

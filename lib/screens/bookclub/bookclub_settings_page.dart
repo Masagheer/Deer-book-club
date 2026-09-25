@@ -458,22 +458,22 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                       ],
                     ),
                   ),
-                  SettingsListItem(
-                    title: "Create Announcement",
-                    onPressed: (){
-                      // Navigator.push(context, 
-                      //   MaterialPageRoute(builder: 
-                      //     (context) => AnnouncementsPage()));
-                    },
-                  ),
-                  SettingsListItem(
-                    title: "Create Book Poll",
-                    onPressed: (){
-                      Navigator.push(
-                        context, MaterialPageRoute(
-                          builder: (context) => CreateBookPollPage()));
-                    },
-                  ),
+                  // SettingsListItem(
+                  //   title: "Create Announcement",
+                  //   onPressed: (){
+                  //     // Navigator.push(context, 
+                  //     //   MaterialPageRoute(builder: 
+                  //     //     (context) => AnnouncementsPage()));
+                  //   },
+                  // ),
+                  // SettingsListItem(
+                  //   title: "Create Book Poll",
+                  //   onPressed: (){
+                  //     Navigator.push(
+                  //       context, MaterialPageRoute(
+                  //         builder: (context) => CreateBookPollPage()));
+                  //   },
+                  // ),
                   SettingsListItem(
                     title: "Manage Members",
                     onPressed: (){
@@ -505,11 +505,11 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                           builder: (context) => PendingRequestsPage()));
                     },
                   ),
-                  SettingsListItem(
-                    title: "Add Previous Books",
-                    type: "Plus",
-                    onPressed: (){},
-                  ),
+                  // SettingsListItem(
+                  //   title: "Add Previous Books",
+                  //   type: "Plus",
+                  //   onPressed: (){},
+                  // ),
                   SettingsListItem(
                     title: "Upload Custom Stickers",
                     type: "Plus",
@@ -520,22 +520,22 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                     type: "Arrow",
                     child: Column(
                       children: [
-                        CheckBox(
-                          title: "Have Only One Active Book at a time",
-                          desc: "The bookclub must finish a book before moving to another one so you can’t have more than one being read at the same time.",
-                          checked: true,
-                          ),
+                        // CheckBox(
+                        //   title: "Have Only One Active Book at a time",
+                        //   desc: "The bookclub must finish a book before moving to another one so you can’t have more than one being read at the same time.",
+                        //   checked: true,
+                        //   ),
                           CheckBox(
                           title: "Mark current book as DNF",
-                          desc: "If not everyone has finished the book, mark it as finished to start reading the next book",
+                          desc: "If not everyone has finished the book, mark it as DNF to start reading the next book",
                           ),
                         SizedBox(height: 20,),
-                        CustomTextareaField(
-                          label: "Add Note(optional)", 
-                          maxLength: 60,
-                          height: 100,
-                          controller: TextEditingController(),
-                        ),
+                        // CustomTextareaField(
+                        //   label: "Add Note(optional)", 
+                        //   maxLength: 60,
+                        //   height: 100,
+                        //   controller: TextEditingController(),
+                        // ),
                       ],
                     ),
                   ),
