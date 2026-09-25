@@ -5,8 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'bookclub_settings_page.dart';
 import 'current_book_page.dart';
-import 'votes_page.dart';
-import 'past_books.dart';
+// import 'votes_page.dart';
+// import 'past_books.dart';
 import 'bookclubs_page.dart';
 
 import '../../services/epub_service.dart';
@@ -16,8 +16,8 @@ import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
-import 'package:deer_bookclub_app/widgets/cards/announcement_card.dart';
-import 'package:deer_bookclub_app/widgets/cards/book_poll_carrd.dart';
+// import 'package:deer_bookclub_app/widgets/cards/announcement_card.dart';
+// import 'package:deer_bookclub_app/widgets/cards/book_poll_carrd.dart';
 import 'package:deer_bookclub_app/widgets/headers/section_header.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
@@ -262,6 +262,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         bookclubId: data['bookclub_id'] as String,
         coverUrl: data['cover_url'] as String?,
         epubPath: data['epub_path'] as String,
+        chapterCount: data['chapter_count'] as int?,
+        startedAt: data['created_at'] as String?,
       );
 
       setState(() {
@@ -525,7 +527,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => CurrentBookPage(),
+                                      builder: (context) => CurrentBookPage(bookclubId: widget.bookclubId, currentBook: currentBook!,),
                                     ),
                                   );
                                 },

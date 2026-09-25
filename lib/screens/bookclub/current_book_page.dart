@@ -1,15 +1,64 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:deer_bookclub_app/models/book.dart';
 import 'current_book_settings_page.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
-import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
+// import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/cards/continue_reading_card.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
-import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
+// import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/cards/members_reading_card.dart';
 
-class CurrentBookPage extends StatelessWidget{
+class CurrentBookPage extends StatefulWidget{
+  final String bookclubId;
+  final Book currentBook;
+
+  const CurrentBookPage({
+    super.key,
+    required this.bookclubId,
+    required this.currentBook,
+  });
+
+  @override
+  State<CurrentBookPage> createState() => _CurrentBookState();
+}
+
+class _CurrentBookState extends State<CurrentBookPage>{
+
+  String formatCreatedDate(String? dateString) {
+    if (dateString == null) {
+      return '-';
+    }
+
+    try {
+      final date = DateTime.parse(dateString);
+
+      return '${date.day} ${_monthName(date.month)}';
+    } catch (_) {
+      return '-';
+    }
+  }
+
+  String _monthName(int month) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    return months[month - 1];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,10 +86,30 @@ class CurrentBookPage extends StatelessWidget{
                       borderRadius: BorderRadius.circular(12),
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: Image.asset(
-                      'assets/bookcover.png',
-                      fit: BoxFit.cover,
-                    ),
+                    child: widget.currentBook.coverUrl != null
+                      ? Image.network(
+                          widget.currentBook.coverUrl!,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) {
+                              return child;
+                            }
+
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) {
+                            return Image.asset(
+                              'assets/bookcover.png',
+                              fit: BoxFit.cover,
+                            );
+                          },
+                        )
+                      : Image.asset(
+                          'assets/bookcover.png',
+                          fit: BoxFit.cover,
+                        ),
                   ),
                   SizedBox(height: 20,),
 
@@ -50,7 +119,7 @@ class CurrentBookPage extends StatelessWidget{
                     children: [
                       StatItem(
                         icon: "assets/svgs/chapter-icon.svg",
-                        number: "12", 
+                        number: widget.currentBook.chapterCount.toString(), 
                         label: "Chapters"
                       ),
 
@@ -61,7 +130,7 @@ class CurrentBookPage extends StatelessWidget{
                       ),
 
                       StatItem(
-                        number: "1 Oct", 
+                        number: formatCreatedDate(widget.currentBook.startedAt), 
                         label: "Started"
                       )
                     ],
@@ -126,7 +195,9 @@ class CurrentBookPage extends StatelessWidget{
                   Footer(
                     description: "Deleting the Bookclub will delete everything",
                     link: "DNF Book",
-                    onTap: () {},
+                    onTap: () {
+
+                    },
                     spacing: 0,
                   ),
 

@@ -29,9 +29,26 @@ class EpubService {
 
       final title = epub.Title ?? 'Unknown Title';
       final author = epub.Author ?? 'Unknown Author';
+      // final description = epub.Description ?? 'unknown Description';
+      final chapters = epub.Chapters ?? [];
+      final chaptersCount = chapters.length;
+      final pages = extractPageCount(epub);
+      await inspectEpubForPages(epubPath);
 
       debugPrint('📖 TITLE: $title');
       debugPrint('✍️ AUTHOR: $author');
+      // debugPrint('📝 DESCRIPTION: $description');
+      debugPrint('📝 CHAPTERS: $chapters');
+      debugPrint('📝 CHAPTERS COUNT: $chaptersCount');
+      debugPrint('📝 PAGES COUNT: $pages');
+      debugPrint('📚 EPUB CONTENT: ${epub.Content}');
+      debugPrint('🧭 EPUB SCHEMA: ${epub.Schema}');
+      debugPrint(
+        '🧭 NAVIGATION: ${epub.Schema?.Navigation}',
+      );
+      debugPrint(
+        '📄 HTML FILE COUNT: ${epub.Content?.Html?.length}',
+      );
 
       // Generate ID for this book.
       final bookId = const Uuid().v4();
@@ -108,6 +125,8 @@ class EpubService {
         'author': author,
         'cover_url': coverUrl,
         'epub_path': epubStoragePath,
+        'chapter_count': chaptersCount,
+        // 'page_count': pageCount,
       });
 
       debugPrint('✅ BOOKCLUB BOOK SAVED');
@@ -116,6 +135,7 @@ class EpubService {
       debugPrint('   AUTHOR: $author');
       debugPrint('   COVER: $coverUrl');
       debugPrint('   EPUB: $epubStoragePath');
+      debugPrint('   CHAPTERS COUNT: $chaptersCount');
     } catch (e, stackTrace) {
       debugPrint('❌ BOOKCLUB UPLOAD ERROR: $e');
       debugPrint('$stackTrace');
@@ -231,5 +251,76 @@ class EpubService {
 
       rethrow;
     }
+  }
+}
+
+int? extractPageCount(epubx.EpubBook epub) {
+  try {
+    final navigation = epub.Schema?.Navigation;
+
+    if (navigation == null) {
+      debugPrint('📄 No EPUB navigation found.');
+      return null;
+    }
+
+    final pageList = navigation.PageList;
+
+    if (pageList == null) {
+      debugPrint('📄 EPUB has no PageList.');
+      return null;
+    }
+
+    debugPrint('📄 PAGE LIST FOUND: $pageList');
+
+    return null;
+  } catch (e, stackTrace) {
+    debugPrint('❌ PAGE LIST ERROR: $e');
+    debugPrint('$stackTrace');
+    return null;
+  }
+}
+
+Future<void> inspectEpubForPages(String epubPath) async {
+  try {
+    final bytes = await File(epubPath).readAsBytes();
+
+    final epub = await epubx.EpubReader.readBook(bytes);
+
+    debugPrint('🔍 ===== EPUB PAGE INSPECTION =====');
+
+    final htmlFiles = epub.Content?.Html;
+
+    if (htmlFiles == null || htmlFiles.isEmpty) {
+      debugPrint('❌ No HTML files found.');
+      return;
+    }
+
+    for (final entry in htmlFiles.entries) {
+      final fileName = entry.key;
+      final content = entry.value.Content;
+
+      if (content == null) continue;
+
+      // Look for anything that might represent printed pages.
+      final matches = RegExp(
+        r'(pagebreak|page-break|page_break|'
+        r'doc-pagebreak|page-list|'
+        r'page[0-9]+|'
+        r'epub:type\s*=\s*["'']page["'']|'
+        r'epub:type\s*=\s*["'']pagebreak["''])',
+        caseSensitive: false,
+      ).allMatches(content);
+
+      if (matches.isNotEmpty) {
+        debugPrint(
+          '📄 $fileName → ${matches.length} possible page markers',
+        );
+      }
+    }
+
+    debugPrint('🔍 ===== END PAGE INSPECTION =====');
+  } catch (e, stackTrace) {
+    debugPrint('❌ EPUB PAGE INSPECTION ERROR: $e');
+    debugPrint('$stackTrace');
   }
 }

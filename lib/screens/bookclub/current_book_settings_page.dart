@@ -1,14 +1,38 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
-import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
+// import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class CurrentBookSettingsPage extends StatelessWidget{
+
+  // delete book
+  // Future<void> _deleteBook() async {
+  //   try {
+  //     final supabase = Supabase.instance.client;
+
+  //     final response = await supabase.functions.invoke(
+  //       'delete-bookclub-book',
+  //       body: {
+  //         'bookId': bookId,
+  //       },
+  //     );
+
+  //     debugPrint('🗑️ DELETE BOOK RESPONSE: ${response.data}');
+
+  //     if (!mounted) return;
+
+  //     Navigator.pop(context, true);
+  //   } catch (e) {
+  //     debugPrint('❌ DELETE BOOK ERROR: $e');
+  //   }
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -113,8 +137,11 @@ class CurrentBookSettingsPage extends StatelessWidget{
 
                   Footer(
                     description: "We’ve decided not to continue this book",
-                    link: "DNF Book",
-                    onTap: () {},
+                    link: "DNF/Delete Book",
+                    onTap: () {
+                      
+                    },
+                    // onTap: _deleteBook,
                   )
                 ],
               ),

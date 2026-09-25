@@ -9,6 +9,8 @@ class Book {
   final String? bookclubId;
   final String? coverUrl;
   final String? epubPath;
+  final int? chapterCount;
+  final String? startedAt;
 
   Book({
     required this.path,
@@ -19,6 +21,8 @@ class Book {
     this.bookclubId,
     this.coverUrl,
     this.epubPath,
+    this.chapterCount,
+    this.startedAt,
   });
 
   Book copyWith({
