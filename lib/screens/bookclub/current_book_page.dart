@@ -240,6 +240,7 @@ class _CurrentBookState extends State<CurrentBookPage>{
                   builder: (context) => CurrentBookSettingsPage(
                     bookclubId: widget.bookclubId,
                     bookclubBookId: widget.currentBook.id!,
+                    currentBook: widget.currentBook,
                   ),
                 ),
               );

@@ -3,22 +3,26 @@ import 'package:flutter/material.dart';
 // import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
-import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
+// import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
-import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
+// import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
 // import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/services/bookclub_book_service.dart';
+import 'package:deer_bookclub_app/models/book.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CurrentBookSettingsPage extends StatefulWidget {
   final String bookclubId;
   final String bookclubBookId;
+  final Book currentBook;
 
   const CurrentBookSettingsPage({
     super.key,
     required this.bookclubId,
     required this.bookclubBookId,
+    required this.currentBook,
   });
 
   @override
@@ -30,7 +34,101 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
 
   final BookclubBookService _bookclubBookService = BookclubBookService();
 
+  bool changesDetected = false;
+  final bookTitleController = TextEditingController();
+  String? originalBookTitle;
+  
   bool _deletingBook = false;
+
+  @override
+  void initState(){
+    super.initState();
+    loadBookTitle();
+
+    bookTitleController.addListener(_checkForChanges);
+  }
+
+  void loadBookTitle(){
+    // initially add the name of the book
+    final loadedTitle = widget.currentBook.title;
+    bookTitleController.text = loadedTitle;
+    originalBookTitle = loadedTitle;
+  }
+
+  void _checkForChanges(){
+    
+    final currentBookTitle = bookTitleController.text.trim();
+
+    final newChangesDetected = 
+      currentBookTitle != originalBookTitle;
+
+    if (changesDetected != newChangesDetected) {
+      setState(() {
+        changesDetected = newChangesDetected;
+      });
+    }
+
+    print(
+      'BOOK CHANGES: '
+      'name=${currentBookTitle != originalBookTitle}, '
+    );
+
+  }
+
+  Future<void> _saveChanges() async {
+    try {
+      final newTitle = bookTitleController.text.trim();
+
+      debugPrint('-----------------------------');
+      debugPrint('SAVING BOOK: {title: $newTitle}');
+      debugPrint('BOOK ID: ${widget.bookclubBookId}');
+      debugPrint('-----------------------------');
+
+      final updatedBook = await Supabase.instance.client
+          .from('bookclub_books')
+          .update({
+            'title': newTitle,
+          })
+          .eq('id', widget.currentBook.id!)
+          .select('id, bookclub_id, title')
+          .single();
+
+      debugPrint('UPDATED BOOK FROM SUPABASE: $updatedBook');
+
+      if (!mounted) return;
+
+      setState(() {
+        originalBookTitle = newTitle;
+        changesDetected = false;
+      });
+
+      Navigator.pop(context, true);
+    } on PostgrestException catch (error) {
+      debugPrint('SUPABASE ERROR SAVING BOOK:');
+      debugPrint('message: ${error.message}');
+      debugPrint('code: ${error.code}');
+      debugPrint('details: ${error.details}');
+      debugPrint('hint: ${error.hint}');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to save: ${error.message}'),
+        ),
+      );
+    } catch (error) {
+      debugPrint('ERROR SAVING BOOK TITLE: $error');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Failed to save book title'),
+        ),
+      );
+    }
+  }
 
   // delete book
   Future<void> _deleteBook() async {
@@ -63,6 +161,13 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
         _deletingBook = false;
       });
     }
+  }  
+  
+  @override
+  void dispose(){
+    bookTitleController.removeListener(_checkForChanges);
+    bookTitleController.dispose();
+    super.dispose();
   }
 
   @override
@@ -102,7 +207,12 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: Image.asset(
+                    child: widget.currentBook.coverUrl != null ?
+                    Image.network(
+                      widget.currentBook.coverUrl!,
+                      fit: BoxFit.cover,
+                    ) :
+                    Image.asset(
                       'assets/bookcover.png',
                       fit: BoxFit.cover,
                     ),
@@ -116,14 +226,17 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
                     child: Column(
                       children: [
                         SizedBox(height: 30,),
-                        CustomInputField(label: "Book Name",),
-                        SizedBox(height: 20,),
-                        CustomTextareaField(
-                          label: "Description", 
-                          maxLength: 60,
-                          height: 100,
-                          controller: TextEditingController(),
-                        ),
+                        CustomInputField(
+                          label: "Book Name",
+                          textController: bookTitleController,
+                          ),
+                        // SizedBox(height: 20,),
+                        // CustomTextareaField(
+                        //   label: "Description", 
+                        //   maxLength: 60,
+                        //   height: 100,
+                        //   controller: TextEditingController(),
+                        // ),
                         SizedBox(height: 30,),
                       ],
                     ),
@@ -145,26 +258,26 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
                   //   ),
                   // ),
 
-                  CollapsibleField(
-                    title: "Advanced Settings",
-                    type: "Arrow",
-                    child: Column(
-                      children: [
-                          CheckBox(
-                          title: "Mark current book as DNF",
-                          desc: "If not everyone has finished the book, mark it as finished to start reading the next book",
-                          ),
-                        SizedBox(height: 20,),
-                        CustomTextareaField(
-                          label: "Add Note(optional)", 
-                          maxLength: 60,
-                          height: 100,
-                          controller: TextEditingController(),
-                        ),
-                        SizedBox(height: 40,),
-                      ],
-                    ),
-                  ),
+                  // CollapsibleField(
+                  //   title: "Advanced Settings",
+                  //   type: "Arrow",
+                  //   child: Column(
+                  //     children: [
+                  //         CheckBox(
+                  //         title: "Mark current book as DNF",
+                  //         desc: "If not everyone has finished the book, mark it as finished to start reading the next book",
+                  //         ),
+                  //       SizedBox(height: 20,),
+                  //       CustomTextareaField(
+                  //         label: "Add Note(optional)", 
+                  //         maxLength: 60,
+                  //         height: 100,
+                  //         controller: TextEditingController(),
+                  //       ),
+                  //       SizedBox(height: 40,),
+                  //     ],
+                  //   ),
+                  // ),
 
                   Material(
                     color: Colors.transparent,
@@ -209,6 +322,9 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
             onPressed: () {
               Navigator.pop(context);
             },
+            icon: 'assets/svgs/check.svg',
+            onIconPressed: changesDetected ? _saveChanges : null,
+            iconOpacity: changesDetected ? 1.0 : 0.0,
             // icon: 'assets/svgs/edit_pen.svg',
             // onIconPressed: () {
             //   Navigator.push(context, 
@@ -216,16 +332,6 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
             //   );
             // },
           ),
-
-          if (_deletingBook) ...[
-            const ModalBarrier(
-              dismissible: false,
-              color: Colors.black26,
-            ),
-            const Center(
-              child: CircularProgressIndicator(),
-            ),
-          ],
 
         ],
       ),
