@@ -94,7 +94,13 @@ class ProfileCacheService {
     final directory = await getApplicationSupportDirectory();
     final avatarDirectory = Directory('${directory.path}/profile_avatars');
     await avatarDirectory.create(recursive: true);
-    final fileKey = base64Url.encode(utf8.encode('$userId:$avatarUrl'));
+    final uri = Uri.parse(avatarUrl);
+    final queryParameters = Map<String, String>.from(uri.queryParameters)
+      ..remove('v');
+    final cacheUrl = uri.replace(
+      queryParameters: queryParameters.isEmpty ? null : queryParameters,
+    );
+    final fileKey = base64Url.encode(utf8.encode('$userId:$cacheUrl'));
     return File('${avatarDirectory.path}/$fileKey.jpg');
   }
 }

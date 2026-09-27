@@ -11,6 +11,7 @@ import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/services/bookclub_book_service.dart';
 import 'package:deer_bookclub_app/models/book.dart';
+import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class CurrentBookSettingsPage extends StatefulWidget {
@@ -76,6 +77,11 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
   }
 
   Future<void> _saveChanges() async {
+    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
+    if (!online) {
+      return;
+    }
+
     try {
       final newTitle = bookTitleController.text.trim();
 
@@ -132,6 +138,11 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
 
   // delete book
   Future<void> _deleteBook() async {
+    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
+    if (!online) {
+      return;
+    }
+
     if (_deletingBook) return;
 
     setState(() {

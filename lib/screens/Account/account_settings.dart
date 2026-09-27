@@ -19,6 +19,7 @@ import 'package:deer_bookclub_app/widgets/tiles/settings_list_item.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
+import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'connect_goodreads.dart';
 
@@ -151,6 +152,11 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
 
     if (user == null) return;
 
+    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
+    if (!online) {
+      return;
+    }
+
     try {
       String? avatarUrl;
 
@@ -231,6 +237,11 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
 
   // delete account function
   Future<void> deleteAccount() async {
+    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
+    if (!online) {
+      return;
+    }
+
     try {
       final response = await Supabase.instance.client.functions.invoke(
         'delete-account',

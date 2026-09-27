@@ -20,6 +20,7 @@ import 'package:deer_bookclub_app/widgets/headers/main_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 
 class HomePage extends StatefulWidget {
@@ -71,22 +72,27 @@ class _HomePageState extends State<HomePage> {
       if (profile != null) {
         print('HOMEPAGE PROFILE: loaded from local cache');
       } else {
-        profile = await Supabase.instance.client
-            .from('profiles')
-            .select()
-            .eq('id', user.id)
-            .single();
-        profile['email'] = user.email;
-        await ProfileCacheService.save(user.id, profile);
-        print('HOMEPAGE PROFILE: loaded from Supabase and cached');
+        final online = await NetworkGuard.hasInternet;
+        if (online) {
+          profile = await Supabase.instance.client
+              .from('profiles')
+              .select()
+              .eq('id', user.id)
+              .single();
+          profile['email'] = user.email;
+          await ProfileCacheService.save(user.id, profile);
+          print('HOMEPAGE PROFILE: loaded from Supabase and cached');
+        }
       }
-      final loadedAvatarUrl = profile['avatar_url'] as String?;
-      print('HOMEPAGE PROFILE AVATAR: $loadedAvatarUrl');
 
-      final loadedAvatarFilePath = await ProfileCacheService.cacheAvatarFromUrl(
-        user.id,
-        loadedAvatarUrl,
-      );
+      final loadedProfile = profile ?? await ProfileCacheService.load(user.id);
+      final loadedAvatarUrl = loadedProfile?['avatar_url'] as String?;
+      final loadedAvatarFilePath = loadedAvatarUrl == null || loadedAvatarUrl.isEmpty
+          ? null
+          : await ProfileCacheService.cacheAvatarFromUrl(
+              user.id,
+              loadedAvatarUrl,
+            );
 
       if (!mounted) return;
       setState(() {

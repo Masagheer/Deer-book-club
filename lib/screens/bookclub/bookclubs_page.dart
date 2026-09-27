@@ -1,3 +1,5 @@
+import 'package:deer_bookclub_app/services/local_storage_service.dart';
+import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -21,6 +23,8 @@ class BookclubPage extends StatefulWidget {
 }
 
 class _BookclubPageState extends State<BookclubPage> {
+  final LocalStorageService _localStorage = LocalStorageService();
+
   int selectedIndex = 1;
 
   bool isMenuOpen = false;
@@ -50,18 +54,30 @@ class _BookclubPageState extends State<BookclubPage> {
       if (profile != null){
         print('HOMEPAGE PROFILE: loaded from local cache');
       } else {
-        profile = await Supabase.instance.client
-          .from('profiles')
-          .select()
-          .eq('id', user.id)
-          .single();
-        await ProfileCacheService.save(user.id, profile);
+        final online = await NetworkGuard.hasInternet;
+        if (online) {
+          profile = await Supabase.instance.client
+            .from('profiles')
+            .select()
+            .eq('id', user.id)
+            .single();
+          await ProfileCacheService.save(user.id, profile);
+        }
       }
-      final loadedAvatarUrl = profile['avatar_url'] as String?;
+
+      final loadedProfile = profile ?? await ProfileCacheService.load(user.id);
+      final loadedAvatarUrl = loadedProfile?['avatar_url'] as String?;
+      final loadedAvatarFilePath = loadedAvatarUrl == null || loadedAvatarUrl.isEmpty
+          ? null
+          : await ProfileCacheService.cacheAvatarFromUrl(
+              user.id,
+              loadedAvatarUrl,
+            );
 
       if (!mounted) return;
       setState(() {
         avatarUrl = loadedAvatarUrl;
+        avatarFilePath = loadedAvatarFilePath;
       });
 
     }catch (error){
@@ -84,17 +100,25 @@ class _BookclubPageState extends State<BookclubPage> {
         return;
       }
 
-      /*
-       * Get only the bookclubs that this user belongs to.
-       *
-       * We query bookclub_members first because this table
-       * tells us:
-       *
-       * - which clubs the user belongs to
-       * - what role they have in each club
-       *
-       * We then fetch the corresponding bookclub information.
-       */
+      final cachedBookclubs = await _localStorage.loadBookclubList(user.id);
+      for (final cachedBookclub in cachedBookclubs) {
+        final bookclubId = cachedBookclub['id'] as String?;
+        if (bookclubId == null) continue;
+
+        final cachedImagePath =
+            await _localStorage.getBookclubImagePath(bookclubId);
+        if (cachedImagePath != null) {
+          cachedBookclub['image_url'] = cachedImagePath;
+        }
+      }
+
+      if (cachedBookclubs.isNotEmpty && mounted) {
+        setState(() {
+          bookclubs = cachedBookclubs;
+          isLoading = false;
+        });
+      }
+
       final response = await supabase
           .from('bookclub_members')
           .select('''
@@ -122,18 +146,31 @@ class _BookclubPageState extends State<BookclubPage> {
           continue;
         }
 
+        String? imageUrl = bookclub['image_url'] as String?;
+        if (imageUrl != null && imageUrl.startsWith('http')) {
+          final bookclubDirectory =
+              await _localStorage.getBookclubDirectory(bookclub['id'] as String);
+          imageUrl = await _localStorage.saveRemoteImageToFile(
+                '${bookclubDirectory.path}/bookclub_image.jpg',
+                imageUrl,
+              ) ??
+              imageUrl;
+        }
+
         fetchedBookclubs.add({
           'id': bookclub['id'],
           'name': bookclub['name'],
           'bio': bookclub['bio'],
-          'image_url': bookclub['image_url'],
+          'image_url': imageUrl,
           'owner_id': bookclub['owner_id'],
           'created_at': bookclub['created_at'],
-
-          // This is the user's role in this particular club.
           'role': membership['role'],
         });
       }
+
+      await _localStorage.saveBookclubList(user.id, fetchedBookclubs);
+
+      if (!mounted) return;
 
       setState(() {
         bookclubs = fetchedBookclubs;
@@ -147,7 +184,6 @@ class _BookclubPageState extends State<BookclubPage> {
       if (!mounted) return;
 
       setState(() {
-        bookclubs = [];
         isLoading = false;
       });
     } catch (error) {
@@ -158,13 +194,15 @@ class _BookclubPageState extends State<BookclubPage> {
       if (!mounted) return;
 
       setState(() {
-        bookclubs = [];
         isLoading = false;
       });
     }
   }
 
   Future<void> openCreateBookclub() async {
+    final online = await NetworkGuard.ensureOnline(context);
+    if (!online || !mounted) return;
+
     await Navigator.push(
       context,
       MaterialPageRoute(

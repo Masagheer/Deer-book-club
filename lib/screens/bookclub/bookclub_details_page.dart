@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:deer_bookclub_app/services/local_storage_service.dart';
+import 'package:deer_bookclub_app/services/network_guard.dart';
 
 import 'bookclub_settings_page.dart';
 import 'current_book_page.dart';
@@ -39,6 +43,7 @@ class BookclubDetailsPage extends StatefulWidget {
 class _BookclubDetailsState extends State<BookclubDetailsPage> {
   int selectedIndex = 1;
   final EpubService _epubService = EpubService();
+  final LocalStorageService _localStorage = LocalStorageService();
   bool isUploadingBook = false;
 
   Book? currentBook;
@@ -75,6 +80,11 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   }
 
   Future<void> deleteBookclub(String bookclubId) async {
+    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
+    if (!online) {
+      return;
+    }
+
     final response = await Supabase.instance.client.functions.invoke(
       'delete-bookclub',
       body: {
@@ -87,6 +97,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         response.data?['error'] ?? 'Failed to delete bookclub',
       );
     }
+
+    await _localStorage.deleteBookclub(bookclubId);
 
     if (!mounted) return;
 
@@ -113,9 +125,30 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         return;
       }
 
-      // ---------------------------------------------------------
-      // GET BOOKCLUB
-      // ---------------------------------------------------------
+      final localBookclub = await _localStorage.loadBookclub(widget.bookclubId);
+      final localOwner = await _localStorage.loadOwner(widget.bookclubId);
+      final localBookclubImage = await _localStorage.getBookclubImagePath(widget.bookclubId);
+      final localOwnerAvatar = await _localStorage.getOwnerAvatarPath(widget.bookclubId);
+
+      if (localBookclub != null) {
+        final cachedBookclub = Map<String, dynamic>.from(localBookclub);
+
+        if (localBookclubImage != null) {
+          cachedBookclub['image_url'] = localBookclubImage;
+        }
+
+        if (!mounted) return;
+
+        setState(() {
+          bookclub = cachedBookclub;
+          ownerUsername = localOwner?['username'] as String?;
+          ownerAvatarUrl = localOwnerAvatar ?? (localOwner?['avatar_url'] as String?);
+          memberCount = (localBookclub['member_count'] as int?) ?? memberCount;
+          canEdit = (localBookclub['can_edit'] as bool?) ?? false;
+          rules_enabled = localBookclub['rules_enabled'] as bool? ?? false;
+          isLoading = false;
+        });
+      }
 
       final clubResponse = await supabase
           .from('bookclubs')
@@ -127,19 +160,19 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
       if (clubResponse == null) {
         debugPrint('Bookclub not found.');
+        await _localStorage.deleteBookclub(widget.bookclubId);
 
         if (!mounted) return;
 
         setState(() {
+          bookclub = null;
           isLoading = false;
         });
 
         return;
       }
 
-      // ---------------------------------------------------------
-      // GET CURRENT USER'S ROLE
-      // ---------------------------------------------------------
+      final freshBookclub = Map<String, dynamic>.from(clubResponse);
 
       final membershipResponse = await supabase
           .from('bookclub_members')
@@ -149,15 +182,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
           .eq('status', 'active')
           .maybeSingle();
 
-      final String? role =
-          membershipResponse?['role'] as String?;
-
-      final bool userCanEdit =
-          role == 'owner' || role == 'admin';
-
-      // ---------------------------------------------------------
-      // GET MEMBER COUNT
-      // ---------------------------------------------------------
+      final String? role = membershipResponse?['role'] as String?;
+      final bool userCanEdit = role == 'owner' || role == 'admin';
 
       final memberCountResponse = await supabase
           .from('bookclub_members')
@@ -165,46 +191,66 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
           .eq('bookclub_id', widget.bookclubId)
           .eq('status', 'active');
 
-      final int totalMembers =
-          (memberCountResponse as List).length;
+      final int totalMembers = (memberCountResponse as List).length;
 
-      // ---------------------------------------------------------
-      // GET OWNER PROFILE
-      // ---------------------------------------------------------
-
-      final ownerId = clubResponse['owner_id'] as String;
-
+      final ownerId = freshBookclub['owner_id'] as String;
       final ownerResponse = await supabase
           .from('profiles')
           .select('username, avatar_url')
           .eq('id', ownerId)
           .maybeSingle();
 
+      final refreshedOwner = {
+        'username': ownerResponse?['username'] as String? ?? 'Unknown',
+        'avatar_url': ownerResponse?['avatar_url'] as String?,
+      };
+
+      final refreshedBookclub = Map<String, dynamic>.from(freshBookclub)
+        ..['member_count'] = totalMembers
+        ..['can_edit'] = userCanEdit;
+
+      await _localStorage.saveBookclub(widget.bookclubId, refreshedBookclub);
+      await _localStorage.saveOwner(widget.bookclubId, refreshedOwner);
+
+      final remoteImageUrl = refreshedBookclub['image_url'] as String?;
+      if (remoteImageUrl != null && remoteImageUrl.isNotEmpty) {
+        final localImagePath = await _localStorage.saveRemoteImageToFile(
+          '${(await _localStorage.getBookclubDirectory(widget.bookclubId)).path}/bookclub_image.jpg',
+          remoteImageUrl,
+        );
+
+        if (localImagePath != null) {
+          refreshedBookclub['image_url'] = localImagePath;
+          await _localStorage.saveBookclub(widget.bookclubId, refreshedBookclub);
+        }
+      }
+
+      final ownerAvatarUrlValue = refreshedOwner['avatar_url'] as String?;
+      if (ownerAvatarUrlValue != null && ownerAvatarUrlValue.isNotEmpty) {
+        final localOwnerAvatarPath = await _localStorage.saveRemoteImageToFile(
+          '${(await _localStorage.getBookclubDirectory(widget.bookclubId)).path}/owner_avatar.jpg',
+          ownerAvatarUrlValue,
+        );
+
+        if (localOwnerAvatarPath != null) {
+          refreshedOwner['avatar_url'] = localOwnerAvatarPath;
+          await _localStorage.saveOwner(widget.bookclubId, refreshedOwner);
+        }
+      }
+
       if (!mounted) return;
 
       setState(() {
-        bookclub = Map<String, dynamic>.from(clubResponse);
-
-        ownerUsername =
-            ownerResponse?['username'] as String?;
-
-        ownerAvatarUrl =
-            ownerResponse?['avatar_url'] as String?;
-
+        bookclub = refreshedBookclub;
+        ownerUsername = refreshedOwner['username'] as String?;
+        ownerAvatarUrl = refreshedOwner['avatar_url'] as String?;
         memberCount = totalMembers;
-
         canEdit = userCanEdit;
-
         isLoading = false;
-        rules_enabled = bookclub!['rules_enabled'];
-        print(
-          "BOOKCLUB LOADED: ${bookclub}"
-        );
+        rules_enabled = bookclub!['rules_enabled'] as bool? ?? false;
       });
     } on PostgrestException catch (error) {
-      debugPrint(
-        'Failed to fetch bookclub: ${error.message}',
-      );
+      debugPrint('Failed to fetch bookclub: ${error.message}');
 
       if (!mounted) return;
 
@@ -212,9 +258,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         isLoading = false;
       });
     } catch (error) {
-      debugPrint(
-        'Failed to fetch bookclub: $error',
-      );
+      debugPrint('Failed to fetch bookclub: $error');
 
       if (!mounted) return;
 
@@ -231,6 +275,15 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   }
 
   Future<void> loadCurrentBook() async {
+    final cachedBook = await _localStorage.loadCurrentBook(widget.bookclubId);
+    if (cachedBook != null) {
+      final cachedCurrentBook = Book.fromJson(cachedBook);
+      if (!mounted) return;
+      setState(() {
+        currentBook = cachedCurrentBook;
+      });
+    }
+
     try {
       final data = await Supabase.instance.client
           .from('bookclub_books')
@@ -243,6 +296,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       if (!mounted) return;
 
       if (data == null) {
+        await _localStorage.deleteCurrentBook(widget.bookclubId);
         setState(() {
           currentBook = null;
         });
@@ -252,12 +306,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       debugPrint('📚 CURRENT BOOK LOADED: $data');
 
       final book = Book(
-        path: '', // This device hasn't downloaded the book yet
+        path: '',
         title: data['title'] as String,
         author: data['author'] as String,
         coverPath: null,
-
-        // Supabase / bookclub information
         id: data['id'] as String,
         bookclubId: data['bookclub_id'] as String,
         coverUrl: data['cover_url'] as String?,
@@ -266,8 +318,37 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         startedAt: data['created_at'] as String?,
       );
 
+      String? localCoverPath;
+      final coverUrl = book.coverUrl;
+      if (coverUrl != null && coverUrl.isNotEmpty) {
+        final localBookDirectory = await _localStorage.getBookclubDirectory(widget.bookclubId);
+        final localCoverFile = '${localBookDirectory.path}/current_book/cover.jpg';
+        localCoverPath = await _localStorage.saveRemoteImageToFile(
+          localCoverFile,
+          coverUrl,
+        );
+      }
+
+      final currentBookToSave = Book(
+        path: book.path,
+        title: book.title,
+        author: book.author,
+        coverPath: localCoverPath ?? book.coverPath,
+        id: book.id,
+        bookclubId: book.bookclubId,
+        coverUrl: book.coverUrl,
+        epubPath: book.epubPath,
+        chapterCount: book.chapterCount,
+        startedAt: book.startedAt,
+      );
+
+      await _localStorage.saveCurrentBook(
+        widget.bookclubId,
+        currentBookToSave.toJson(),
+      );
+
       setState(() {
-        currentBook = book;
+        currentBook = currentBookToSave;
       });
     } catch (e) {
       debugPrint('❌ FAILED TO LOAD CURRENT BOOK: $e');
@@ -728,10 +809,17 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                     "Deleting the Bookclub will delete everything related to the bookclub including the books, book progress, and discussions.",
                                 link: "Delete Bookclub",
                                 spacing: 10,
-                                onTap: () {
-                                  showDeleteBookclubPopup(
+                                onTap: () async {
+                                  final online = await NetworkGuard.ensureOnline(
                                     context,
+                                    message: 'You\'re not connected to the internet.',
                                   );
+
+                                  if (!online || !context.mounted) {
+                                    return;
+                                  }
+
+                                  showDeleteBookclubPopup(context);
                                 },
                               )
                               :
@@ -740,10 +828,17 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                     "Leaving the Bookclub will remove everything related to the bookclub including the books, book progress, and discussions.",
                                 link: "Leave Bookclub",
                                 spacing: 10,
-                                onTap: () {
-                                  showBookclubPopup(
+                                onTap: () async {
+                                  final online = await NetworkGuard.ensureOnline(
                                     context,
+                                    message: 'You\'re not connected to the internet.',
                                   );
+
+                                  if (!online || !context.mounted) {
+                                    return;
+                                  }
+
+                                  showBookclubPopup(context);
                                 },
                               )
                               ,
@@ -785,6 +880,15 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
               onIconPressed: canEdit
                 ? () async {
+                    final online = await NetworkGuard.ensureOnline(
+                      context,
+                      message: 'You\'re not connected to the internet.',
+                    );
+
+                    if (!online || !context.mounted) {
+                      return;
+                    }
+
                     final result = await Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -797,8 +901,6 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                     if (!mounted) return;
 
                     if (result == 'updated') {
-                      // Re-fetch the bookclub so the new
-                      // name and bio appear immediately.
                       await fetchBookclub();
 
                       // Remember that something changed so
@@ -809,8 +911,6 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                     }
 
                     if (result == 'deleted') {
-                      // Bookclub was deleted.
-                      // Tell BookclubPage to refresh.
                       Navigator.pop(context, true);
                     }
                   }
@@ -1051,17 +1151,38 @@ class BookclubBasicInfoCard extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: hasBookclubImage
-              ? Image.network(
-                  imageUrl!,
-                  fit: BoxFit.cover,
-                  errorBuilder:
-                      (context, error, stackTrace) {
-                    return Image.asset(
-                      'assets/default_bookclub.png',
+              ? (imageUrl!.startsWith('http://') || imageUrl!.startsWith('https://'))
+                  ? Image.network(
+                      imageUrl!,
                       fit: BoxFit.cover,
-                    );
-                  },
-                )
+                      errorBuilder: (context, error, stackTrace) {
+                        return Image.file(
+                          File(imageUrl!),
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Image.asset(
+                              'assets/default_bookclub.png',
+                              fit: BoxFit.cover,
+                            );
+                          },
+                        );
+                      },
+                    )
+                  : (imageUrl!.startsWith('/') || imageUrl!.contains('\\'))
+                      ? Image.file(
+                          File(imageUrl!),
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Image.asset(
+                              'assets/default_bookclub.png',
+                              fit: BoxFit.cover,
+                            );
+                          },
+                        )
+                      : Image.asset(
+                          'assets/default_bookclub.png',
+                          fit: BoxFit.cover,
+                        )
               : Image.asset(
                   'assets/default_bookclub.png',
                   fit: BoxFit.cover,
@@ -1095,7 +1216,9 @@ class BookclubBasicInfoCard extends StatelessWidget {
             CircleAvatar(
               radius: 12,
               backgroundImage: hasOwnerAvatar
-                  ? NetworkImage(ownerAvatarUrl!)
+                  ? (ownerAvatarUrl!.startsWith('http://') || ownerAvatarUrl!.startsWith('https://'))
+                      ? NetworkImage(ownerAvatarUrl!)
+                      : FileImage(File(ownerAvatarUrl!))
                   : const AssetImage('assets/pfp.png')
                       as ImageProvider,
             ),

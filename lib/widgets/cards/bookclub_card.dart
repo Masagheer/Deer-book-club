@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -24,6 +26,8 @@ class BookclubCard extends StatelessWidget {
     // Supabase images are URLs.
     // Default/fallback images are local Flutter assets.
     final bool isNetworkImage = bookclubImage.startsWith('http');
+    final bool isLocalImage =
+      !isNetworkImage && (bookclubImage.startsWith('/') || bookclubImage.contains('\\'));
 
     return GestureDetector(
       onTap: onTap,
@@ -65,6 +69,17 @@ class BookclubCard extends StatelessWidget {
                             );
                           },
                         )
+                      : isLocalImage
+                          ? Image.file(
+                              File(bookclubImage),
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Image.asset(
+                                  'assets/default_bookclub.png',
+                                  fit: BoxFit.cover,
+                                );
+                              },
+                            )
                       : Image.asset(
                           bookclubImage,
                           fit: BoxFit.cover,

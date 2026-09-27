@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:deer_bookclub_app/screens/homepage.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +9,7 @@ import 'account_settings.dart';
 import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
+import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 // import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
@@ -27,6 +30,7 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
   int selectedIndex = 1;
   String? username;
   String? avatarUrl;
+  String? avatarFilePath;
   // final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
   // final userEmail = Supabase.instance.client.auth.currentUser?.userMetadata?['email'];
   String? userEmail;
@@ -51,29 +55,39 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
     print("ACCOUNT USER ID: ${user.id}");
 
     var profile = await ProfileCacheService.load(user.id);
-    if (profile != null) {
-      print("ACCOUNT PROFILE: loaded from local cache");
+    if (profile == null) {
+      final online = await NetworkGuard.hasInternet;
+      if (online) {
+        profile = await Supabase.instance.client
+            .from('profiles')
+            .select()
+            .eq('id', user.id)
+            .single();
+        profile['email'] = user.email;
+        await ProfileCacheService.save(user.id, profile);
+        print("ACCOUNT PROFILE: loaded from Supabase and cached");
+      }
     } else {
-      profile = await Supabase.instance.client
-          .from('profiles')
-          .select()
-          .eq('id', user.id)
-          .single();
-      profile['email'] = user.email;
-      await ProfileCacheService.save(user.id, profile);
-      print("ACCOUNT PROFILE: loaded from Supabase and cached");
+      print("ACCOUNT PROFILE: loaded from local cache");
     }
 
     final loadedProfile = profile;
+    final loadedAvatarUrl = loadedProfile?['avatar_url'] as String?;
+    final loadedAvatarFilePath = loadedAvatarUrl == null || loadedAvatarUrl.isEmpty
+      ? null
+      : await ProfileCacheService.cacheAvatarFromUrl(user.id, loadedAvatarUrl);
+
+    if (!mounted) return;
 
     setState(() {
       created_at = loadedProfile?['created_at'];
       username = loadedProfile?['username'];
       bio = loadedProfile?['bio'];
-      avatarUrl = loadedProfile['avatar_url'] as String?;
+      avatarUrl = loadedAvatarUrl;
+      avatarFilePath = loadedAvatarFilePath;
       userEmail = loadedProfile?['email'] as String? ?? user.email;
-      goodreadsUrl = loadedProfile['goodreads_url'] as String?;
-      print("GOODREADS FROM PROFILE: ${loadedProfile['goodreads_url']}");
+      goodreadsUrl = loadedProfile?['goodreads_url'] as String?;
+      print("GOODREADS FROM PROFILE: ${loadedProfile?['goodreads_url']}");
     });
   }
 
@@ -152,6 +166,7 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
                     email: userEmail ?? '',
                     bio: bio,
                     avatarUrl: avatarUrl,
+                    avatarFilePath: avatarFilePath,
                   ),
 
                   // STATS ROW
@@ -256,6 +271,15 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
             },
             icon: 'assets/svgs/gear.svg',
             onIconPressed: () async {
+              final online = await NetworkGuard.ensureOnline(
+                context,
+                message: 'You\'re not connected to the internet.',
+              );
+
+              if (!online || !context.mounted) {
+                return;
+              }
+
               await Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -277,6 +301,7 @@ class AccountBasicInfoCard extends StatelessWidget{
   final String email;
   final String? bio;
   final String? avatarUrl;
+  final String? avatarFilePath;
 
   const AccountBasicInfoCard({
     super.key,
@@ -284,6 +309,7 @@ class AccountBasicInfoCard extends StatelessWidget{
     required this.email,
     this.bio,
     this.avatarUrl,
+    this.avatarFilePath,
   });
 
   @override
@@ -298,7 +324,16 @@ class AccountBasicInfoCard extends StatelessWidget{
             shape: BoxShape.circle,
           ),
           clipBehavior: Clip.antiAlias,
-          child: avatarUrl != null && avatarUrl!.isNotEmpty
+          child: avatarFilePath != null && File(avatarFilePath!).existsSync()
+              ? Image.file(
+                  File(avatarFilePath!),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Image.asset(
+                    'assets/pfp.png',
+                    fit: BoxFit.cover,
+                  ),
+                )
+              : avatarUrl != null && avatarUrl!.isNotEmpty
               ? Image.network(
                   avatarUrl!,
                   fit: BoxFit.cover,

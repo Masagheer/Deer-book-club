@@ -26,21 +26,28 @@ class Book {
   });
 
   Book copyWith({
+    String? path,
+    String? title,
+    String? author,
     String? coverPath,
     String? id,
     String? bookclubId,
     String? coverUrl,
     String? epubPath,
+    int? chapterCount,
+    String? startedAt,
   }) {
     return Book(
-      path: path,
-      title: title,
-      author: author,
+      path: path ?? this.path,
+      title: title ?? this.title,
+      author: author ?? this.author,
       coverPath: coverPath ?? this.coverPath,
       id: id ?? this.id,
       bookclubId: bookclubId ?? this.bookclubId,
       coverUrl: coverUrl ?? this.coverUrl,
       epubPath: epubPath ?? this.epubPath,
+      chapterCount: chapterCount ?? this.chapterCount,
+      startedAt: startedAt ?? this.startedAt,
     );
   }
 
@@ -50,25 +57,27 @@ class Book {
       'title': title,
       'author': author,
       'coverPath': coverPath,
-
-      // Only present when applicable to a bookclub book
       'id': id,
       'bookclubId': bookclubId,
       'coverUrl': coverUrl,
       'epubPath': epubPath,
+      'chapterCount': chapterCount,
+      'startedAt': startedAt,
     };
   }
 
   factory Book.fromJson(Map<String, dynamic> json) {
     return Book(
-      path: json['path'],
-      title: json['title'],
-      author: json['author'],
-      coverPath: json['coverPath'],
-      id: json['id'],
-      bookclubId: json['bookclubId'],
-      coverUrl: json['coverUrl'],
-      epubPath: json['epubPath'],
+      path: json['path'] as String? ?? '',
+      title: json['title'] as String? ?? 'Unknown Title',
+      author: json['author'] as String? ?? 'Unknown Author',
+      coverPath: json['coverPath'] as String?,
+      id: json['id'] as String?,
+      bookclubId: json['bookclubId'] as String?,
+      coverUrl: json['coverUrl'] as String?,
+      epubPath: json['epubPath'] as String?,
+      chapterCount: json['chapterCount'] as int?,
+      startedAt: json['startedAt'] as String?,
     );
   }
 }

@@ -18,6 +18,8 @@ import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
+import 'package:deer_bookclub_app/services/local_storage_service.dart';
+import 'package:deer_bookclub_app/services/network_guard.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
   final String bookclubId;
@@ -32,6 +34,8 @@ class BookclubSettingsPage extends StatefulWidget{
 }
 
 class _BookclubSettingsPage extends State<BookclubSettingsPage>{
+  final LocalStorageService _localStorage = LocalStorageService();
+
   int ruleCount = 1;
   static const int maxRules = 7;
 
@@ -187,6 +191,11 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   }
 
   Future<void> _saveChanges() async {
+    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
+    if (!online) {
+      return;
+    }
+
     try {
       final updates = {
         'name': nameController.text.trim(),
@@ -228,6 +237,25 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
       print('BOOKCLUB SAVED');
 
+      final savedBookclub = {
+        'id': widget.bookclubId,
+        'name': nameController.text.trim(),
+        'bio': bioController.text.trim(),
+        'image_url': imageUrl ?? bookclubImageUrl ?? '',
+        'owner_id': '',
+        'created_at': DateTime.now().toIso8601String(),
+        'rules_enabled': rulesEnabled ?? false,
+        'rules': rules,
+        'member_count': 0,
+        'can_edit': true,
+      };
+
+      await _localStorage.saveBookclub(widget.bookclubId, savedBookclub);
+
+      if (selectedBookclubImage != null) {
+        await _localStorage.saveBookclubImage(widget.bookclubId, selectedBookclubImage!);
+      }
+
       if (!mounted) return;
 
       setState(() {
@@ -242,7 +270,6 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         changesDetected = false;
       });
 
-      // Tell BookclubDetailsPage that the bookclub was updated.
       Navigator.pop(context, 'updated');
     } on StorageException catch (error) {
       debugPrint('Failed to upload bookclub image: ${error.message}');
@@ -254,6 +281,11 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   }
 
   Future<void> deleteBookclub(String bookclubId) async {
+    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
+    if (!online) {
+      return;
+    }
+
     final response = await Supabase.instance.client.functions.invoke(
       'delete-bookclub',
       body: {
@@ -267,9 +299,9 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       );
     }
 
-    if (!mounted) return;
+    await _localStorage.deleteBookclub(bookclubId);
 
-    // Navigator.pop(context, true);
+    if (!mounted) return;
   }
 
   String _cacheBust(String? url) {

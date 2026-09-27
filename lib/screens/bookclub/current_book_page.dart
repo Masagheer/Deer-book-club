@@ -1,7 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/models/book.dart';
+import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'current_book_settings_page.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
@@ -60,6 +61,38 @@ class _CurrentBookState extends State<CurrentBookPage>{
     return months[month - 1];
   }
 
+  Widget _buildBookCover() {
+    final coverPath = widget.currentBook.coverPath;
+    final coverUrl = widget.currentBook.coverUrl;
+
+    if (coverPath != null && File(coverPath).existsSync()) {
+      return Image.file(
+        File(coverPath),
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => _buildRemoteCover(coverUrl),
+      );
+    }
+
+    return _buildRemoteCover(coverUrl);
+  }
+
+  Widget _buildRemoteCover(String? coverUrl) {
+    if (coverUrl == null || coverUrl.isEmpty) {
+      return Image.asset('assets/bookcover.png', fit: BoxFit.cover);
+    }
+
+    return Image.network(
+      coverUrl,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return const Center(child: CircularProgressIndicator());
+      },
+      errorBuilder: (context, error, stackTrace) =>
+          Image.asset('assets/bookcover.png', fit: BoxFit.cover),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -86,30 +119,7 @@ class _CurrentBookState extends State<CurrentBookPage>{
                       borderRadius: BorderRadius.circular(12),
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: widget.currentBook.coverUrl != null
-                      ? Image.network(
-                          widget.currentBook.coverUrl!,
-                          fit: BoxFit.cover,
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) {
-                              return child;
-                            }
-
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          },
-                          errorBuilder: (context, error, stackTrace) {
-                            return Image.asset(
-                              'assets/bookcover.png',
-                              fit: BoxFit.cover,
-                            );
-                          },
-                        )
-                      : Image.asset(
-                          'assets/bookcover.png',
-                          fit: BoxFit.cover,
-                        ),
+                    child: _buildBookCover(),
                   ),
                   SizedBox(height: 20,),
 
@@ -234,6 +244,15 @@ class _CurrentBookState extends State<CurrentBookPage>{
             },
             icon: 'assets/svgs/edit_pen.svg',
             onIconPressed: () async {
+              final online = await NetworkGuard.ensureOnline(
+                context,
+                message: 'You\'re not connected to the internet.',
+              );
+
+              if (!online || !context.mounted) {
+                return;
+              }
+
               final bookWasDeleted = await Navigator.push<bool>(
                 context,
                 MaterialPageRoute(
