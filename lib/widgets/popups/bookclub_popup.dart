@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
@@ -121,26 +122,39 @@ class BookclubRulesPopup extends StatelessWidget {
                 border: Border.all(color: Colors.white, width: 3),
               ),
               child: ClipOval(
-                child: imageUrl != null
-                ? Image.network(
-                    imageUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder:
-                        (context, error, stackTrace) {
-                      return Image.asset(
+                child: imageUrl != null && imageUrl!.isNotEmpty
+                    ? (imageUrl!.startsWith('http://') ||
+                            imageUrl!.startsWith('https://'))
+                        ? Image.network(
+                            imageUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Image.asset(
+                                'assets/default_bookclub.png',
+                                fit: BoxFit.cover,
+                              );
+                            },
+                          )
+                        : (imageUrl!.startsWith('/') ||
+                                imageUrl!.contains('\\'))
+                            ? Image.file(
+                                File(imageUrl!),
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Image.asset(
+                                    'assets/default_bookclub.png',
+                                    fit: BoxFit.cover,
+                                  );
+                                },
+                              )
+                            : Image.asset(
+                                'assets/default_bookclub.png',
+                                fit: BoxFit.cover,
+                              )
+                    : Image.asset(
                         'assets/default_bookclub.png',
                         fit: BoxFit.cover,
-                      );
-                    },
-                  )
-                : Image.asset(
-                    'assets/default_bookclub.png',
-                    fit: BoxFit.cover,
-                  ),
-                // child: Image.asset(
-                //   'assets/default_bookclub.png',
-                //   fit: BoxFit.cover,
-                // ),
+                      ),
               ),
             ),
           ),
@@ -297,26 +311,39 @@ class BookclubLeavePopup extends StatelessWidget {
                 border: Border.all(color: Colors.white, width: 3),
               ),
               child: ClipOval(
-                child: imageUrl != null
-                ? Image.network(
-                    imageUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder:
-                        (context, error, stackTrace) {
-                      return Image.asset(
+                child: imageUrl != null && imageUrl!.isNotEmpty
+                    ? (imageUrl!.startsWith('http://') ||
+                            imageUrl!.startsWith('https://'))
+                        ? Image.network(
+                            imageUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Image.asset(
+                                'assets/default_bookclub.png',
+                                fit: BoxFit.cover,
+                              );
+                            },
+                          )
+                        : (imageUrl!.startsWith('/') ||
+                                imageUrl!.contains('\\'))
+                            ? Image.file(
+                                File(imageUrl!),
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Image.asset(
+                                    'assets/default_bookclub.png',
+                                    fit: BoxFit.cover,
+                                  );
+                                },
+                              )
+                            : Image.asset(
+                                'assets/default_bookclub.png',
+                                fit: BoxFit.cover,
+                              )
+                    : Image.asset(
                         'assets/default_bookclub.png',
                         fit: BoxFit.cover,
-                      );
-                    },
-                  )
-                : Image.asset(
-                    'assets/default_bookclub.png',
-                    fit: BoxFit.cover,
-                  ),
-                // Image.asset(
-                //   'assets/default_bookclub.png',
-                //   fit: BoxFit.cover,
-                // ),
+                      ),
               ),
             ),
           ),
