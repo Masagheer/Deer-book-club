@@ -394,7 +394,7 @@ class _HomePageState extends State<HomePage> {
                     child: Column(
                       children: [
                         const SizedBox(height: 69),
-                        CustomSearchBar(
+                        CustomBookSearchBar(
                           placeholder: "Search your Library",
                           filter: true,
                           books: books,

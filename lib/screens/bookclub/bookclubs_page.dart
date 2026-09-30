@@ -1,4 +1,3 @@
-import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:flutter/material.dart';
@@ -23,15 +22,18 @@ class BookclubPage extends StatefulWidget {
 }
 
 class _BookclubPageState extends State<BookclubPage> {
-  final LocalStorageService _localStorage = LocalStorageService();
-
   int selectedIndex = 1;
 
-  bool isMenuOpen = false;
-
+  // Clubs I'm an active member of (from bookclub_members)
   List<Map<String, dynamic>> bookclubs = [];
-
   bool isLoading = true;
+
+  // Search (always live from Supabase, never cached)
+  List<Map<String, dynamic>> searchResults = [];
+  bool isSearching = false;
+  bool isSearchLoading = false;
+  String? searchError;
+  int _searchGeneration = 0;
 
   final supabase = Supabase.instance.client;
 
@@ -45,29 +47,30 @@ class _BookclubPageState extends State<BookclubPage> {
     loadProfileAvatr();
   }
 
-  Future<void> loadProfileAvatr() async{
+  Future<void> loadProfileAvatr() async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
 
-    try{
+    try {
       var profile = await ProfileCacheService.load(user.id);
-      if (profile != null){
+      if (profile != null) {
         print('HOMEPAGE PROFILE: loaded from local cache');
       } else {
         final online = await NetworkGuard.hasInternet;
         if (online) {
           profile = await Supabase.instance.client
-            .from('profiles')
-            .select()
-            .eq('id', user.id)
-            .single();
+              .from('profiles')
+              .select()
+              .eq('id', user.id)
+              .single();
           await ProfileCacheService.save(user.id, profile);
         }
       }
 
       final loadedProfile = profile ?? await ProfileCacheService.load(user.id);
       final loadedAvatarUrl = loadedProfile?['avatar_url'] as String?;
-      final loadedAvatarFilePath = loadedAvatarUrl == null || loadedAvatarUrl.isEmpty
+      final loadedAvatarFilePath =
+          loadedAvatarUrl == null || loadedAvatarUrl.isEmpty
           ? null
           : await ProfileCacheService.cacheAvatarFromUrl(
               user.id,
@@ -79,123 +82,72 @@ class _BookclubPageState extends State<BookclubPage> {
         avatarUrl = loadedAvatarUrl;
         avatarFilePath = loadedAvatarFilePath;
       });
-
-    }catch (error){
-      debugPrint("failed to load pfp: ${error}");
+    } catch (error) {
+      debugPrint("failed to load pfp: $error");
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // MY BOOKCLUBS: ask bookclub_members which clubs I'm in, then load those clubs
+  // ---------------------------------------------------------------------------
   Future<void> fetchBookclubs() async {
     try {
       final user = supabase.auth.currentUser;
 
       if (user == null) {
         if (!mounted) return;
-
         setState(() {
           bookclubs = [];
           isLoading = false;
         });
-
         return;
       }
 
-      final cachedBookclubs = await _localStorage.loadBookclubList(user.id);
-      for (final cachedBookclub in cachedBookclubs) {
-        final bookclubId = cachedBookclub['id'] as String?;
-        if (bookclubId == null) continue;
-
-        final cachedImagePath =
-            await _localStorage.getBookclubImagePath(bookclubId);
-        if (cachedImagePath != null) {
-          cachedBookclub['image_url'] = cachedImagePath;
-        }
-      }
-
-      if (cachedBookclubs.isNotEmpty && mounted) {
-        setState(() {
-          bookclubs = cachedBookclubs;
-          isLoading = false;
-        });
-      }
-
-      final response = await supabase
+      final memberships = await supabase
           .from('bookclub_members')
-          .select('''
-            role,
-            bookclubs (
-              id,
-              name,
-              bio,
-              image_url,
-              owner_id,
-              created_at
-            )
-          ''')
+          .select('bookclub_id, role')
           .eq('user_id', user.id)
           .eq('status', 'active');
 
+      debugPrint('MY MEMBERSHIPS: $memberships');
       if (!mounted) return;
 
-      final List<Map<String, dynamic>> fetchedBookclubs = [];
-
-      for (final membership in response) {
-        final bookclub = membership['bookclubs'];
-
-        if (bookclub == null) {
-          continue;
-        }
-
-        String? imageUrl = bookclub['image_url'] as String?;
-        if (imageUrl != null && imageUrl.startsWith('http')) {
-          final bookclubDirectory =
-              await _localStorage.getBookclubDirectory(bookclub['id'] as String);
-          imageUrl = await _localStorage.saveRemoteImageToFile(
-                '${bookclubDirectory.path}/bookclub_image.jpg',
-                imageUrl,
-              ) ??
-              imageUrl;
-        }
-
-        fetchedBookclubs.add({
-          'id': bookclub['id'],
-          'name': bookclub['name'],
-          'bio': bookclub['bio'],
-          'image_url': imageUrl,
-          'owner_id': bookclub['owner_id'],
-          'created_at': bookclub['created_at'],
-          'role': membership['role'],
+      if (memberships.isEmpty) {
+        setState(() {
+          bookclubs = [];
+          isLoading = false;
         });
+        return;
       }
 
-      await _localStorage.saveBookclubList(user.id, fetchedBookclubs);
+      final bookclubIds = memberships
+          .map((m) => m['bookclub_id'] as String)
+          .toList();
+
+      final response = await supabase
+          .from('bookclubs')
+          .select('id, name, bio, image_url, owner_id, created_at')
+          .inFilter('id', bookclubIds)
+          .order('created_at', ascending: false);
+
+      final rolesByClubId = {
+        for (final m in memberships)
+          m['bookclub_id'] as String: m['role'] as String,
+      };
+
+      final fetched = List<Map<String, dynamic>>.from(response)
+          .map((club) => {...club, 'role': rolesByClubId[club['id']] ?? 'member'})
+          .toList();
 
       if (!mounted) return;
-
       setState(() {
-        bookclubs = fetchedBookclubs;
-        isLoading = false;
-      });
-    } on PostgrestException catch (error) {
-      debugPrint(
-        'Failed to fetch bookclubs: ${error.message}',
-      );
-
-      if (!mounted) return;
-
-      setState(() {
+        bookclubs = fetched;
         isLoading = false;
       });
     } catch (error) {
-      debugPrint(
-        'Failed to fetch bookclubs: $error',
-      );
-
+      debugPrint('Failed to fetch bookclubs: $error');
       if (!mounted) return;
-
-      setState(() {
-        isLoading = false;
-      });
+      setState(() => isLoading = false);
     }
   }
 
@@ -205,14 +157,122 @@ class _BookclubPageState extends State<BookclubPage> {
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const CreateNewBookclubPage(),
-      ),
+      MaterialPageRoute(builder: (context) => const CreateNewBookclubPage()),
     );
 
-    // Fetch the clubs again after returning from the
-    // create-bookclub page.
     await fetchBookclubs();
+  }
+
+  // ---------------------------------------------------------------------------
+  // SEARCH: online only, straight from Supabase, no cache
+  // ---------------------------------------------------------------------------
+  Future<void> searchBookclubs(String searchWord) async {
+    final requestGeneration = ++_searchGeneration;
+    final query = searchWord.trim();
+
+    // Empty search = go back to showing my bookclubs
+    if (query.isEmpty) {
+      if (!mounted) return;
+      setState(() {
+        isSearching = false;
+        isSearchLoading = false;
+        searchError = null;
+        searchResults = [];
+      });
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      isSearching = true;
+      isSearchLoading = true;
+      searchError = null;
+    });
+
+    try {
+      // 1. Search needs internet. No internet = clear message, no cache.
+      final online = await NetworkGuard.hasInternet;
+      if (requestGeneration != _searchGeneration || !mounted) return;
+
+      if (!online) {
+        setState(() {
+          searchResults = [];
+          isSearchLoading = false;
+          searchError = 'No internet connection. Search needs internet.';
+        });
+        return;
+      }
+
+      // 2. Escape LIKE wildcards so typing % or _ doesn't match everything
+      final escaped = query
+          .replaceAll(r'\', r'\\')
+          .replaceAll('%', r'\%')
+          .replaceAll('_', r'\_');
+
+      final response = await supabase
+          .from('bookclubs')
+          .select('id, name, bio, image_url, owner_id, created_at')
+          .ilike('name', '%$escaped%')
+          .order('created_at', ascending: false);
+
+      debugPrint('SEARCH QUERY: "$escaped"');
+      debugPrint('SEARCH RESPONSE COUNT: ${(response as List).length}');
+      debugPrint('SEARCH RESPONSE: $response');
+
+      if (requestGeneration != _searchGeneration || !mounted) return;
+
+      final results = List<Map<String, dynamic>>.from(response);
+      final user = supabase.auth.currentUser;
+      final clubIds = results.map((c) => c['id'] as String).toList();
+
+      // 3. Which of these clubs am I actually in? (bookclub_members)
+      final rolesByClubId = <String, String>{};
+      if (user != null && clubIds.isNotEmpty) {
+        final memberships = await supabase
+            .from('bookclub_members')
+            .select('bookclub_id, role')
+            .eq('user_id', user.id)
+            .eq('status', 'active')
+            .inFilter('bookclub_id', clubIds);
+
+        for (final m in memberships) {
+          rolesByClubId[m['bookclub_id'] as String] = m['role'] as String;
+        }
+      }
+
+      if (requestGeneration != _searchGeneration || !mounted) return;
+
+      final resultsWithRoles = results
+          .map(
+            (club) => {
+              ...club,
+              // not in the club = 'none' (no edit pen)
+              'role': rolesByClubId[club['id']] ??
+                  (club['owner_id'] == user?.id ? 'owner' : 'none'),
+            },
+          )
+          .toList();
+
+      setState(() {
+        searchResults = resultsWithRoles;
+        isSearchLoading = false;
+      });
+    } catch (error) {
+      debugPrint('BOOKCLUB SEARCH ERROR: $error');
+      if (!mounted || requestGeneration != _searchGeneration) return;
+
+      setState(() {
+        searchResults = [];
+        isSearchLoading = false;
+        searchError = 'Could not search bookclubs. Check your connection.';
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchGeneration++;
+    super.dispose();
   }
 
   @override
@@ -222,40 +282,42 @@ class _BookclubPageState extends State<BookclubPage> {
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-          // Main scrollable content
           SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.only(bottom: 180),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Column(
                   children: [
                     const SizedBox(height: 69),
 
-                    // Search bar
-                    CustomSearchBar(
+                    CustomBookclubSearchBar(
                       placeholder: "Search for Bookclubs",
-                      filter: false,
-                      books: const [],
-                      onSearch: (p0, p1) {},
+                      onSearch: searchBookclubs,
                     ),
 
                     if (isLoading)
                       const Padding(
-                        padding: EdgeInsets.only(
-                          top: 100,
-                        ),
+                        padding: EdgeInsets.only(top: 100),
                         child: CircularProgressIndicator(),
                       )
-                    else if (bookclubs.isEmpty)
+                    else if (isSearching && isSearchLoading)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 100),
+                        child: CircularProgressIndicator(),
+                      )
+                    else if (isSearching && searchResults.isEmpty)
+                      BookclubpageEmptyState(
+                        onCreateBookclub: openCreateBookclub,
+                        message: searchError ?? "No bookclubs found",
+                      )
+                    else if (!isSearching && bookclubs.isEmpty)
                       BookclubpageEmptyState(
                         onCreateBookclub: openCreateBookclub,
                       )
                     else
                       BookclubsListing(
-                        bookclubs: bookclubs,
+                        bookclubs: isSearching ? searchResults : bookclubs,
                         onCreateBookclub: openCreateBookclub,
                       ),
                   ],
@@ -264,7 +326,6 @@ class _BookclubPageState extends State<BookclubPage> {
             ),
           ),
 
-          // Navbar
           CurvedNavbar(
             controller: LibraryEditController(),
             selectedIndex: selectedIndex,
@@ -277,7 +338,6 @@ class _BookclubPageState extends State<BookclubPage> {
             onBookclubCreated: fetchBookclubs,
           ),
 
-          // Header
           MainHeaderTab(
             pageName: "Bookclubs",
             avatarUrl: avatarUrl,
@@ -292,10 +352,12 @@ class _BookclubPageState extends State<BookclubPage> {
 
 class BookclubpageEmptyState extends StatelessWidget {
   final VoidCallback onCreateBookclub;
+  final String message;
 
   const BookclubpageEmptyState({
     super.key,
     required this.onCreateBookclub,
+    this.message = "You don’t have any\n bookclubs yet",
   });
 
   @override
@@ -303,19 +365,12 @@ class BookclubpageEmptyState extends StatelessWidget {
     return Column(
       children: [
         const SizedBox(height: 75),
-
-        const EmptyState(
-          message: "You don’t have any\n bookclubs yet",
-          imageURL:
-              'assets/empty_states/No_books_empty_crop.png',
+        EmptyState(
+          message: message,
+          imageURL: 'assets/empty_states/No_books_empty_crop.png',
         ),
-
         const SizedBox(height: 75),
-
-        PlusButton(
-          label: "Create a new bookclub",
-          onTap: onCreateBookclub,
-        ),
+        PlusButton(label: "Create a new bookclub", onTap: onCreateBookclub),
       ],
     );
   }
@@ -338,66 +393,27 @@ class BookclubsListing extends StatelessWidget {
         const SizedBox(height: 20),
 
         ...bookclubs.map((bookclub) {
-          final String bookclubId =
-              bookclub['id'] as String;
+          final String bookclubId = bookclub['id'] as String;
+          final String bookclubName = bookclub['name'] as String;
+          final String? imageUrl = bookclub['image_url'] as String?;
+          final String role = bookclub['role'] as String;
 
-          final String bookclubName =
-              bookclub['name'] as String;
-
-          final String? imageUrl =
-              bookclub['image_url'] as String?;
-
-          final String role =
-              bookclub['role'] as String;
-
-          /*
-           * Only owners and admins get the edit pen.
-           *
-           * Members do not.
-           */
-          final bool canEdit =
-              role == 'owner' || role == 'admin';
+          // Only owners and admins get the edit pen
+          final bool canEdit = role == 'owner' || role == 'admin';
 
           return Padding(
-            padding: const EdgeInsets.only(
-              bottom: 10,
-            ),
+            padding: const EdgeInsets.only(bottom: 10),
             child: BookclubCard(
               bookclubName: bookclubName,
-
-              /*
-               * If the club has an uploaded image,
-               * pass the Supabase URL.
-               *
-               * Otherwise use the default asset.
-               */
-              bookclubImage:
-                  imageUrl ??
-                  'assets/default_bookclub.png',
-
-              /*
-               * Books aren't implemented yet,
-               * so this is temporarily 0.
-               */
-              currentBookx: 0,
-
-              /*
-               * Owner/admin = pen.
-               * Member = no pen.
-               */
+              bookclubImage: imageUrl ?? 'assets/default_bookclub.png',
+              currentBookx: 0, // books not implemented yet
               isCreator: canEdit,
-
               onTap: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (context) =>
-                        BookclubDetailsPage(
-                          bookclubId: bookclubId,
-                      // We'll use this ID when we
-                      // connect the details page.
-                      // bookclubId: bookclubId,
-                    ),
+                        BookclubDetailsPage(bookclubId: bookclubId),
                   ),
                 );
               },
@@ -407,10 +423,7 @@ class BookclubsListing extends StatelessWidget {
 
         const SizedBox(height: 10),
 
-        PlusButton(
-          label: "Create a new bookclub",
-          onTap: onCreateBookclub,
-        ),
+        PlusButton(label: "Create a new bookclub", onTap: onCreateBookclub),
       ],
     );
   }
