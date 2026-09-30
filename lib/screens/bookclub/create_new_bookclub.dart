@@ -121,12 +121,12 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
                 crossAxisAlignment: .start,
                 children: [
                   SizedBox(height: 13,),
-                  SizedBox(height: 40,),
+                  SizedBox(height: 50,),
                   
 
                   // Form
                   BookclubImagePicker(
-                    imageWidth: 160,
+                    imageWidth: 100,
 
                     // Give the selected image back to the page
                     onImageSelected: (image){
