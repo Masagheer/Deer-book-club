@@ -1,20 +1,132 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:deer_bookclub_app/models/AppNotification.dart';
+import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
+import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 
-class NotificationPage extends StatefulWidget{
+class NotificationService {
+  final SupabaseClient supabase = Supabase.instance.client;
 
-  const NotificationPage({
-    super.key,
-  });
+  Future<List<AppNotification>> fetchNotifications() async {
+    final user = supabase.auth.currentUser;
+    if (user == null) return [];
+
+    final data = await supabase
+        .from('notifications')
+        .select()
+        .eq('recipient_id', user.id)
+        .order('created_at', ascending: false);
+
+    return data
+        .map<AppNotification>((row) => AppNotification.fromMap(row))
+        .toList();
+  }
+
+  Future<void> markAsRead(String id) async {
+    await supabase.from('notifications').update({'is_read': true}).eq('id', id);
+  }
+
+  Future<void> reviewJoinRequest({
+    required String requestId,
+    required bool approve,
+  }) async {
+    await supabase.rpc(
+      'review_join_request',
+      params: {'p_request_id': requestId, 'p_approve': approve},
+    );
+  }
+}
+
+class NotificationPage extends StatefulWidget {
+  const NotificationPage({super.key});
 
   @override
   State<NotificationPage> createState() => _NotificationState();
 }
 
-class _NotificationState extends State<NotificationPage>{
-  bool notifications = false;
+class _NotificationState extends State<NotificationPage> {
+  final _service = NotificationService();
+
+  List<AppNotification> items = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final result = await _service.fetchNotifications();
+      if (!mounted) return;
+      setState(() {
+        items = result;
+        isLoading = false;
+      });
+    } catch (error) {
+      debugPrint('NOTIFICATIONS ERROR: $error');
+      if (!mounted) return;
+      setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> review(AppNotification n, bool approve) async {
+    final online = await NetworkGuard.ensureOnline(context);
+    if (!online || !mounted || n.joinRequestId == null) return;
+
+    try {
+      await _service.reviewJoinRequest(
+        requestId: n.joinRequestId!,
+        approve: approve,
+      );
+      await _service.markAsRead(n.id); // hides the buttons
+      await load();
+    } catch (error) {
+      debugPrint('REVIEW ERROR: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not answer the request.')),
+      );
+    }
+  }
+
+  void openBookclub(String bookclubId) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => BookclubDetailsPage(bookclubId: bookclubId),
+      ),
+    );
+  }
+
+  String ago(DateTime date) {
+    final diff = DateTime.now().difference(date.toLocal());
+    if (diff.inMinutes < 1) return 'now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} min';
+    if (diff.inHours < 24) return '${diff.inHours} hrs';
+    return '${diff.inDays} d';
+  }
+
+  Widget cardFor(AppNotification n) {
+    final isRequest = n.type == 'bookclub_join_request';
+    final isApproved = n.type == 'bookclub_join_approved';
+
+    return NotificationCard(
+      title: n.title,
+      paragraph: n.body,
+      time: ago(n.createdAt),
+      firstAction: isApproved && n.bookclubId != null ? 'View Bookclub' : null,
+      onFirstAction: isApproved && n.bookclubId != null
+          ? () => openBookclub(n.bookclubId!)
+          : null,
+      onApprove: isRequest && !n.isRead ? () => review(n, true) : null,
+      onDeny: isRequest && !n.isRead ? () => review(n, false) : null,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,113 +135,37 @@ class _NotificationState extends State<NotificationPage>{
       body: Stack(
         children: [
           SafeArea(
-            child: 
-            notifications
-            ? SingleChildScrollView(
-              child: Column(
-                children: [
-                  SizedBox(height: 40,),
-                  SizedBox(
-                    width: double.infinity,
-                    // child: Text("Book Poll"),
-                  ),
-
-                  //books 
-                  Padding(
-                    padding: EdgeInsetsGeometry.only(
-                      top: 20,
-                      // left: 30, 
-                      // right: 30
-                    ),
-                    child:  Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                          NotificationCard(
-                            title: "New member request",
-                            paragraph: "A user by the name of “OlaH” wants to join\n your “Deer Bookclub” group ",
-                            firstAction: "View Profile",
-                            actionsOn: true,
+            child: isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : items.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                              right: 50, left: 50, top: 250),
+                          child: EmptyState(
+                            message: "You’re all caught up",
+                            imageURL:
+                                'assets/empty_states/No_notification_empty_state.png',
                           ),
-                          Divider(
-                            color: Color(0xFFE6E6E6),
-                          ),
-
-                          NotificationCard(
-                            title: "New Book Submission",
-                            paragraph: "A member of your “Deer Bookclub” by the\n name of “Samara” wants to add a book",
-                            firstAction: "View Book",
-                            secondAction: "View Profile",
-                            actionsOn: true,
-                          ),
-                          Divider(
-                            color: Color(0xFFE6E6E6),
-                          ),
-
-                          NotificationCard(
-                            title: "Your request has been accepted",
-                            paragraph: "You are now a member of the “Deer \nBookclub”",
-                            firstAction: "View Bookclub",
-                            actionsOn: false,
-                          ),
-                          Divider(
-                            color: Color(0xFFE6E6E6),
-                          ),
-
-                          NotificationCard(
-                            title: "a new book has been selected",
-                            paragraph: "You are now a member of the “Deer \nBookclub”",
-                            firstAction: "Go to Bookclub",
-                          ),
-                          Divider(
-                            color: Color(0xFFE6E6E6),
-                          ),
-
-                          NotificationCard(
-                            title: "you have been promoted to admin",
-                            paragraph: "You are now a member of the “Deer \nBookclub”",
-                            secondAction: "Go to Bookclub",
-                          ),
-                          Divider(
-                            color: Color(0xFFE6E6E6),
-                          ),
-                      ],
-                    )
-                    // : SizedBox(
-                    //   height: MediaQuery.of(context).size.height * 0.7,
-                    //   child: Center(
-                    //     child: Padding(padding: EdgeInsetsGeometry.symmetric(horizontal: 50),
-                    //       child: EmptyState(
-                    //           message: "You’re all caught up", 
-                    //           imageURL: 'assets/empty_states/No_notification_empty_state.png',
-                    //         ),
-                    //       ),
-                    //   ),
-                    // ),
-                  ),
-                ],
-              ),
-            )
-            : Container(
-                width: double.infinity,
-                height: double.infinity,
-                child: Center(
-                  child: Padding(padding: EdgeInsetsGeometry.only(right: 50, left: 50, top: 250),
-                  child: EmptyState(
-                    message: "You’re all caught up", 
-                    imageURL: 'assets/empty_states/No_notification_empty_state.png',
-                  ),
-                  ),
-                ),
-              )
-            )
-            ,
-          // HEADER
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: load,
+                        child: ListView(
+                          padding: const EdgeInsets.only(top: 90, bottom: 40),
+                          children: [
+                            for (final n in items) ...[
+                              cardFor(n),
+                              const Divider(color: Color(0xFFE6E6E6)),
+                            ],
+                          ],
+                        ),
+                      ),
+          ),
           GoBackHeaderTab(
             pageName: "Notifications",
             goBackLabel: "Go Back",
-            onPressed: () {
-              Navigator.pop(context);
-            },
+            onPressed: () => Navigator.pop(context),
           ),
         ],
       ),
@@ -137,176 +173,87 @@ class _NotificationState extends State<NotificationPage>{
   }
 }
 
-class NotificationCard extends StatefulWidget{
+class NotificationCard extends StatelessWidget {
   final String title;
   final String paragraph;
+  final String time;
   final String? firstAction;
-  final String? secondAction;
-  final bool? actionsOn;
+  final VoidCallback? onFirstAction;
+  final VoidCallback? onApprove;
+  final VoidCallback? onDeny;
 
   const NotificationCard({
     super.key,
     required this.title,
     required this.paragraph,
+    required this.time,
     this.firstAction,
-    this.secondAction,
-    this.actionsOn,
+    this.onFirstAction,
+    this.onApprove,
+    this.onDeny,
   });
 
   @override
-  State<NotificationCard> createState() => NotificationState();
-}
-
-class NotificationState extends State<NotificationCard>{
-  String capitalize(String title){
-    return title.split(' ').map((word) => word.isEmpty ? word : word[0].toUpperCase() + word.substring(1).toLowerCase()).join(' ');
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return 
-    Padding(padding: EdgeInsetsGeometry.only(top: 5, bottom: 5, right:30, left: 30),
+    final pink =
+        GoogleFonts.figtree(fontSize: 14, color: const Color(0xFFE74265));
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 5, bottom: 5, right: 30, left: 30),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-
-                        GestureDetector(
-                          onTap: (){},
-                          child: Text(
-                            capitalize(widget.title),
-                            style: GoogleFonts.breeSerif(
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                        
-                        Text(
-                          "23 hrs",
-                          style: GoogleFonts.figtree(
-                            fontSize: 12,
-                            color: Color(0xFFA2A2A2),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    GestureDetector(
-                      onTap: () {
-                        
-                      },
-                      child: Text(
-                        widget.paragraph,
-                        style: GoogleFonts.figtree(
-                          fontSize: 12,
-                          color: Color(0xFFA2A2A2),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-
-                            widget.firstAction != null
-                            ? GestureDetector(
-                              onTap: () {
-                                
-                              },
-                              child: Text(widget.firstAction!,
-                                style: GoogleFonts.figtree(
-                                  fontSize: 14,
-                                  color: Color(0xFFE74265),
-                                ),
-                              )
-                            )
-                            : SizedBox() 
-                            ,
-                            
-                            widget.firstAction != null ? SizedBox(width: 15) : SizedBox(),
-
-
-                            widget.secondAction != null
-                            ? GestureDetector(
-                              onTap: () {
-                                
-                              },
-                              child: Text(widget.secondAction!,
-                                style: GoogleFonts.figtree(
-                                  fontSize: 14,
-                                  color: Color(0xFFE74265),
-                                ),
-                              ),
-                            )
-                            : SizedBox()
-                            ,
-                          ],
-                        ),
-
-                        widget.actionsOn != null && widget.actionsOn == true
-                        ? Row(
-                          children: [
-                            GestureDetector(
-                              onTap: () {
-                                
-                              },
-                              child: Text("Approve",
-                                style: GoogleFonts.figtree(
-                                  fontSize: 14,
-                                  color: Color(0xFFE74265),
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            
-                            SizedBox(width: 15),
-
-                            GestureDetector(
-                              onTap: () {
-                                
-                              },
-                              child: Text("Deny",
-                                style: GoogleFonts.figtree(
-                                  fontSize: 14,
-                                  color: Color(0xFFE74265),
-                                ),
-                              ),
-                            ),
-                            
-                          ],
-                        )
-                        :
-                        SizedBox()
-                        ,
-                      ],
-                    ),
-                  ],
+              Text(title, style: GoogleFonts.breeSerif(fontSize: 14)),
+              Text(
+                time,
+                style: GoogleFonts.figtree(
+                  fontSize: 12,
+                  color: const Color(0xFFA2A2A2),
                 ),
               ),
             ],
           ),
-          // const SizedBox(height: 10),
-          // Divider(
-          //   color: Colors.black.withOpacity(0.05),
-          // ),
+          const SizedBox(height: 4),
+          Text(
+            paragraph,
+            style: GoogleFonts.figtree(
+              fontSize: 12,
+              color: const Color(0xFFA2A2A2),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (firstAction != null)
+                GestureDetector(
+                  onTap: onFirstAction,
+                  child: Text(firstAction!, style: pink),
+                )
+              else
+                const SizedBox(),
+              if (onApprove != null || onDeny != null)
+                Row(
+                  children: [
+                    GestureDetector(
+                      onTap: onApprove,
+                      child: Text('Approve',
+                          style: pink.copyWith(fontWeight: FontWeight.bold)),
+                    ),
+                    const SizedBox(width: 15),
+                    GestureDetector(
+                      onTap: onDeny,
+                      child: Text('Deny', style: pink),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ],
       ),
     );
   }
 }
-

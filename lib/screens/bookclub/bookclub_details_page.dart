@@ -27,6 +27,7 @@ import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 
 class BookclubDetailsPage extends StatefulWidget {
   final String bookclubId;
@@ -58,12 +59,17 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   String? ownerUsername;
   String? ownerAvatarUrl;
   int memberCount = 0;
+  bool isMember = false;
 
   bool isLoading = true;
   bool canEdit = false;
   bool bookclubWasUpdated = false;
 
   bool rules_enabled = false;
+
+  // join
+  String? _joinStatus;
+  bool _isRequestingJoin = false;
 
   @override
   void initState() {
@@ -78,6 +84,40 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     //   }
     // });
   }
+
+  // check if person is a member or not
+  // count members
+  // dont view some sections for non-members
+
+  Future<bool> areYouAMember() async{
+    final user = supabase.auth.currentUser;
+
+    if (user == null) {
+      return false;
+    }
+
+    final membershipResponse = await supabase
+        .from('bookclub_members')
+        .select('role')
+        .eq('bookclub_id', widget.bookclubId)
+        .eq('user_id', user.id)
+        .eq('status', 'active')
+        .maybeSingle();
+
+    final String? role = membershipResponse?['role'] as String?;
+    final bool userIsMember = role != null;
+
+    if (role == "owner" || role == "member"){
+      setState(() {
+        isMember = true;
+      });
+    }else{
+      isMember = false;
+    }
+
+    return userIsMember;
+  }
+
 
   Future<void> deleteBookclub(String bookclubId) async {
     final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
@@ -103,6 +143,160 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     if (!mounted) return;
 
     Navigator.pop(context, true);
+  }
+
+  Future<void> requestToJoinBookclub(String bookclubId) async {
+    final user = Supabase.instance.client.auth.currentUser;
+
+    if (user == null) {
+      throw Exception('You must be logged in.');
+    }
+
+    await Supabase.instance.client
+        .from('bookclub_join_requests')
+        .insert({
+          'bookclub_id': bookclubId,
+          'requester_id': user.id,
+          'status': 'pending',
+        });
+  }
+
+  Future<String?> getJoinRequestStatus(String bookclubId) async {
+    final user = Supabase.instance.client.auth.currentUser;
+
+    if (user == null) {
+      return null;
+    }
+
+    final data = await Supabase.instance.client
+        .from('bookclub_join_requests')
+        .select('status')
+        .eq('bookclub_id', bookclubId)
+        .eq('requester_id', user.id)
+        .maybeSingle();
+
+    return data?['status'] as String?;
+  }
+
+  Future<void> _loadJoinStatus() async {
+    final status = await getJoinRequestStatus(widget.bookclubId);
+    if (!mounted) return;
+    setState(() => _joinStatus = status);
+  }
+
+  // Future<void> _loadJoinStatus() async {
+  //   final user = Supabase.instance.client.auth.currentUser;
+
+  //   if (user == null) {
+  //     return;
+  //   }
+
+  //   final membership = await Supabase.instance.client
+  //       .from('bookclub_members')
+  //       .select('user_id')
+  //       .eq('bookclub_id', widget.bookclubId)
+  //       .eq('user_id', user.id)
+  //       .maybeSingle();
+
+  //   if (membership != null) {
+  //     setState(() {
+  //       _joinStatus = 'approved';
+  //     });
+
+  //     return;
+  //   }
+
+  //   final request = await Supabase.instance.client
+  //       .from('bookclub_join_requests')
+  //       .select('status')
+  //       .eq('bookclub_id', widget.bookclubId)
+  //       .eq('requester_id', user.id)
+  //       .maybeSingle();
+
+  //   if (!mounted) return;
+
+  //   setState(() {
+  //     _joinStatus = request?['status'] as String?;
+  //   });
+  // }
+
+  Future<void> _requestToJoin() async {
+    if (_isRequestingJoin) return;
+
+    setState(() {
+      _isRequestingJoin = true;
+    });
+
+    try {
+      await requestToJoinBookclub(widget.bookclubId);
+
+      if (!mounted) return;
+
+      setState(() {
+        _joinStatus = 'pending';
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Join request sent.'),
+        ),
+      );
+    } catch (e) {
+      debugPrint('JOIN REQUEST ERROR: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not send join request.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRequestingJoin = false;
+        });
+      }
+    }
+  }
+
+  Widget? _buildJoinButton() {
+    if (_joinStatus == 'approved') {
+      return null;
+    }
+
+    final Widget button;
+
+    if (_joinStatus == 'pending') {
+      button = IgnorePointer(
+        child: Opacity(
+          opacity: 0.65,
+          child: GradientButton(
+            label: 'Request Pending',
+            onPressed: () {},
+          ),
+        ),
+      );
+    } else if (_joinStatus == 'denied') {
+      button = IgnorePointer(
+        child: Opacity(
+          opacity: 0.65,
+          child: GradientButton(
+            label: 'Request Denied',
+            onPressed: () {},
+          ),
+        ),
+      );
+    } else {
+      button = GradientButton(
+        label: _isRequestingJoin
+            ? 'Sending...'
+            : 'Request to Join',
+        onPressed: _requestToJoin,
+      );
+    }
+
+    return button;
   }
 
   @override
@@ -205,6 +399,23 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         'avatar_url': ownerResponse?['avatar_url'] as String?,
       };
 
+      final bool userIsMember = role != null;
+      
+      if (!userIsMember) {
+        if (!mounted) return;
+        setState(() {
+          bookclub = freshBookclub;
+          ownerUsername = refreshedOwner['username'] as String?;
+          ownerAvatarUrl = refreshedOwner['avatar_url'] as String?;
+          memberCount = totalMembers;
+          canEdit = false;
+          isMember = false;
+          isLoading = false;
+        });
+        await _loadJoinStatus();
+        return;
+      }
+
       final refreshedBookclub = Map<String, dynamic>.from(freshBookclub)
         ..['member_count'] = totalMembers
         ..['can_edit'] = userCanEdit;
@@ -247,6 +458,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         memberCount = totalMembers;
         canEdit = userCanEdit;
         isLoading = false;
+        isMember = true;
         rules_enabled = bookclub!['rules_enabled'] as bool? ?? false;
       });
     } on PostgrestException catch (error) {
@@ -598,6 +810,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                               // CURRENT BOOK
                               // ------------------------------------------------
 
+                              isMember ?
                               CurrentBookSection(
                                 currentBook: currentBook,
                                 isUploadingBook: isUploadingBook,
@@ -619,7 +832,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                     await loadCurrentBook();
                                   }
                                 },
-                              ),
+                              )
+                              :
+                              SizedBox()
+                              ,
 
                               // ------------------------------------------------
                               // ANNOUNCEMENTS
@@ -802,50 +1018,62 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                               // ------------------------------------------------
                               // LEAVE BOOKCLUB
                               // ------------------------------------------------
+                              
+                              isMember ?
+                                canEdit ?
+                                Footer(
+                                  description:
+                                      "Deleting the Bookclub will delete everything related to the bookclub including the books, book progress, and discussions.",
+                                  link: "Delete Bookclub",
+                                  spacing: 10,
+                                  onTap: () async {
+                                    final online = await NetworkGuard.ensureOnline(
+                                      context,
+                                      message: 'You\'re not connected to the internet.',
+                                    );
 
-                              canEdit ?
-                              Footer(
-                                description:
-                                    "Deleting the Bookclub will delete everything related to the bookclub including the books, book progress, and discussions.",
-                                link: "Delete Bookclub",
-                                spacing: 10,
-                                onTap: () async {
-                                  final online = await NetworkGuard.ensureOnline(
-                                    context,
-                                    message: 'You\'re not connected to the internet.',
-                                  );
+                                    if (!online || !context.mounted) {
+                                      return;
+                                    }
 
-                                  if (!online || !context.mounted) {
-                                    return;
-                                  }
+                                    showDeleteBookclubPopup(context);
+                                  },
+                                )
+                                :
+                                Footer(
+                                  description:
+                                      "Leaving the Bookclub will remove everything related to the bookclub including the books, book progress, and discussions.",
+                                  link: "Leave Bookclub",
+                                  spacing: 10,
+                                  onTap: () async {
+                                    final online = await NetworkGuard.ensureOnline(
+                                      context,
+                                      message: 'You\'re not connected to the internet.',
+                                    );
 
-                                  showDeleteBookclubPopup(context);
-                                },
-                              )
+                                    if (!online || !context.mounted) {
+                                      return;
+                                    }
+
+                                    showBookclubPopup(context);
+                                  },
+                                )
                               :
-                              Footer(
-                                description:
-                                    "Leaving the Bookclub will remove everything related to the bookclub including the books, book progress, and discussions.",
-                                link: "Leave Bookclub",
-                                spacing: 10,
-                                onTap: () async {
-                                  final online = await NetworkGuard.ensureOnline(
-                                    context,
-                                    message: 'You\'re not connected to the internet.',
-                                  );
-
-                                  if (!online || !context.mounted) {
-                                    return;
-                                  }
-
-                                  showBookclubPopup(context);
-                                },
-                              )
+                              SizedBox()
                               ,
                             ],
                           ),
                         ),
             ),
+
+            // join button
+            if (!isLoading && bookclub != null && !isMember)
+              Positioned(
+                left: 24,
+                right: 24,
+                bottom: 180, // raise or lower to sit just above your navbar
+                child: _buildJoinButton() ?? const SizedBox.shrink(),
+              ),
 
             // ------------------------------------------------
             // NAVBAR
