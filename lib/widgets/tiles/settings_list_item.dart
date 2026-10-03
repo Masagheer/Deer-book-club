@@ -5,12 +5,14 @@ import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
 class SettingsListItem extends StatefulWidget{
   final String title;
   final String? type;
+  final int? count;
   final VoidCallback onPressed;
   
   const SettingsListItem({
     super.key,
     required this.title,
     this.type,
+    this.count,
     required this.onPressed,
   });
 
@@ -45,26 +47,25 @@ class _SettingsListItemState extends State<SettingsListItem>{
                       color: Colors.black,
                     ),
                     ),
-                    if (widget.type == "Notification")
-                      Container(
-                        width: 30,
-                        height: 30,
-                        alignment: Alignment.center,
-
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          color: Color(0xFFF69FB0),
-                        ),
-                        child: Text("$notificationCount",
-                        style: GoogleFonts.figtree(
-                          color: Colors.white,
-                        ),
-                        ),
-                      )
-                    else if (widget.type == "Plus")
-                      PlusCircle(size: 30)
-                    else if (widget.type == "Empty")
-                      SizedBox(),
+                    if (widget.type == "Notification" &&
+                      (widget.count ?? notificationCount) > 0)
+                    Container(
+                      width: 30,
+                      height: 30,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        color: Color(0xFFF69FB0),
+                      ),
+                      child: Text(
+                        "${widget.count ?? notificationCount}",
+                        style: GoogleFonts.figtree(color: Colors.white),
+                      ),
+                    )
+                  else if (widget.type == "Plus")
+                    PlusCircle(size: 30)
+                  else if (widget.type == "Empty")
+                    SizedBox(),
                   ],
                 ),
               ),

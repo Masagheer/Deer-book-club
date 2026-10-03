@@ -20,6 +20,7 @@ import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
+import 'package:deer_bookclub_app/widgets/empty_state.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
   final String bookclubId;
@@ -38,6 +39,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
   int ruleCount = 1;
   static const int maxRules = 7;
+  int pendingRequestCount = 0;
 
   bool changesDetected = false;
   bool isLoadingBookclub = true;
@@ -64,11 +66,25 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   @override
   void initState() {
     super.initState();
+    loadPendingCount();
 
     nameController.addListener(_checkForChanges);
     bioController.addListener(_checkForChanges);
 
     loadBookclub();
+  }
+
+  Future<void> loadPendingCount() async {
+    try {
+      final rows = await Supabase.instance.client.rpc(
+        'get_pending_join_requests',
+        params: {'p_bookclub_id': widget.bookclubId},
+      );
+      if (!mounted) return;
+      setState(() => pendingRequestCount = (rows as List).length);
+    } catch (error) {
+      debugPrint('PENDING COUNT ERROR: $error');
+    }
   }
 
   void _checkForChanges() {
@@ -531,10 +547,16 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                   SettingsListItem(
                     title: "Pending Requests",
                     type: "Notification",
-                    onPressed: (){
-                      Navigator.push(
-                        context, MaterialPageRoute(
-                          builder: (context) => PendingRequestsPage()));
+                    count: pendingRequestCount,
+                    onPressed: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              PendingRequestsPage(bookclubId: widget.bookclubId),
+                        ),
+                      );
+                      await loadPendingCount(); // badge updates after you approve/deny
                     },
                   ),
                   // SettingsListItem(
@@ -887,19 +909,100 @@ class MemberManageCard extends StatelessWidget{
     );
   }
 }
+class PendingRequestsPage extends StatefulWidget {
+  final String bookclubId;
 
-class PendingRequestsPage extends StatefulWidget{
-
-  const PendingRequestsPage({
-    super.key,
-  });
+  const PendingRequestsPage({super.key, required this.bookclubId});
 
   @override
   State<PendingRequestsPage> createState() => _PendingRequestsState();
 }
 
-class _PendingRequestsState extends State<PendingRequestsPage>{
-  int requests = 1;
+class _PendingRequestsState extends State<PendingRequestsPage> {
+  final supabase = Supabase.instance.client;
+
+  List<Map<String, dynamic>> requests = [];
+  String bookclubName = 'bookclub';
+  bool isLoading = true;
+  String? busyRequestId;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final club = await supabase
+          .from('bookclubs')
+          .select('name')
+          .eq('id', widget.bookclubId)
+          .maybeSingle();
+
+      final rows = await supabase.rpc(
+        'get_pending_join_requests',
+        params: {'p_bookclub_id': widget.bookclubId},
+      );
+
+      if (!mounted) return;
+      setState(() {
+        bookclubName = (club?['name'] as String?) ?? 'bookclub';
+        requests = List<Map<String, dynamic>>.from(
+          (rows as List).map((r) => Map<String, dynamic>.from(r as Map)),
+        );
+        isLoading = false;
+      });
+    } catch (error) {
+      debugPrint('PENDING REQUESTS ERROR: $error');
+      if (!mounted) return;
+      setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> review(Map<String, dynamic> request, bool approve) async {
+    if (busyRequestId != null) return;
+
+    final online = await NetworkGuard.ensureOnline(context);
+    if (!online || !mounted) return;
+
+    final requestId = request['request_id'] as String;
+    setState(() => busyRequestId = requestId);
+
+    try {
+      await supabase.rpc(
+        'review_join_request',
+        params: {'p_request_id': requestId, 'p_approve': approve},
+      );
+
+      // also clear the matching notification so its buttons disappear
+      try {
+        await supabase
+            .from('notifications')
+            .update({'is_read': true})
+            .eq('join_request_id', requestId)
+            .eq('recipient_id', supabase.auth.currentUser!.id);
+      } catch (_) {}
+
+      await load();
+    } catch (error) {
+      debugPrint('REVIEW ERROR: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not answer the request.')),
+      );
+    } finally {
+      if (mounted) setState(() => busyRequestId = null);
+    }
+  }
+
+  String ago(String iso) {
+    final diff = DateTime.now().difference(DateTime.parse(iso).toLocal());
+    if (diff.inMinutes < 1) return 'now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} min';
+    if (diff.inHours < 24) return '${diff.inHours} hrs';
+    return '${diff.inDays} d';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -907,48 +1010,47 @@ class _PendingRequestsState extends State<PendingRequestsPage>{
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-
           SafeArea(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  SizedBox(height: 40,),
-                  SizedBox(
-                    width: double.infinity,
-                    // child: Text("Book Poll"),
-                  ),
-
-                  //books 
-                  Padding(
-                    padding: EdgeInsetsGeometry.only(
-                      top: 20,
-                      // left: 30, 
-                      // right: 30
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // members card
-                        for (int i = 0; i <= requests; i++)...[
-                          PendingRequestCard(),
-                          Divider(
-                            color: Color(0xFFE6E6E6),
+            child: isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : requests.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                              right: 50, left: 50, top: 250),
+                          child: EmptyState(
+                            message: "No pending requests",
+                            imageURL:
+                                'assets/empty_states/No_notification_empty_state.png',
                           ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: load,
+                        child: ListView(
+                          padding: const EdgeInsets.only(top: 90, bottom: 40),
+                          children: [
+                            for (final r in requests) ...[
+                              PendingRequestCard(
+                                username:
+                                    (r['username'] as String?) ?? 'Someone',
+                                avatarUrl: r['avatar_url'] as String?,
+                                bookclubName: bookclubName,
+                                time: ago(r['created_at'] as String),
+                                busy: busyRequestId == r['request_id'],
+                                onApprove: () => review(r, true),
+                                onDeny: () => review(r, false),
+                              ),
+                              const Divider(color: Color(0xFFE6E6E6)),
+                            ],
+                          ],
+                        ),
+                      ),
           ),
-          // HEADER
           GoBackHeaderTab(
             pageName: "Pending Requests",
             goBackLabel: "Go Back",
-            onPressed: () {
-              Navigator.pop(context);
-            },
+            onPressed: () => Navigator.pop(context),
           ),
         ],
       ),
@@ -956,111 +1058,98 @@ class _PendingRequestsState extends State<PendingRequestsPage>{
   }
 }
 
-class PendingRequestCard extends StatefulWidget{
+class PendingRequestCard extends StatelessWidget {
+  final String username;
+  final String? avatarUrl;
+  final String bookclubName;
+  final String time;
+  final bool busy;
+  final VoidCallback onApprove;
+  final VoidCallback onDeny;
+
   const PendingRequestCard({
     super.key,
+    required this.username,
+    required this.avatarUrl,
+    required this.bookclubName,
+    required this.time,
+    required this.busy,
+    required this.onApprove,
+    required this.onDeny,
   });
 
   @override
-  State<PendingRequestCard> createState() => _PendingRequestCardState();
-}
-
-class _PendingRequestCardState extends State<PendingRequestCard>{
-  @override
   Widget build(BuildContext context) {
-    return 
-    Padding(padding: EdgeInsetsGeometry.only(top: 5, bottom: 5, right:30, left: 30),
-      child: Column(
+    final pink =
+        GoogleFonts.figtree(fontSize: 14, color: const Color(0xFFE74265));
+    final hasAvatar = avatarUrl != null && avatarUrl!.isNotEmpty;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 5, bottom: 5, right: 30, left: 30),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-
-              CircleAvatar(
-                radius: 12,
-                backgroundImage: AssetImage('assets/pfp.png'),
-              ),
-
-              const SizedBox(width: 12),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          CircleAvatar(
+            radius: 12,
+            backgroundImage: hasAvatar
+                ? NetworkImage(avatarUrl!)
+                : const AssetImage('assets/pfp.png') as ImageProvider,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-
-                        Text(
-                          "Samara3838",
-                          style: GoogleFonts.breeSerif(
-                            fontSize: 14,
-                          ),
-                        ),
-
-                        Text(
-                          "23 hrs",
-                          style: GoogleFonts.figtree(
-                            fontSize: 12,
-                            color: Color(0xFFA2A2A2),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 4),
-
+                    Text(username, style: GoogleFonts.breeSerif(fontSize: 14)),
                     Text(
-                      'A user by the name of "Samara3838" wants\n to join your "Deer Bookclub" group.',
+                      time,
                       style: GoogleFonts.figtree(
                         fontSize: 12,
-                        color: Color(0xFFA2A2A2),
+                        color: const Color(0xFFA2A2A2),
                       ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-
-                        Text("View Profile",
-                        style: GoogleFonts.figtree(
-                          fontSize: 14,
-                          color: Color(0xFFE74265),
-                        ),
-                        ),
-
-                        Row(
-                          children: [
-                            Text("Approve",
-                            style: GoogleFonts.figtree(
-                              fontSize: 14,
-                              color: Color(0xFFE74265),
-                              fontWeight: FontWeight.bold,
-                            ),
-                            ),
-                            SizedBox(width: 20),
-                            Text("Deny",
-                            style: GoogleFonts.figtree(
-                              fontSize: 14,
-                              color: Color(0xFFE74265),
-                            ),
-                            ),
-                          ],
-                        ),
-                      ],
                     ),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  'A user by the name of “$username” wants to join your “$bookclubName” group.',
+                  style: GoogleFonts.figtree(
+                    fontSize: 12,
+                    color: const Color(0xFFA2A2A2),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: busy
+                      ? [
+                          const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ]
+                      : [
+                          GestureDetector(
+                            onTap: onApprove,
+                            child: Text(
+                              'Approve',
+                              style: pink.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          const SizedBox(width: 20),
+                          GestureDetector(
+                            onTap: onDeny,
+                            child: Text('Deny', style: pink),
+                          ),
+                        ],
+                ),
+              ],
+            ),
           ),
-          // const SizedBox(height: 10),
-          // Divider(
-          //   color: Colors.black.withOpacity(0.05),
-          // ),
         ],
       ),
     );
