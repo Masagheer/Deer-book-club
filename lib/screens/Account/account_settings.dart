@@ -22,6 +22,7 @@ import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'connect_goodreads.dart';
+import 'package:flutter/services.dart';
 
 class AccountSettingsPage extends StatefulWidget{
   const AccountSettingsPage({
@@ -283,6 +284,26 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     );
   }
 
+  Future<void> shareAccountLink() async {
+    final user = Supabase.instance.client.auth.currentUser;
+
+    if (user == null) return;
+
+    final link = 'deerbookclub://user/${user.id}';
+
+    await Clipboard.setData(
+      ClipboardData(text: link),
+    );
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Profile link copied!'),
+      ),
+    );
+  }
+
   void dispose(){
     bioController.removeListener(_checkForChanges);
     bioController.dispose();
@@ -447,21 +468,22 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                           (context) => ConnectGoodreads()));
                     },
                   ),
-                  SettingsListItem(
-                    title: "Share Account Link",
-                    onPressed: (){
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text("Copied",
-                          style: GoogleFonts.figtree(
-                            color: Colors.white,
-                          ),
-                          ),
-                          backgroundColor: Color(0xFFE74265),
-                        )
-                      );
-                    },
-                  ),
+                  // SettingsListItem(
+                  //   title: "Share Account Link",
+                  //   onPressed: (){
+                  //     shareAccountLink();
+                  //     ScaffoldMessenger.of(context).showSnackBar(
+                  //       SnackBar(
+                  //         content: Text("Copied",
+                  //         style: GoogleFonts.figtree(
+                  //           color: Colors.white,
+                  //         ),
+                  //         ),
+                  //         backgroundColor: Color(0xFFE74265),
+                  //       )
+                  //     );
+                  //   },
+                  // ),
                   SettingsListItem(
                     title: "Report an Issue",
                     onPressed: (){
