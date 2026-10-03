@@ -1,18 +1,19 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'current_book_settings_page.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
-// import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/cards/continue_reading_card.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
-// import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/cards/members_reading_card.dart';
+import 'package:deer_bookclub_app/services/format_date.dart';
 
-class CurrentBookPage extends StatefulWidget{
+class CurrentBookPage extends StatefulWidget {
   final String bookclubId;
   final Book currentBook;
 
@@ -26,40 +27,109 @@ class CurrentBookPage extends StatefulWidget{
   State<CurrentBookPage> createState() => _CurrentBookState();
 }
 
-class _CurrentBookState extends State<CurrentBookPage>{
+class _CurrentBookState extends State<CurrentBookPage> {
+  final _supabase = Supabase.instance.client;
 
-  String formatCreatedDate(String? dateString) {
-    if (dateString == null) {
-      return '-';
-    }
+  List<Map<String, dynamic>> members = [];
+  bool isLoadingMembers = true;
 
+  @override
+  void initState() {
+    super.initState();
+    _loadMembers();
+  }
+
+  // ================================================================
+  // LOAD MEMBERS + THEIR PROGRESS ON THIS BOOK
+  // ================================================================
+
+  Future<void> _loadMembers() async {
     try {
-      final date = DateTime.parse(dateString);
+      // 1. Active members of this bookclub
+      final memberRows = List<Map<String, dynamic>>.from(
+        await _supabase
+            .from('bookclub_members')
+            .select('user_id, role, joined_at')
+            .eq('bookclub_id', widget.bookclubId)
+            .eq('status', 'active')
+            .order('joined_at', ascending: true),
+      );
 
-      return '${date.day} ${_monthName(date.month)}';
-    } catch (_) {
-      return '-';
+      if (memberRows.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          members = [];
+          isLoadingMembers = false;
+        });
+        return;
+      }
+
+      final userIds = memberRows.map((m) => m['user_id'] as String).toList();
+
+      // 2. Their profiles (username + avatar)
+      final profileRows = List<Map<String, dynamic>>.from(
+        await _supabase
+            .from('profiles')
+            .select('id, username, avatar_url')
+            .inFilter('id', userIds),
+      );
+
+      // 3. Their progress on THIS book (members with no row = 0%)
+      final progressRows = List<Map<String, dynamic>>.from(
+        await _supabase
+            .from('bookclub_book_progress')
+            .select('user_id, progress')
+            .eq('bookclub_book_id', widget.currentBook.id!),
+      );
+
+      final profilesById = {for (final p in profileRows) p['id']: p};
+      final progressByUser = {
+        for (final p in progressRows)
+          p['user_id']: (p['progress'] as num).toDouble(),
+      };
+
+      final combined = memberRows.map((m) {
+        final profile = profilesById[m['user_id']];
+        return {
+          ...m,
+          'username': profile?['username'] ?? 'Unknown User',
+          'avatar_url': profile?['avatar_url'],
+          'progress': progressByUser[m['user_id']] ?? 0.0,
+        };
+      }).toList();
+
+      // Owner first, then admins, then members; ties go to whoever is furthest along
+      int rank(String role) => role == 'owner' ? 0 : (role == 'admin' ? 1 : 2);
+      combined.sort((a, b) {
+        final r = rank(a['role']).compareTo(rank(b['role']));
+        if (r != 0) return r;
+        return (b['progress'] as double).compareTo(a['progress'] as double);
+      });
+
+      if (!mounted) return;
+      setState(() {
+        members = combined;
+        isLoadingMembers = false;
+      });
+    } catch (e) {
+      debugPrint('ERROR LOADING BOOK MEMBERS: $e');
+      if (!mounted) return;
+      setState(() => isLoadingMembers = false);
     }
   }
 
-  String _monthName(int month) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-
-    return months[month - 1];
+  /// The signed-in user's own row (used for the "continue reading" card)
+  Map<String, dynamic>? get _myRow {
+    final me = _supabase.auth.currentUser?.id;
+    for (final m in members) {
+      if (m['user_id'] == me) return m;
+    }
+    return null;
   }
+
+  // ================================================================
+  // BOOK COVER
+  // ================================================================
 
   Widget _buildBookCover() {
     final coverPath = widget.currentBook.coverPath;
@@ -69,7 +139,8 @@ class _CurrentBookState extends State<CurrentBookPage>{
       return Image.file(
         File(coverPath),
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _buildRemoteCover(coverUrl),
+        errorBuilder: (context, error, stackTrace) =>
+            _buildRemoteCover(coverUrl),
       );
     }
 
@@ -93,148 +164,114 @@ class _CurrentBookState extends State<CurrentBookPage>{
     );
   }
 
+  // ================================================================
+  // BUILD
+  // ================================================================
+
   @override
   Widget build(BuildContext context) {
+    final me = _supabase.auth.currentUser?.id;
+    final myRow = _myRow;
+    final otherMembers = members.where((m) => m['user_id'] != me).toList();
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
         children: [
           SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(
-                top: 70,
-                left: 24,
-                right: 24,
-                bottom: 140,
-              ),
+            child: RefreshIndicator(
+              onRefresh: _loadMembers,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(
+                  top: 70,
+                  left: 24,
+                  right: 24,
+                  bottom: 140,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SizedBox(height: 20),
 
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(height: 20,),
-                  Container(
-                    width: 180,
-                    height: 270,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
+                    // Cover
+                    Container(
+                      width: 180,
+                      height: 270,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: _buildBookCover(),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: _buildBookCover(),
-                  ),
-                  SizedBox(height: 20,),
+                    const SizedBox(height: 20),
 
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      StatItem(
-                        icon: "assets/svgs/chapter-icon.svg",
-                        number: widget.currentBook.chapterCount.toString(), 
-                        label: "Chapters"
+                    // Stats
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        StatItem(
+                          icon: "assets/svgs/chapter-icon.svg",
+                          number: widget.currentBook.chapterCount.toString(),
+                          label: "Chapters",
+                        ),
+                        StatItem(
+                          icon: "assets/svgs/pages-icon.svg",
+                          number: "400",
+                          label: "Pages",
+                        ),
+                        StatItem(
+                          number: formatDate(widget.currentBook.startedAt),
+                          label: "Started",
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    // Your reading progress
+                    if (myRow != null)
+                      ContinueReadingCard(
+                        username: myRow['username'],
+                        avatarImage: myRow['avatar_url'] ?? "assets/pfp.png",
+                        progress: myRow['progress'],
                       ),
 
-                      StatItem(
-                        icon: "assets/svgs/pages-icon.svg",
-                        number: "400", 
-                        label: "Pages"
-                      ),
+                    const SizedBox(height: 30),
 
-                      StatItem(
-                        number: formatCreatedDate(widget.currentBook.startedAt), 
-                        label: "Started"
+                    // Everyone else's progress
+                    if (isLoadingMembers)
+                      const Padding(
+                        padding: EdgeInsets.all(20),
+                        child: CircularProgressIndicator(),
                       )
-                    ],
-                  ),
-                  const SizedBox(height: 30),
+                    else
+                      for (final m in otherMembers) ...[
+                        const SizedBox(height: 10),
+                        MemberReadingCard(
+                          avatarImage: m['avatar_url'] ?? "assets/pfp.png",
+                          username: m['username'],
+                          progress: m['progress'],
+                          badge: m['role'] == 'owner',
+                        ),
+                        const SizedBox(height: 10),
+                        Divider(color: Colors.black.withOpacity(0.05)),
+                      ],
 
-                  // Book plot
-                  // Padding(
-                  //   padding:
-                  //       const EdgeInsets.symmetric(horizontal: 18),
-
-                  //   child: Text(
-                  //     "Elspeth needs a monster. The monster might be her. Elspeth Spindle needs more than luck to stay safe in the eerie",
-                  //     textAlign: TextAlign.center,
-                  //     style: GoogleFonts.breeSerif(
-                  //       fontSize: 12,
-                  //       color: Colors.black,
-                  //     ),
-                  //   ),
-                  // ),
-
-                  const SizedBox(height: 15),
-
-                  // Divider(
-                  //   color: Colors.black.withOpacity(0.1),
-                  // ),
-
-                  // const SizedBox(height: 15),
-
-                  // CustomTextareaField(
-                  //   label: "Note",
-                  //   maxLength: 60,
-                  //   height: 50,
-                  //   controller: TextEditingController(),
-                  // ),
-
-                  const SizedBox(height: 15),
-
-                  // Your reading progress
-                  ContinueReadingCard(
-                    username: "Mehad",
-                    avatarImage: "assets/pfp.png",
-                    progress: 0.5,
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  for (int i = 0; i < 20; i++) ...[
-                    const SizedBox(height: 10),
-                    MemberReadingCard(
-                      avatarImage: "assets/pfp.png",
-                      username: "Mehad",
-                      progress: 0.35,
-                      badge: true,
-                    ),
-                    const SizedBox(height: 10),
-                    Divider(
-                      color: Colors.black.withOpacity(0.05),
+                    Footer(
+                      description:
+                          "Deleting the Bookclub will delete everything",
+                      link: "DNF Book",
+                      onTap: () {},
+                      spacing: 0,
                     ),
                   ],
-
-                  Footer(
-                    description: "Deleting the Bookclub will delete everything",
-                    link: "DNF Book",
-                    onTap: () {
-
-                    },
-                    spacing: 0,
-                  ),
-
-                ],
+                ),
               ),
             ),
           ),
 
-          // Pinned chapters
-          // Padding(
-          //   padding: EdgeInsetsGeometry.only(top: 94.1),
-          //   child: Container(
-          //     width: double.infinity,
-          //     height: 40,
-          //     decoration: BoxDecoration(
-          //       color: Color(0xFFFDE5E6),
-          //     ),
-          //     child: Center(
-          //       child: Text("Required Chapters:  15 to 27 ",
-          //       style: GoogleFonts.breeSerif(
-          //         color: Colors.black
-          //       ),
-          //       ),
-          //     ),
-          //   ),
-          // ),
-          
           // HEADER
           GoBackHeaderTab(
             pageName: "Current Book",
@@ -271,7 +308,6 @@ class _CurrentBookState extends State<CurrentBookPage>{
               }
             },
           ),
-
         ],
       ),
     );

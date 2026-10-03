@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/services/avatar_image.dart';
 
 class ContinueReadingCard extends StatelessWidget {
   final String username;
@@ -37,7 +38,7 @@ class ContinueReadingCard extends StatelessWidget {
               // Avatar
               CircleAvatar(
                 radius: 10,
-                backgroundImage: AssetImage(avatarImage),
+                backgroundImage: avatarProvider(avatarImage),
               ),
 
               const SizedBox(width: 7),

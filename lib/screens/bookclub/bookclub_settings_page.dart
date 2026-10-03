@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -525,8 +526,14 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                   SettingsListItem(
                     title: "Manage Members",
                     onPressed: (){
-                      Navigator.push(context, 
-                      MaterialPageRoute(builder: (context) => ManageMembersPage()));
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ManageMembersPage(
+                            bookclubId: widget.bookclubId,
+                          ),
+                        ),
+                      );
                     },
                   ),
                   // SettingsListItem(
@@ -712,17 +719,177 @@ class _CreateBookPollState extends State<CreateBookPollPage>{
   }
 }
 
-class ManageMembersPage extends StatefulWidget{
+class ManageMembersPage extends StatefulWidget {
+  final String bookclubId;
+
   const ManageMembersPage({
     super.key,
+    required this.bookclubId,
   });
 
   @override
   State<ManageMembersPage> createState() => _ManageMembersState();
 }
 
-class _ManageMembersState extends State<ManageMembersPage>{
-  int members = 20;
+class _ManageMembersState extends State<ManageMembersPage> {
+  List<Map<String, dynamic>> members = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    loadMembers();
+  }
+
+  Future<void> loadMembers() async {
+    try {
+      final memberResponse = await Supabase.instance.client
+          .from('bookclub_members')
+          .select('user_id, role, joined_at') // <-- joined_at, not created_at
+          .eq('bookclub_id', widget.bookclubId)
+          .eq('status', 'active')
+          .order('joined_at', ascending: true);
+
+      final memberRows = List<Map<String, dynamic>>.from(memberResponse);
+
+      if (memberRows.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          members = [];
+          isLoading = false;
+        });
+        return;
+      }
+
+      final userIds =
+          memberRows.map((member) => member['user_id'] as String).toList();
+
+      final profileResponse = await Supabase.instance.client
+          .from('profiles')
+          .select('id, username, avatar_url')
+          .inFilter('id', userIds);
+
+      final profileRows = List<Map<String, dynamic>>.from(profileResponse);
+
+      final profilesById = {
+        for (final profile in profileRows) profile['id']: profile,
+      };
+
+      final combinedMembers = memberRows.map((member) {
+        final profile = profilesById[member['user_id']];
+        return {
+          ...member,
+          'username': profile?['username'],
+          'avatar_url': profile?['avatar_url'],
+        };
+      }).toList();
+
+      // Owner first, then admins, then members (each group by join date)
+      int rank(String role) => role == 'owner' ? 0 : (role == 'admin' ? 1 : 2);
+      combinedMembers.sort((a, b) {
+        final r = rank(a['role']).compareTo(rank(b['role']));
+        if (r != 0) return r;
+        return (a['joined_at'] as String).compareTo(b['joined_at'] as String);
+      });
+
+      debugPrint('MEMBERS LOADED: $combinedMembers');
+
+      if (!mounted) return;
+      setState(() {
+        members = combinedMembers;
+        isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('ERROR LOADING MEMBERS: $e');
+      if (!mounted) return;
+      setState(() => isLoading = false);
+    }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> changeRole(String userId, String newRole) async {
+    try {
+      // .select() returns the updated rows so we can detect silent RLS blocks
+      final updated = await Supabase.instance.client
+          .from('bookclub_members')
+          .update({'role': newRole})
+          .eq('bookclub_id', widget.bookclubId)
+          .eq('user_id', userId)
+          .eq('status', 'active')
+          .select();
+
+      if (updated.isEmpty) {
+        _showError('Could not change role (no permission?).');
+        return;
+      }
+
+      await loadMembers();
+    } catch (e) {
+      debugPrint('ERROR CHANGING MEMBER ROLE: $e');
+      _showError('Could not change role.');
+    }
+  }
+
+  Future<void> removeMember(String userId) async {
+    try {
+      final updated = await Supabase.instance.client
+          .from('bookclub_members')
+          .update({'status': 'removed'})
+          .eq('bookclub_id', widget.bookclubId)
+          .eq('user_id', userId)
+          .eq('status', 'active')
+          .select();
+
+      if (updated.isEmpty) {
+        _showError('Could not remove member (no permission?).');
+        return;
+      }
+
+      await loadMembers();
+    } catch (e) {
+      debugPrint('ERROR REMOVING MEMBER: $e');
+      _showError('Could not remove member.');
+    }
+  }
+
+  Future<void> _confirmRemove(String userId, String username) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: Text('Remove member?', style: GoogleFonts.breeSerif()),
+        content: Text(
+          'Are you sure you want to remove $username from this bookclub?',
+          style: GoogleFonts.figtree(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text('Cancel',
+                style: GoogleFonts.figtree(color: Colors.black54)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Remove',
+                style: GoogleFonts.figtree(
+                  color: const Color(0xFFE74265),
+                  fontWeight: FontWeight.bold,
+                )),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await removeMember(userId);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -730,74 +897,60 @@ class _ManageMembersState extends State<ManageMembersPage>{
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-
           SafeArea(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  SizedBox(height: 40,),
-                  SizedBox(
-                    width: double.infinity,
-                    // child: Text("Book Poll"),
-                  ),
-
-                  //books 
-                  Padding(
-                    padding: EdgeInsetsGeometry.only(
-                      top: 20,
-                      left: 30, 
-                      right: 30
-                    ),
+            child: isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : SingleChildScrollView(
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        MemberManageCard(
-                          username: "Mehad", 
-                          avatarImage: "assets/pfp.png", 
-                          actions: true, 
-                          joinedOn: "1 Oct",
-                          badge: true,
-                        ),
-                        const SizedBox(height: 10),
-                        Divider(
-                            color: Colors.black.withOpacity(0.05),
-                        ),
-
-                        // members card
-                        for (int i = 0; i <= members; i++)...[
-                          const SizedBox(height: 10),
-                          MemberManageCard(
-                            username: "Mehad", 
-                            avatarImage: "assets/pfp.png", 
-                            actions: false, 
-                            joinedOn: "1 Oct",
-                            badge: false,
+                        const SizedBox(height: 40),
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            top: 20,
+                            left: 30,
+                            right: 30,
                           ),
-                          const SizedBox(height: 10),
-                          Divider(
-                            color: Colors.black.withOpacity(0.05),
+                          child: Column(
+                            children: [
+                              for (int i = 0; i < members.length; i++) ...[
+                                MemberManageCard(
+                                  username:
+                                      members[i]['username'] ?? 'Unknown User',
+                                  avatarImage: members[i]['avatar_url'],
+                                  joinedOn: formatDate(members[i]['joined_at']),
+                                  role: members[i]['role'],
+                                  onMakeAdmin: () => changeRole(
+                                    members[i]['user_id'],
+                                    'admin',
+                                  ),
+                                  onDemoteAdmin: () => changeRole(
+                                    members[i]['user_id'],
+                                    'member',
+                                  ),
+                                  onRemove: () => _confirmRemove(
+                                    members[i]['user_id'],
+                                    members[i]['username'] ?? 'this user',
+                                  ),
+                                ),
+                                if (i != members.length - 1) ...[
+                                  const SizedBox(height: 10),
+                                  Divider(
+                                    color: Colors.black.withOpacity(0.05),
+                                  ),
+                                  const SizedBox(height: 10),
+                                ],
+                              ],
+                            ],
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
           ),
-          // HEADER
           GoBackHeaderTab(
             pageName: "Manage Members",
             goBackLabel: "Go Back",
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            // icon: 'assets/svgs/plus_sign.svg',
-            // onIconPressed: (){
-            //   setState(() {
-            //     bookPollCount++;
-            //   });
-            // },
+            onPressed: () => Navigator.pop(context),
           ),
         ],
       ),
@@ -805,110 +958,113 @@ class _ManageMembersState extends State<ManageMembersPage>{
   }
 }
 
-class MemberManageCard extends StatelessWidget{
+class MemberManageCard extends StatelessWidget {
   final String username;
-  final String avatarImage;
+  final String? avatarImage;
   final String? joinedOn;
-  final bool actions;
-  final bool? badge;
+  final String role;
+
+  final VoidCallback onMakeAdmin;
+  final VoidCallback onDemoteAdmin;
+  final VoidCallback onRemove;
 
   const MemberManageCard({
     super.key,
     required this.username,
     required this.avatarImage,
-    required this.actions,
-    this.joinedOn,
-    this.badge,
+    required this.joinedOn,
+    required this.role,
+    required this.onMakeAdmin,
+    required this.onDemoteAdmin,
+    required this.onRemove,
   });
 
   @override
   Widget build(BuildContext context) {
+    final bool isOwner = role == 'owner';
+    final bool isAdmin = role == 'admin';
+    final bool hasAvatar = avatarImage != null && avatarImage!.isNotEmpty;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         // Member info
-        // Padding(padding: EdgeInsetsGeometry.only(
-        //   right: 10,
-        //   left: 10,
-        //   ),
-        //   child: 
-          Row(
+        Expanded(
+          child: Row(
             children: [
               CircleAvatar(
                 radius: 15,
-                backgroundImage: AssetImage(avatarImage),
+                backgroundImage: hasAvatar
+                    ? NetworkImage(avatarImage!)
+                    : const AssetImage('assets/pfp.png') as ImageProvider,
               ),
-
               const SizedBox(width: 7),
-
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            username,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.breeSerif(fontSize: 12),
+                          ),
+                        ),
+                        // Owner badge
+                        if (isOwner)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: SvgPicture.asset(
+                              'assets/svgs/badge.svg',
+                              width: 10,
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (joinedOn != null)
                       Text(
-                        username,
-                        style: GoogleFonts.breeSerif(
+                        "Joined $joinedOn",
+                        style: GoogleFonts.figtree(
+                          color: Colors.black.withOpacity(0.5),
                           fontSize: 12,
                         ),
                       ),
-
-                      if (badge == true)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 4),
-                          child: SvgPicture.asset(
-                            'assets/svgs/badge.svg',
-                            width: 10,
-                          ),
-                        ),
-                    ],
-                  ),
-                  SizedBox(height: 0,),
-                  joinedOn != null
-                  ? Text("Joined $joinedOn",
-                    style: GoogleFonts.figtree(
-                      color: Colors.black.withOpacity(0.5),
-                      fontSize: 12,
-                    )
-                  )
-                  : SizedBox()
-                  ,
-                ],
+                  ],
+                ),
               ),
             ],
           ),
-        // ),
+        ),
 
-        // Members Actions
-        actions
-        ? Row(
+        // Actions (hidden for the owner)
+        if (!isOwner)
+          Row(
             children: [
               GestureDetector(
-                onTap: (){},
-                child: Text("Make Admin",
-                style: GoogleFonts.figtree(
-                  color: Color(0xFFE74265),
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
+                onTap: isAdmin ? onDemoteAdmin : onMakeAdmin,
+                child: Text(
+                  isAdmin ? "Demote Admin" : "Make Admin",
+                  style: GoogleFonts.figtree(
+                    color: const Color(0xFFE74265),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
                 ),
               ),
-              SizedBox(width: 10,),
+              const SizedBox(width: 12),
               GestureDetector(
-                onTap: (){},
-                child: Text("Remove",
-                style: GoogleFonts.figtree(
+                onTap: onRemove,
+                child: const Icon(
+                  Icons.delete_outline,
                   color: Color(0xFFE74265),
-                  fontWeight: FontWeight.normal,
-                  fontSize: 14,
+                  size: 20,
                 ),
-                ),
-              )
-            ]
-          )
-          : SizedBox()
-          ,
+              ),
+            ],
+          ),
       ],
     );
   }

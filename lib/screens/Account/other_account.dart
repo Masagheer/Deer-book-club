@@ -11,6 +11,7 @@ import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:deer_bookclub_app/services/format_date.dart';
 // import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
 // import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 
@@ -122,55 +123,6 @@ class _OtherAccountDetailsState extends State<OtherAccountDetailsPage>{
       bookclubJoined = loadedBookclubs;
       print("GOODREADS FROM PROFILE: ${loadedProfile?['goodreads_url']}");
     });
-  }
-
-  String formatDate(String date){
-    // fetch month
-    final month = date.substring(5, 7);
-    // fetch day
-    final day = date.substring(8, 10);
-    String? month_string;
-
-    switch (month){
-      case '01': 
-        month_string = "Jan";
-        break;
-      case '02':
-        month_string = "Feb";
-        break;
-      case '03':
-        month_string = "Mar";
-        break;
-      case '04':
-        month_string = "Apr";
-        break;
-      case '05':
-        month_string = "May";
-        break;
-      case '06':
-        month_string = "Jun";
-        break;
-      case '07':
-        month_string = "Jul";
-        break;
-      case '08':
-        month_string = "Aug";
-        break;
-      case '09':
-        month_string = "Sep";
-        break;
-      case '10':
-        month_string = "Oct";
-        break;
-      case '11':
-        month_string = "Nov";
-        break;
-      case '12':
-        month_string = "Dec";
-        break;
-    }
-
-    return "${day} ${month_string}";
   }
   
   @override

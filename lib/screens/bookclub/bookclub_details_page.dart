@@ -24,10 +24,11 @@ import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
 // import 'package:deer_bookclub_app/widgets/cards/book_poll_carrd.dart';
 import 'package:deer_bookclub_app/widgets/headers/section_header.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
-import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
+// import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/services/format_date.dart';
 
 class BookclubDetailsPage extends StatefulWidget {
   final String bookclubId;
@@ -629,39 +630,6 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     }
   }
 
-  String formatCreatedDate(String? dateString) {
-    if (dateString == null) {
-      return '-';
-    }
-
-    try {
-      final date = DateTime.parse(dateString);
-
-      return '${date.day} ${_monthName(date.month)}';
-    } catch (_) {
-      return '-';
-    }
-  }
-
-  String _monthName(int month) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-
-    return months[month - 1];
-  }
-
   // ================================================================
   // DELETE BOOKCLUB POPUP
   // ================================================================
@@ -854,7 +822,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                   ),
 
                                   StatItem(
-                                    number: formatCreatedDate(
+                                    number: formatDate(
                                       bookclub!['created_at']
                                           as String?,
                                     ),
