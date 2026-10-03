@@ -1012,7 +1012,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                               // ------------------------------------------------
                               // RULES
                               // ------------------------------------------------
-
+                              rules_enabled ?
                               GestureDetector(
                                 onTap: () {
                                   showBookclubRulesPopup(
@@ -1047,7 +1047,9 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                     ),
                                   ],
                                 ),
-                              ),
+                              )
+                              :
+                              SizedBox(),
 
                               // ------------------------------------------------
                               // LEAVE BOOKCLUB
