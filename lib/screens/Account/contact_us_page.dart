@@ -4,11 +4,72 @@ import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
+import 'package:deer_bookclub_app/services/network_guard.dart';
+import 'package:deer_bookclub_app/services/support_service.dart';
 
-class ContactUsPage extends StatelessWidget{
+class ContactUsPage extends StatefulWidget {
   const ContactUsPage({
-      super.key,
-    });
+    super.key,
+  });
+
+  @override
+  State<ContactUsPage> createState() => _ContactUsPageState();
+}
+
+class _ContactUsPageState extends State<ContactUsPage> {
+  final subjectController = TextEditingController();
+  final messageController = TextEditingController();
+  bool isSending = false;
+
+  @override
+  void dispose() {
+    subjectController.dispose();
+    messageController.dispose();
+    super.dispose();
+  }
+
+  void _showMessage(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text)),
+    );
+  }
+
+  Future<void> _send() async {
+    if (isSending) return;
+
+    final subject = subjectController.text.trim();
+    final message = messageController.text.trim();
+
+    if (subject.isEmpty || message.length < 5) {
+      _showMessage('Please add a subject and a message.');
+      return;
+    }
+
+    final online = await NetworkGuard.ensureOnline(
+      context,
+      message: 'You\'re not connected to the internet.',
+    );
+    if (!online || !mounted) return;
+
+    setState(() => isSending = true);
+
+    try {
+      await SupportService.send(
+        type: SupportRequestType.contact,
+        subject: subject,
+        message: message,
+      );
+
+      if (!mounted) return;
+      _showMessage('Thanks! Your message was sent.');
+      Navigator.pop(context);
+    } catch (error) {
+      debugPrint('CONTACT US ERROR: $error');
+      if (!mounted) return;
+      setState(() => isSending = false);
+      _showMessage('Could not send your message. Please try again.');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -18,42 +79,44 @@ class ContactUsPage extends StatelessWidget{
         children: [
           SafeArea(
             child: Padding(
-              padding: EdgeInsetsGeometry.only(top: 70, left: 30, right: 30),
+              padding: const EdgeInsets.only(top: 70, left: 30, right: 30),
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.start,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                  // Heading & Subtitle
-                    HeadingAndSubtitle(
+                    // Heading & Subtitle
+                    const HeadingAndSubtitle(
                       heading: "Need help?",
                       subtitle: "We're happy to hear from you.",
                     ),
-                    SizedBox(height: 60,),
+                    const SizedBox(height: 60),
 
                     Column(
                       children: [
-                        CustomInputField(label: "Subject"),
-                        SizedBox(height: 20,),
-                        CustomTextareaField(label: "Message", controller: TextEditingController(),),
+                        CustomInputField(
+                          label: "Subject",
+                          textController: subjectController,
+                        ),
+                        const SizedBox(height: 20),
+                        CustomTextareaField(
+                          label: "Message",
+                          controller: messageController,
+                        ),
                       ],
                     ),
 
-                    SizedBox(height: 50),
-                    
+                    const SizedBox(height: 50),
+
                     // CTA Button
                     GradientButton(
-                      label: "Send",
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                    )
-                    
+                      label: isSending ? "Sending..." : "Send",
+                      onPressed: _send,
+                    ),
                   ],
                 ),
               ),
-            )
-            
+            ),
           ),
 
           // HEADER
