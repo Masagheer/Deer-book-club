@@ -564,11 +564,11 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                   //   type: "Plus",
                   //   onPressed: (){},
                   // ),
-                  SettingsListItem(
-                    title: "Upload Custom Stickers",
-                    type: "Plus",
-                    onPressed: (){},
-                  ),
+                  // SettingsListItem(
+                  //   title: "Upload Custom Stickers",
+                  //   type: "Plus",
+                  //   onPressed: (){},
+                  // ),
                   CollapsibleField(
                     title: "Advanced Settings",
                     type: "Arrow",
@@ -579,10 +579,14 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                         //   desc: "The bookclub must finish a book before moving to another one so you can’t have more than one being read at the same time.",
                         //   checked: true,
                         //   ),
-                          CheckBox(
+                        CheckBox(
                           title: "Mark current book as DNF",
-                          desc: "If not everyone has finished the book, mark it as DNF to start reading the next book",
-                          ),
+                          desc: "If not everyone has finished the book, mark it as DNF and will not be counted towards the bookclub’s reading history.",
+                        ),
+                        CheckBox(
+                          title: "Mark current book as Finished",
+                          desc: "If not everyone has finished the book, mark it as Finished and will be counted towards the bookclub’s reading history.",
+                        ),
                         SizedBox(height: 20,),
                         // CustomTextareaField(
                         //   label: "Add Note(optional)", 
