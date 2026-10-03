@@ -60,6 +60,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   String? ownerAvatarUrl;
   int memberCount = 0;
   bool isMember = false;
+  bool membershipChecked = false;
 
   bool isLoading = true;
   bool canEdit = false;
@@ -143,6 +144,39 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     if (!mounted) return;
 
     Navigator.pop(context, true);
+  }
+
+  Future<void> leaveBookclub() async {
+    final online = await NetworkGuard.ensureOnline(
+      context,
+      message: 'You\'re not connected to the internet.',
+    );
+    if (!online || !mounted) return;
+
+    try {
+      final response = await supabase.functions.invoke(
+        'leave-bookclub',
+        body: {'bookclubId': widget.bookclubId},
+      );
+
+      if (response.status != 200) {
+        throw Exception(response.data?['error'] ?? 'Failed to leave bookclub');
+      }
+
+      // forget the local copy of this club
+      await _localStorage.deleteBookclub(widget.bookclubId);
+
+      if (!mounted) return;
+
+      // go back to the page we came from; `true` tells it something changed
+      Navigator.pop(context, true);
+    } catch (error) {
+      debugPrint('LEAVE BOOKCLUB ERROR: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not leave the bookclub.')),
+      );
+    }
   }
 
   Future<void> requestToJoinBookclub(String bookclubId) async {
@@ -341,6 +375,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
           canEdit = (localBookclub['can_edit'] as bool?) ?? false;
           rules_enabled = localBookclub['rules_enabled'] as bool? ?? false;
           isLoading = false;
+          isMember = true;            // <- new
+          membershipChecked = true;   // <- new
         });
       }
 
@@ -378,6 +414,16 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
       final String? role = membershipResponse?['role'] as String?;
       final bool userCanEdit = role == 'owner' || role == 'admin';
+      final bool userIsMember = role != null;
+      debugPrint('MEMBERSHIP ROLE: $role');
+
+      if (mounted) {
+        setState(() {
+          isMember = userIsMember;
+          membershipChecked = true;
+          canEdit = userCanEdit;
+        });
+      }
 
       final memberCountResponse = await supabase
           .from('bookclub_members')
@@ -388,25 +434,41 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       final int totalMembers = (memberCountResponse as List).length;
 
       final ownerId = freshBookclub['owner_id'] as String;
-      final ownerResponse = await supabase
-          .from('profiles')
-          .select('username, avatar_url')
-          .eq('id', ownerId)
-          .maybeSingle();
+      // final ownerResponse = await supabase
+      //     .from('profiles')
+      //     .select('username, avatar_url')
+      //     .eq('id', ownerId)
+      //     .maybeSingle();
+
+      final ownerRows = await supabase.rpc(
+        'get_public_profile',
+        params: {'p_user_id': ownerId},
+      );
+
+      Map<String, dynamic>? ownerResponse;
+        try {
+          final ownerRows = await supabase.rpc(
+            'get_public_profile',
+            params: {'p_user_id': ownerId},
+          );
+          if ((ownerRows as List).isNotEmpty) {
+            ownerResponse = Map<String, dynamic>.from(ownerRows.first as Map);
+          }
+        } catch (e) {
+          debugPrint('OWNER PROFILE ERROR: $e');
+        }
 
       final refreshedOwner = {
         'username': ownerResponse?['username'] as String? ?? 'Unknown',
         'avatar_url': ownerResponse?['avatar_url'] as String?,
       };
-
-      final bool userIsMember = role != null;
       
       if (!userIsMember) {
         if (!mounted) return;
         setState(() {
           bookclub = freshBookclub;
-          ownerUsername = refreshedOwner['username'] as String?;
-          ownerAvatarUrl = refreshedOwner['avatar_url'] as String?;
+          ownerUsername = refreshedOwner['username'];
+          ownerAvatarUrl = refreshedOwner['avatar_url'];
           memberCount = totalMembers;
           canEdit = false;
           isMember = false;
@@ -662,14 +724,18 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (context) {
+      builder: (sheetContext) {
         return BookclubLeavePopup(
-          question:
-              "Are you sure you wanna leave this bookclub?",
+          question: "Are you sure you wanna leave this bookclub?",
           firstButtonText: "Leave Bookclub",
           secondButtonText: "Stay in Bookclub",
-          firstButtonOnPressed: () {},
-          secondButtonOnPressed: () {},
+          firstButtonOnPressed: () async {
+            Navigator.pop(sheetContext); // close the popup
+            await leaveBookclub();       // leave, then go back
+          },
+          secondButtonOnPressed: () {
+            Navigator.pop(sheetContext);
+          },
           imageUrl: imageUrl,
         );
       },
@@ -1067,11 +1133,11 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
             ),
 
             // join button
-            if (!isLoading && bookclub != null && !isMember)
+            if (!isLoading && bookclub != null && membershipChecked && !isMember)
               Positioned(
                 left: 24,
                 right: 24,
-                bottom: 180, // raise or lower to sit just above your navbar
+                bottom: 180,
                 child: _buildJoinButton() ?? const SizedBox.shrink(),
               ),
 

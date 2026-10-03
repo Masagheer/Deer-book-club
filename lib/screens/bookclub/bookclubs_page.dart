@@ -34,6 +34,7 @@ class _BookclubPageState extends State<BookclubPage> {
   bool isSearchLoading = false;
   String? searchError;
   int _searchGeneration = 0;
+  String _lastQuery = '';
 
   final supabase = Supabase.instance.client;
 
@@ -169,6 +170,7 @@ class _BookclubPageState extends State<BookclubPage> {
   Future<void> searchBookclubs(String searchWord) async {
     final requestGeneration = ++_searchGeneration;
     final query = searchWord.trim();
+    _lastQuery = query;
 
     // Empty search = go back to showing my bookclubs
     if (query.isEmpty) {
@@ -269,6 +271,14 @@ class _BookclubPageState extends State<BookclubPage> {
     }
   }
 
+  Future<void> refreshAfterReturn() async {
+    await fetchBookclubs();
+    // if you were looking at search results, redo the search too
+    if (isSearching && _lastQuery.isNotEmpty) {
+      await searchBookclubs(_lastQuery);
+    }
+  }
+
   @override
   void dispose() {
     _searchGeneration++;
@@ -319,6 +329,7 @@ class _BookclubPageState extends State<BookclubPage> {
                       BookclubsListing(
                         bookclubs: isSearching ? searchResults : bookclubs,
                         onCreateBookclub: openCreateBookclub,
+                        onRefresh: refreshAfterReturn,
                       ),
                   ],
                 ),
@@ -379,11 +390,13 @@ class BookclubpageEmptyState extends StatelessWidget {
 class BookclubsListing extends StatelessWidget {
   final List<Map<String, dynamic>> bookclubs;
   final VoidCallback onCreateBookclub;
+  final Future<void> Function() onRefresh;
 
   const BookclubsListing({
     super.key,
     required this.bookclubs,
     required this.onCreateBookclub,
+    required this.onRefresh,
   });
 
   @override
@@ -408,14 +421,15 @@ class BookclubsListing extends StatelessWidget {
               bookclubImage: imageUrl ?? 'assets/default_bookclub.png',
               currentBookx: 0, // books not implemented yet
               isCreator: canEdit,
-              onTap: () {
-                Navigator.push(
+              onTap: () async {
+                await Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) =>
-                        BookclubDetailsPage(bookclubId: bookclubId),
+                    builder: (context) => BookclubDetailsPage(bookclubId: bookclubId),
                   ),
                 );
+                // came back (left the club, got approved, edited, etc.): reload
+                await onRefresh();
               },
             ),
           );
