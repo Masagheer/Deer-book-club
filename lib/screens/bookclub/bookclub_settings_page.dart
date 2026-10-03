@@ -529,21 +529,21 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                       MaterialPageRoute(builder: (context) => ManageMembersPage()));
                     },
                   ),
-                  SettingsListItem(
-                    title: "Invite Members via Link",
-                    onPressed: (){
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text("Copied",
-                          style: GoogleFonts.figtree(
-                            color: Colors.white,
-                          ),
-                          ),
-                          backgroundColor: Color(0xFFE74265),
-                        )
-                      );
-                    },
-                  ),
+                  // SettingsListItem(
+                  //   title: "Invite Members via Link",
+                  //   onPressed: (){
+                  //     ScaffoldMessenger.of(context).showSnackBar(
+                  //       SnackBar(
+                  //         content: Text("Copied",
+                  //         style: GoogleFonts.figtree(
+                  //           color: Colors.white,
+                  //         ),
+                  //         ),
+                  //         backgroundColor: Color(0xFFE74265),
+                  //       )
+                  //     );
+                  //   },
+                  // ),
                   SettingsListItem(
                     title: "Pending Requests",
                     type: "Notification",

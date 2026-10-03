@@ -1562,7 +1562,7 @@ class BookclubBasicInfoCard extends StatelessWidget {
         // INVITE LINK
         // ------------------------------------------------
 
-        InviteLink(),
+        // InviteLink(),
 
         const SizedBox(height: 20),
       ],
