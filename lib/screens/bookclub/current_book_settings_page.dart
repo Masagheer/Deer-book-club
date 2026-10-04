@@ -101,25 +101,23 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
     _checkForChanges();
   }
 
-  /// Removes the previous cover file from Storage (if it's one of ours)
-  Future<void> _deleteOldCover(String? oldUrl) async {
-    if (oldUrl == null || oldUrl.isEmpty) return;
-
-    const marker = '/object/public/$_coverBucket/';
-    final index = oldUrl.indexOf(marker);
-    if (index == -1) return;
-
-    final oldPath = Uri.decodeComponent(
-      oldUrl.substring(index + marker.length).split('?').first,
-    );
-
+  /// Asks the server to delete every cover in this book's folder except the
+  /// new one (the old cover + any leftovers). Runs with the service role,
+  /// so it doesn't depend on Storage policies.
+  Future<void> _cleanupOldCovers(String keepUrl) async {
     try {
-      final removed = await Supabase.instance.client.storage
-          .from(_coverBucket)
-          .remove([oldPath]);
-      debugPrint('OLD BOOK COVER REMOVED: ${removed.length}');
+      final response = await Supabase.instance.client.functions.invoke(
+        'cleanup-old-images',
+        body: {
+          'type': 'book_cover',
+          'bookclubId': widget.bookclubId,
+          'bookId': widget.bookclubBookId,
+          'keepUrl': keepUrl,
+        },
+      );
+      debugPrint('COVER CLEANUP: ${response.data}');
     } catch (e) {
-      debugPrint('OLD BOOK COVER DELETE ERROR: $e');
+      debugPrint('COVER CLEANUP ERROR: $e');
     }
   }
 
@@ -196,7 +194,6 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
               _selectedCover!,
               fileOptions: const FileOptions(
                 contentType: 'image/jpeg',
-                // upsert: true,
               ),
             );
 
@@ -224,7 +221,7 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
       // The old cover isn't needed anymore: cache + Storage
       if (newCoverUrl != null && _selectedCover != null) {
         await _refreshLocalCover(_selectedCover!, oldCoverUrl);
-        await _deleteOldCover(oldCoverUrl);
+        await _cleanupOldCovers(newCoverUrl);
       }
 
       if (!mounted) return;
