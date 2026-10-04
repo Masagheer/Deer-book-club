@@ -1,18 +1,17 @@
-// import 'dart:io';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-// import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
-// import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
-// import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
-// import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/services/bookclub_book_service.dart';
-import 'package:deer_bookclub_app/models/book.dart';
+import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:deer_bookclub_app/models/book.dart';
 
 class CurrentBookSettingsPage extends StatefulWidget {
   final String bookclubId;
@@ -32,36 +31,41 @@ class CurrentBookSettingsPage extends StatefulWidget {
 }
 
 class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
-
   final BookclubBookService _bookclubBookService = BookclubBookService();
+  final LocalStorageService _localStorage = LocalStorageService();
+
+  static const String _coverBucket = 'bookclub-book-covers';
 
   bool changesDetected = false;
   final bookTitleController = TextEditingController();
   String? originalBookTitle;
-  
+
+  // new cover picked from the gallery (not uploaded until the check is pressed)
+  File? _selectedCover;
+
   bool _deletingBook = false;
+  bool _saving = false;
 
   @override
-  void initState(){
+  void initState() {
     super.initState();
     loadBookTitle();
 
     bookTitleController.addListener(_checkForChanges);
   }
 
-  void loadBookTitle(){
+  void loadBookTitle() {
     // initially add the name of the book
     final loadedTitle = widget.currentBook.title;
     bookTitleController.text = loadedTitle;
     originalBookTitle = loadedTitle;
   }
 
-  void _checkForChanges(){
-    
+  void _checkForChanges() {
     final currentBookTitle = bookTitleController.text.trim();
 
-    final newChangesDetected = 
-      currentBookTitle != originalBookTitle;
+    final newChangesDetected =
+        currentBookTitle != originalBookTitle || _selectedCover != null;
 
     if (changesDetected != newChangesDetected) {
       setState(() {
@@ -72,43 +76,178 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
     print(
       'BOOK CHANGES: '
       'name=${currentBookTitle != originalBookTitle}, '
+      'cover=${_selectedCover != null}',
     );
-
   }
 
+  // ================================================================
+  // COVER
+  // ================================================================
+
+  Future<void> _pickCover() async {
+    if (_saving || _deletingBook) return;
+
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
+
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      _selectedCover = File(picked.path);
+    });
+
+    _checkForChanges();
+  }
+
+  /// Removes the previous cover file from Storage (if it's one of ours)
+  Future<void> _deleteOldCover(String? oldUrl) async {
+    if (oldUrl == null || oldUrl.isEmpty) return;
+
+    const marker = '/object/public/$_coverBucket/';
+    final index = oldUrl.indexOf(marker);
+    if (index == -1) return;
+
+    final oldPath = Uri.decodeComponent(
+      oldUrl.substring(index + marker.length).split('?').first,
+    );
+
+    try {
+      final removed = await Supabase.instance.client.storage
+          .from(_coverBucket)
+          .remove([oldPath]);
+      debugPrint('OLD BOOK COVER REMOVED: ${removed.length}');
+    } catch (e) {
+      debugPrint('OLD BOOK COVER DELETE ERROR: $e');
+    }
+  }
+
+  /// Puts the new cover in the local copy the details page uses
+  /// and clears Flutter's image cache for the old one.
+  Future<void> _refreshLocalCover(File newCover, String? oldUrl) async {
+    try {
+      final directory =
+          await _localStorage.getBookclubDirectory(widget.bookclubId);
+      final localCover = File('${directory.path}/current_book/cover.jpg');
+
+      await localCover.parent.create(recursive: true);
+      await localCover.writeAsBytes(await newCover.readAsBytes());
+      await FileImage(localCover).evict();
+    } catch (e) {
+      debugPrint('LOCAL COVER REFRESH ERROR: $e');
+    }
+
+    if (oldUrl != null && oldUrl.isNotEmpty) {
+      await NetworkImage(oldUrl).evict();
+    }
+  }
+
+  /// If the upload worked but saving the row failed, don't leave a stray file
+  Future<void> _removeUploadedCover(String? path) async {
+    if (path == null) return;
+
+    try {
+      await Supabase.instance.client.storage
+          .from(_coverBucket)
+          .remove([path]);
+    } catch (e) {
+      debugPrint('UPLOADED COVER CLEANUP ERROR: $e');
+    }
+  }
+
+  // ================================================================
+  // SAVE
+  // ================================================================
+
   Future<void> _saveChanges() async {
-    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
-    if (!online) {
+    if (_saving || _deletingBook) return;
+
+    final online = await NetworkGuard.ensureOnline(
+      context,
+      message: 'You\'re not connected to the internet.',
+    );
+    if (!online || !mounted) {
       return;
     }
 
+    setState(() => _saving = true);
+
+    String? uploadedPath;
+
     try {
       final newTitle = bookTitleController.text.trim();
+      final oldCoverUrl = widget.currentBook.coverUrl;
+
+      final updates = <String, dynamic>{
+        'title': newTitle,
+      };
+
+      String? newCoverUrl;
+
+      if (_selectedCover != null) {
+        uploadedPath =
+            '${widget.bookclubId}/${widget.bookclubBookId}/${DateTime.now().millisecondsSinceEpoch}.jpg';
+
+        await Supabase.instance.client.storage
+            .from(_coverBucket)
+            .upload(
+              uploadedPath,
+              _selectedCover!,
+              fileOptions: const FileOptions(
+                contentType: 'image/jpeg',
+                // upsert: true,
+              ),
+            );
+
+        newCoverUrl = Supabase.instance.client.storage
+            .from(_coverBucket)
+            .getPublicUrl(uploadedPath);
+
+        updates['cover_url'] = newCoverUrl;
+      }
 
       debugPrint('-----------------------------');
-      debugPrint('SAVING BOOK: {title: $newTitle}');
+      debugPrint('SAVING BOOK: $updates');
       debugPrint('BOOK ID: ${widget.bookclubBookId}');
       debugPrint('-----------------------------');
 
       final updatedBook = await Supabase.instance.client
           .from('bookclub_books')
-          .update({
-            'title': newTitle,
-          })
+          .update(updates)
           .eq('id', widget.currentBook.id!)
-          .select('id, bookclub_id, title')
+          .select('id, bookclub_id, title, cover_url')
           .single();
 
       debugPrint('UPDATED BOOK FROM SUPABASE: $updatedBook');
+
+      // The old cover isn't needed anymore: cache + Storage
+      if (newCoverUrl != null && _selectedCover != null) {
+        await _refreshLocalCover(_selectedCover!, oldCoverUrl);
+        await _deleteOldCover(oldCoverUrl);
+      }
 
       if (!mounted) return;
 
       setState(() {
         originalBookTitle = newTitle;
+        _selectedCover = null;
         changesDetected = false;
+        _saving = false;
       });
 
       Navigator.pop(context, 'updated');
+    } on StorageException catch (error) {
+      debugPrint('SUPABASE STORAGE ERROR SAVING COVER: ${error.message}');
+
+      if (!mounted) return;
+      setState(() => _saving = false);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to upload cover: ${error.message}'),
+        ),
+      );
     } on PostgrestException catch (error) {
       debugPrint('SUPABASE ERROR SAVING BOOK:');
       debugPrint('message: ${error.message}');
@@ -116,7 +255,10 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
       debugPrint('details: ${error.details}');
       debugPrint('hint: ${error.hint}');
 
+      await _removeUploadedCover(uploadedPath);
+
       if (!mounted) return;
+      setState(() => _saving = false);
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -124,26 +266,35 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
         ),
       );
     } catch (error) {
-      debugPrint('ERROR SAVING BOOK TITLE: $error');
+      debugPrint('ERROR SAVING BOOK: $error');
+
+      await _removeUploadedCover(uploadedPath);
 
       if (!mounted) return;
+      setState(() => _saving = false);
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Failed to save book title'),
+          content: Text('Failed to save book'),
         ),
       );
     }
   }
 
-  // delete book
+  // ================================================================
+  // DELETE BOOK
+  // ================================================================
+
   Future<void> _deleteBook() async {
-    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
+    final online = await NetworkGuard.ensureOnline(
+      context,
+      message: 'You\'re not connected to the internet.',
+    );
     if (!online) {
       return;
     }
 
-    if (_deletingBook) return;
+    if (_deletingBook || _saving) return;
 
     setState(() {
       _deletingBook = true;
@@ -172,13 +323,81 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
         _deletingBook = false;
       });
     }
-  }  
-  
+  }
+
   @override
-  void dispose(){
+  void dispose() {
     bookTitleController.removeListener(_checkForChanges);
     bookTitleController.dispose();
     super.dispose();
+  }
+
+  // ================================================================
+  // UI
+  // ================================================================
+
+  Widget _buildCoverImage() {
+    if (_selectedCover != null) {
+      return Image.file(_selectedCover!, fit: BoxFit.cover);
+    }
+
+    if (widget.currentBook.coverUrl != null) {
+      return Image.network(
+        widget.currentBook.coverUrl!,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            Image.asset('assets/bookcover.png', fit: BoxFit.cover),
+      );
+    }
+
+    return Image.asset('assets/bookcover.png', fit: BoxFit.cover);
+  }
+
+  Widget _buildEditableCover() {
+    return GestureDetector(
+      onTap: _pickCover,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 150,
+            height: 225,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: _buildCoverImage(),
+          ),
+
+          // pen
+          Positioned(
+            right: 10,
+            top: 10,
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.12),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: SvgPicture.asset(
+                  'assets/svgs/edit_pen.svg',
+                  width: 16,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -195,100 +414,27 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
                 right: 5,
                 bottom: 140,
               ),
-
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // SizedBox(height: 20,),
-                  // BookThumbnail(
-                  //   bookPath: "",
-                  //   bookTitle: "One Dark Window", 
-                  //   bookAuthor: "Rachel Gillig", 
-                  //   bookCoverURL: 'assets/bookcover.png',
-                  //   bookSize: "normal",
-                  //   // onEditCover: true,
-                  //   onClick: () {
-                      
-                  //   },
-                  // ),
-                  Container(
-                    width: 150,
-                    height: 225,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: widget.currentBook.coverUrl != null ?
-                    Image.network(
-                      widget.currentBook.coverUrl!,
-                      fit: BoxFit.cover,
-                    ) :
-                    Image.asset(
-                      'assets/bookcover.png',
-                      fit: BoxFit.cover,
-                    ),
-                  ),
+                  _buildEditableCover(),
 
-                  SizedBox(height: 20,),
+                  const SizedBox(height: 30),
 
                   CollapsibleField(
                     title: "Basic Info",
                     type: "Arrow",
                     child: Column(
                       children: [
-                        SizedBox(height: 30,),
+                        const SizedBox(height: 30),
                         CustomInputField(
                           label: "Book Name",
                           textController: bookTitleController,
-                          ),
-                        // SizedBox(height: 20,),
-                        // CustomTextareaField(
-                        //   label: "Description", 
-                        //   maxLength: 60,
-                        //   height: 100,
-                        //   controller: TextEditingController(),
-                        // ),
-                        SizedBox(height: 30,),
+                        ),
+                        const SizedBox(height: 30),
                       ],
                     ),
                   ),
-
-                  // CollapsibleField(
-                  //   title: "Required Chapters",
-                  //   type: "Arrow",
-                  //   child: Column(
-                  //     children: [
-                  //       SizedBox(height: 30,),
-                  //       RequiredChapters(),
-                  //       SizedBox(height: 20,),
-                  //       // CustomInputField(label: "Start Chapter",),
-                  //       // SizedBox(height: 20,),
-                  //       // CustomInputField(label: "End Chapter",),
-                  //       // SizedBox(height: 30,),
-                  //     ],
-                  //   ),
-                  // ),
-
-                  // CollapsibleField(
-                  //   title: "Advanced Settings",
-                  //   type: "Arrow",
-                  //   child: Column(
-                  //     children: [
-                  //         CheckBox(
-                  //         title: "Mark current book as DNF",
-                  //         desc: "If not everyone has finished the book, mark it as finished to start reading the next book",
-                  //         ),
-                  //       SizedBox(height: 20,),
-                  //       CustomTextareaField(
-                  //         label: "Add Note(optional)", 
-                  //         maxLength: 60,
-                  //         height: 100,
-                  //         controller: TextEditingController(),
-                  //       ),
-                  //       SizedBox(height: 40,),
-                  //     ],
-                  //   ),
-                  // ),
 
                   Material(
                     color: Colors.transparent,
@@ -307,25 +453,15 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
                               _deleteBook();
                             }
                           },
-                        )
+                        ),
                       ),
                     ),
-                  )
-
-                  // Footer(
-                  //   description: "We’ve decided not to continue this book",
-                  //   link: "DNF/Delete Book",
-                  //   onTap: () {
-                  //     if (!_deletingBook) {
-                  //       _deleteBook();
-                  //     }
-                  //   },
-                  // )
+                  ),
                 ],
               ),
             ),
           ),
-          
+
           // HEADER
           GoBackHeaderTab(
             pageName: "Current Book Settings",
@@ -336,225 +472,17 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
             icon: 'assets/svgs/check.svg',
             onIconPressed: changesDetected ? _saveChanges : null,
             iconOpacity: changesDetected ? 1.0 : 0.0,
-            // icon: 'assets/svgs/edit_pen.svg',
-            // onIconPressed: () {
-            //   Navigator.push(context, 
-            //   MaterialPageRoute(builder: (context) => BookclubSettingsPage())
-            //   );
-            // },
           ),
 
-          if (_deletingBook)
+          // loading overlay (saving or deleting)
+          if (_deletingBook || _saving)
             Positioned.fill(
               child: Container(
                 color: Colors.white.withOpacity(0.7),
                 child: const Center(child: CircularProgressIndicator()),
               ),
             ),
-
         ],
-      ),
-    );
-  }
-}
-
-class RequiredChapters extends StatefulWidget{
-
-  const RequiredChapters({
-    super.key,
-  });
-
-  @override
-  State<RequiredChapters> createState() => RequiredChaptersState();
-}
-
-enum ReadingType {
-  chapters,
-  page,
-}
-
-class RequiredChaptersState extends State<RequiredChapters>{
-  ReadingType selectedType = ReadingType.chapters;
-
-  bool isChapter(){
-    if (selectedType == ReadingType.chapters){
-      return true;
-    }else{
-      return false;
-    }
-  }
-  
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  selectedType = ReadingType.chapters;
-                });
-              },
-              // width: 70,
-                child:  SizedBox(
-                  // width: 20,
-                  // height: 40,
-                  child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text("Chapters",
-                    style: GoogleFonts.breeSerif(
-                      fontSize: 13,
-                    ),
-                    ),
-                    const SizedBox(width: 10),
-                    CustomRadio(
-                      selected: selectedType == ReadingType.chapters,
-                      size: 20,
-                      onTap: () {
-                        setState(() {
-                          selectedType = ReadingType.chapters;
-                        });
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            // const SizedBox(width: 10),
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  selectedType = ReadingType.chapters;
-                });
-              },
-              // width: 70,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text("Page Numbers",
-                  style: GoogleFonts.breeSerif(
-                    fontSize: 13,
-                  ),
-                  ),
-                  const SizedBox(width: 10),
-                  CustomRadio(
-                    selected: selectedType == ReadingType.page,
-                    size: 20,
-                    onTap: () {
-                      setState(() {
-                        selectedType = ReadingType.page;
-                      });
-                    },
-                  ),
-                ],
-              ),
-            ),
-            
-          ],
-        ),
-
-        SizedBox(height: 20,),
-
-        // chapters
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(isChapter() ? "Chapters" : "Pages",
-            style: GoogleFonts.breeSerif(
-              fontSize: 12,
-            ),
-            ),
-            Row(
-              children: [
-                SizedBox(
-                  width: 90,
-                  child: CustomInputField(
-                    label: "Start",
-                  ),
-                ),
-                SizedBox(width: 10,),
-                SizedBox(
-                  width: 90,
-                  child: CustomInputField(
-                    label: "End",
-                  ),
-                ),
-              ],
-              
-            ),
-          ],
-        ),
-
-
-      ],
-    );
-  }
-}
-
-class CustomRadio extends StatelessWidget{
-  final VoidCallback onTap;
-  final bool selected; 
-  final double? size;
-
-  const CustomRadio({
-    super.key,
-    required this.onTap,
-    required this.selected,
-    this.size,
-  });
-
-  double radioSize(){
-    if (size != null){
-      return size!;
-    }else{
-      return 25.0;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: radioSize(),
-        height: radioSize(),
-
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // bottom pink circle
-            Container(
-              width: radioSize(),
-              height: radioSize(),
-
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Color(0xFFE74265),
-              ),
-            ),
-
-            // white animated top circle
-            AnimatedScale(
-              scale: selected ? 0.7 : 1, 
-              duration: Duration(milliseconds: 220),
-              curve: Curves.easeOutBack,
-              child: Container(
-                width: radioSize() - 2.0,
-                height: radioSize() - 2.0,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                ),
-              ),
-            )
-          ],
-        ),
       ),
     );
   }
