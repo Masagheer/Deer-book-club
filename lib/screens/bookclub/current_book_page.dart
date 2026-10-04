@@ -281,16 +281,7 @@ class _CurrentBookState extends State<CurrentBookPage> {
             },
             icon: 'assets/svgs/edit_pen.svg',
             onIconPressed: () async {
-              final online = await NetworkGuard.ensureOnline(
-                context,
-                message: 'You\'re not connected to the internet.',
-              );
-
-              if (!online || !context.mounted) {
-                return;
-              }
-
-              final bookWasDeleted = await Navigator.push<bool>(
+              final result = await Navigator.push<String>(
                 context,
                 MaterialPageRoute(
                   builder: (context) => CurrentBookSettingsPage(
@@ -303,9 +294,35 @@ class _CurrentBookState extends State<CurrentBookPage> {
 
               if (!context.mounted) return;
 
-              if (bookWasDeleted == true) {
-                Navigator.pop(context, true);
+              // 'deleted' or 'updated': go back so the details page can react
+              if (result == 'deleted' || result == 'updated') {
+                Navigator.pop(context, result);
               }
+              // final online = await NetworkGuard.ensureOnline(
+              //   context,
+              //   message: 'You\'re not connected to the internet.',
+              // );
+
+              // if (!online || !context.mounted) {
+              //   return;
+              // }
+
+              // final bookWasDeleted = await Navigator.push<bool>(
+              //   context,
+              //   MaterialPageRoute(
+              //     builder: (context) => CurrentBookSettingsPage(
+              //       bookclubId: widget.bookclubId,
+              //       bookclubBookId: widget.currentBook.id!,
+              //       currentBook: widget.currentBook,
+              //     ),
+              //   ),
+              // );
+
+              // if (!context.mounted) return;
+
+              // if (bookWasDeleted == true) {
+              //   Navigator.pop(context, true);
+              // }
             },
           ),
         ],

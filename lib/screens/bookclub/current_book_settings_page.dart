@@ -108,7 +108,7 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
         changesDetected = false;
       });
 
-      Navigator.pop(context, true);
+      Navigator.pop(context, 'updated');
     } on PostgrestException catch (error) {
       debugPrint('SUPABASE ERROR SAVING BOOK:');
       debugPrint('message: ${error.message}');
@@ -156,7 +156,7 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
 
       if (!mounted) return;
 
-      Navigator.pop(context, true);
+      Navigator.pop(context, 'deleted');
     } catch (e) {
       if (!mounted) return;
 
@@ -343,6 +343,14 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
             //   );
             // },
           ),
+
+          if (_deletingBook)
+            Positioned.fill(
+              child: Container(
+                color: Colors.white.withOpacity(0.7),
+                child: const Center(child: CircularProgressIndicator()),
+              ),
+            ),
 
         ],
       ),

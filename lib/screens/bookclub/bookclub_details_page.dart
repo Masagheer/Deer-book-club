@@ -852,7 +852,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                 onSelectBook: selectBook,
 
                                 onViewMore: () async {
-                                  final bookWasDeleted = await Navigator.push<bool>(
+                                  final result = await Navigator.push<String>(
                                     context,
                                     MaterialPageRoute(
                                       builder: (context) => CurrentBookPage(
@@ -862,10 +862,33 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                     ),
                                   );
 
-                                  if (bookWasDeleted == true) {
-                                    await loadCurrentBook();
+                                  if (!mounted) return;
+
+                                  if (result == 'deleted') {
+                                    // Instant: clear the cache and the screen, no network wait
+                                    await _localStorage.deleteCurrentBook(widget.bookclubId);
+                                    if (!mounted) return;
+                                    setState(() => currentBook = null);
+                                  } else if (result == 'updated') {
+                                    await loadCurrentBook(); // title changed, so refetch
                                   }
                                 },
+
+                                // onViewMore: () async {
+                                //   final bookWasDeleted = await Navigator.push<bool>(
+                                //     context,
+                                //     MaterialPageRoute(
+                                //       builder: (context) => CurrentBookPage(
+                                //         bookclubId: widget.bookclubId,
+                                //         currentBook: currentBook!,
+                                //       ),
+                                //     ),
+                                //   );
+
+                                //   if (bookWasDeleted == true) {
+                                //     await loadCurrentBook();
+                                //   }
+                                // },
                               )
                               :
                               SizedBox()

@@ -205,10 +205,14 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
 
                   // bookclubs
                   const SizedBox(height: 20),
-
-                  Text("Bookclubs Joined"),
-
-                  const SizedBox(height: 20),
+                  bookclubJoined.isNotEmpty ?
+                  Column(
+                    children: [
+                      Text("Bookclubs Joined"),
+                      const SizedBox(height: 20),
+                    ],
+                  ):
+                  SizedBox(),
 
                   if (bookclubJoined.isEmpty)
                     const Text("No bookclubs joined yet.")

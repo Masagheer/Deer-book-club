@@ -207,13 +207,61 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     }
   }
 
+  Future<void> _deleteOldBookclubImage(String? oldUrl) async {
+    if (oldUrl == null || oldUrl.isEmpty) return;
+
+    const marker = '/object/public/bookclub-images/';
+    final index = oldUrl.indexOf(marker);
+    if (index == -1) return;
+
+    final oldPath = Uri.decodeComponent(
+      oldUrl.substring(index + marker.length).split('?').first,
+    );
+
+    try {
+      final removed = await Supabase.instance.client.storage
+          .from('bookclub-images')
+          .remove([oldPath]);
+      debugPrint('OLD BOOKCLUB IMAGE REMOVED: ${removed.length}');
+    } catch (e) {
+      debugPrint('OLD BOOKCLUB IMAGE DELETE ERROR: $e');
+    }
+  }
+
+  Future<void> _evictFromImageCache(
+    String? oldUrl,
+    String? oldDisplayedUrl,
+  ) async {
+    // Old network image (raw url + the ?v=... one the page displays)
+    for (final url in {oldUrl, oldDisplayedUrl}) {
+      if (url != null && url.isNotEmpty) {
+        await NetworkImage(url).evict();
+      }
+    }
+
+    // Local copy: it's overwritten at the same file path, so Flutter would
+    // keep showing the old decoded image until it's evicted
+    final localPath =
+        await _localStorage.getBookclubImagePath(widget.bookclubId);
+    if (localPath != null) {
+      await FileImage(File(localPath)).evict();
+    }
+  }
+
   Future<void> _saveChanges() async {
-    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
+    final online = await NetworkGuard.ensureOnline(
+      context,
+      message: 'You\'re not connected to the internet.',
+    );
     if (!online) {
       return;
     }
 
     try {
+      // Remember the OLD image before anything overwrites these
+      final oldImageUrl = bookclubImageUrl;      // raw url from the database
+      final oldDisplayedUrl = originalImageUrl;  // same image with ?v=...
+
       final updates = {
         'name': nameController.text.trim(),
         'bio': bioController.text.trim(),
@@ -270,7 +318,14 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       await _localStorage.saveBookclub(widget.bookclubId, savedBookclub);
 
       if (selectedBookclubImage != null) {
-        await _localStorage.saveBookclubImage(widget.bookclubId, selectedBookclubImage!);
+        await _localStorage.saveBookclubImage(
+          widget.bookclubId,
+          selectedBookclubImage!,
+        );
+
+        // The old image isn't needed anymore: Storage + cache
+        await _deleteOldBookclubImage(oldImageUrl);
+        await _evictFromImageCache(oldImageUrl, oldDisplayedUrl);
       }
 
       if (!mounted) return;
