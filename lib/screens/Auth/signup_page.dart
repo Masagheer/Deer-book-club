@@ -1,9 +1,10 @@
-import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
+// import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'login_page.dart';
 import '../homepage.dart';
+import 'package:deer_bookclub_app/services/auth_social_service.dart';
 import 'package:deer_bookclub_app/screens/Auth/check_email_page.dart';
 import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
@@ -207,17 +208,27 @@ class _SignPageState extends State<SignUpPage> {
               //   },
               // ),
               SizedBox(height: 10,),
-              SecondaryButton(
-                label: "Login", 
-                onPressed: (){
-                  Navigator.push(
-                    context, 
-                    MaterialPageRoute(
-                      builder: (context) => const LoginPage(),
-                    ),
-                  );
-                }
+              ConnectWithGoogle(
+                onPressed: () async {
+                  try {
+                    await SocialAuthService.signInWithGoogle();
+                  } catch (e) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text('Google sign-in failed: $e')));
+                  }
+                },
               ),
+              // SecondaryButton(
+              //   label: "Login", 
+              //   onPressed: (){
+              //     Navigator.push(
+              //       context, 
+              //       MaterialPageRoute(
+              //         builder: (context) => const LoginPage(),
+              //       ),
+              //     );
+              //   }
+              // ),
               // ConnectWithGoogle(onPressed: () {
               //   Navigator.push(context, MaterialPageRoute(builder: (context) => const HomePage()));
               // },),

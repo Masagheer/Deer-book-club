@@ -8,6 +8,7 @@ import '../homepage.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/connect_with_google_button.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
+import 'package:deer_bookclub_app/services/auth_social_service.dart';
 
 
 class LoginPage extends StatefulWidget {
@@ -230,17 +231,28 @@ class _LoginPageState extends State<LoginPage> {
 
               SizedBox(height: 10,),
 
-              SecondaryButton(
-                label: "Sign Up", 
-                onPressed: (){
-                  Navigator.push(
-                    context, 
-                    MaterialPageRoute(
-                      builder: (context) => const SignUpPage(), 
-                    ),
-                  );
+              ConnectWithGoogle(
+                onPressed: () async {
+                  try {
+                    await SocialAuthService.signInWithGoogle();
+                  } catch (e) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text('Google sign-in failed: $e')));
+                  }
                 }
               ),
+
+              // SecondaryButton(
+              //   label: "Sign Up", 
+              //   onPressed: (){
+              //     Navigator.push(
+              //       context, 
+              //       MaterialPageRoute(
+              //         builder: (context) => const SignUpPage(), 
+              //       ),
+              //     );
+              //   }
+              // ),
               
               // ConnectWithGoogle(
               //   onPressed: () async {
