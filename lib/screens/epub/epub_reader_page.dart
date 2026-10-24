@@ -51,29 +51,55 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
       setState(() {
         _controller = EpubController(
           document: EpubDocument.openData(bytes),
-          epubCfi: savedCfi, // resume where the reader stopped
+          epubCfi: savedCfi,
         );
       });
-    } catch (e) {
+    } catch (e, stack) {
       debugPrint('EPUB LOAD ERROR: $e');
+      debugPrint('$stack');
       if (!mounted) return;
       setState(() {
-        _error = 'Could not open this book.\nCheck your connection and try again.';
+        _error = 'Could not open this book.\n\n$e';
       });
     }
   }
 
-  /// Local cache first, then download.
+  /// 1) local file  2) otherwise look up epub_path in bookclub_books
+  /// and download it from the bookclub-epubs bucket, saving it locally.
   Future<Uint8List> _getEpubBytes() async {
     final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/epubs/${widget.book.id}.epub');
+    final fileName = '${widget.book.id}.epub';
+    final newPath = '${dir.path}/deerbooks/$fileName';
+    final file = File(newPath);
 
+    // 1) already on this device
     if (await file.exists() && await file.length() > 0) {
       return file.readAsBytes();
     }
 
-    final bytes = await _downloadEpub();
+    // 2) ask the table where the epub lives
+    final row = await Supabase.instance.client
+        .from('bookclub_books')
+        .select('epub_path')
+        .eq('id', widget.book.id!)
+        .maybeSingle();
 
+    final String? epubPath = row?['epub_path'] as String?;
+    if (epubPath == null || epubPath.isEmpty) {
+      throw Exception('No epub_path found for book ${widget.book.id}');
+    }
+
+    // 3) download from the bucket
+    final Uint8List bytes = await Supabase.instance.client.storage
+        .from(_bucket)
+        .download(epubPath);
+
+    // an epub is a zip file, so it must start with "PK"
+    if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4B) {
+      throw Exception('Downloaded file is not a valid epub.');
+    }
+
+    // 4) save it locally for next time
     await file.parent.create(recursive: true);
     await file.writeAsBytes(bytes);
 
