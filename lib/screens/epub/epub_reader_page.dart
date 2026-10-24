@@ -1,15 +1,52 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:epub_view/epub_view.dart';
+import 'package:epubx/epubx.dart' show EpubReader, EpubChapter;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:html/dom.dart' as dom;
+import 'package:html/parser.dart' as html_parser;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:http/http.dart' as http;
 
 import 'package:deer_bookclub_app/models/book.dart';
+
+// ================================================================
+// SMALL DATA CLASSES
+// ================================================================
+
+class _Block {
+  final String text;
+  final bool heading;
+  const _Block(this.text, {this.heading = false});
+}
+
+class _Chapter {
+  final String title;
+  final List<_Block> blocks;
+  _Chapter(this.title, this.blocks);
+}
+
+class _PageItem {
+  final String text;
+  final bool heading;
+  final int startChar; // position in the whole book, used to save progress
+  const _PageItem(this.text, this.heading, this.startChar);
+}
+
+class _PageData {
+  final int chapterIndex;
+  final List<_PageItem> items;
+  _PageData(this.chapterIndex, this.items);
+
+  int get startChar => items.first.startChar;
+}
+
+// ================================================================
+// READER PAGE
+// ================================================================
 
 class EpubReaderPage extends StatefulWidget {
   final Book book;
@@ -23,16 +60,63 @@ class EpubReaderPage extends StatefulWidget {
 class _EpubReaderPageState extends State<EpubReaderPage> {
   static const String _bucket = 'bookclub-epubs';
 
-  EpubController? _controller;
-  String? _error;
-  int _chapterCount = 0;
+  // ---- look & feel (tweak these) ----
+  static const double _fontSize = 17;
+  static const double _lineHeight = 1.55;
+  static const double _hPad = 26;
+  static const double _topPad = 12;
+  static const double _footerHeight = 44;
+  static const double _paraGap = 10;
+  static const double _headingGap = 22;
+  static const double _bodyLineHeight = _fontSize * _lineHeight;
+    static const double _safety = 18; // spare room at the bottom of every page
 
-  String get _cfiKey => 'epub_cfi_${widget.book.id}';
+  static const Set<String> _headingTags = {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'};
+  static const Set<String> _blockTags = {
+    'p', 'div', 'section', 'article', 'blockquote', 'ul', 'ol', 'li',
+    'table', 'tr', 'td', 'pre', 'aside', 'figure', 'body',
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  };
+
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  List<_Chapter> _chapters = [];
+  List<_PageData> _pages = [];
+  List<int> _chapterFirstPage = [];
+
+  PageController? _pageController;
+  Size? _pagedSize;
+  bool _parsed = false;
+  bool _paginating = false;
+  int _version = 0;
+  int _currentPage = 0;
+  int _anchorChar = 0; // where the reader is, measured in characters
+
+  String get _posKey => 'epub_pos_${widget.book.id}';
+
+  TextStyle get _bodyStyle => GoogleFonts.breeSerif(
+        fontSize: _fontSize,
+        height: _lineHeight,
+        color: Colors.black87,
+      );
+
+  TextStyle get _headingStyle => GoogleFonts.breeSerif(
+        fontSize: _fontSize + 5,
+        height: 1.3,
+        color: Colors.black,
+      );
 
   @override
   void initState() {
     super.initState();
     _openBook();
+  }
+
+  @override
+  void dispose() {
+    _saveProgress();
+    _pageController?.dispose();
+    super.dispose();
   }
 
   // ----------------------------------------------------------------
@@ -42,26 +126,37 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   Future<void> _openBook() async {
     try {
       final Uint8List bytes = await _getEpubBytes();
+      final chapters = await _parseChapters(bytes);
+
+      if (chapters.isEmpty) {
+        throw Exception('This book has no readable text.');
+      }
 
       final prefs = await SharedPreferences.getInstance();
-      final String? savedCfi = prefs.getString(_cfiKey);
+      _anchorChar = prefs.getInt(_posKey) ?? 0;
 
       if (!mounted) return;
 
       setState(() {
-        _controller = EpubController(
-          document: EpubDocument.openData(bytes),
-          epubCfi: savedCfi,
-        );
+        _chapters = chapters;
+        _parsed = true;
       });
     } catch (e, stack) {
-      debugPrint('EPUB LOAD ERROR: $e');
-      debugPrint('$stack');
-      if (!mounted) return;
-      setState(() {
-        _error = 'Could not open this book.\n\n$e';
-      });
+      _fail(e, stack);
     }
+  }
+
+  void _fail(Object e, StackTrace stack) {
+    debugPrint('EPUB LOAD ERROR: $e');
+    debugPrint('$stack');
+    if (!mounted) return;
+
+    // grab the messenger before popping so it still works afterwards
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pop(context);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Could not open this book')),
+    );
   }
 
   /// 1) local file  2) otherwise look up epub_path in bookclub_books
@@ -106,61 +201,309 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     return bytes;
   }
 
-  Future<Uint8List> _downloadEpub() async {
-    final String raw = widget.book.epubPath ?? '';
+  // ----------------------------------------------------------------
+  // PARSING: epub -> chapters -> text blocks
+  // ----------------------------------------------------------------
 
-    // 1) If it's a full public URL, just fetch it.
-    if (raw.startsWith('http')) {
-      try {
-        final res = await http.get(Uri.parse(raw));
-        if (res.statusCode == 200 && res.bodyBytes.isNotEmpty) {
-          return res.bodyBytes;
+  Future<List<_Chapter>> _parseChapters(Uint8List bytes) async {
+    final book = await EpubReader.readBook(bytes);
+
+    // chapter titles from the table of contents, keyed by file name
+    final titles = <String, String>{};
+    void collect(List<EpubChapter>? list) {
+      for (final ch in list ?? const <EpubChapter>[]) {
+        final file = ch.ContentFileName;
+        final title = ch.Title?.trim();
+        if (file != null &&
+            title != null &&
+            title.isNotEmpty &&
+            !titles.containsKey(file)) {
+          titles[file] = title;
         }
-      } catch (e) {
-        debugPrint('Direct EPUB download failed, trying storage API: $e');
+        collect(ch.SubChapters);
       }
     }
 
-    // 2) Otherwise (private bucket, or plain object path) use the
-    //    Supabase storage API, which sends the logged-in user's session.
-    final String? objectPath = _objectPath(raw);
-    if (objectPath == null || objectPath.isEmpty) {
-      throw Exception('Invalid epub path: $raw');
+    collect(book.Chapters);
+
+    final htmlFiles = book.Content?.Html ?? {};
+
+    final hrefById = <String, String>{};
+    for (final item in book.Schema?.Package?.Manifest?.Items ?? []) {
+      if (item.Id != null && item.Href != null) {
+        hrefById[item.Id!] = item.Href!;
+      }
     }
 
-    return Supabase.instance.client.storage.from(_bucket).download(objectPath);
+    // reading order comes from the spine
+    final hrefs = <String>[];
+    for (final ref in book.Schema?.Package?.Spine?.Items ?? []) {
+      final href = hrefById[ref.IdRef];
+      if (href != null) hrefs.add(href);
+    }
+    if (hrefs.isEmpty) hrefs.addAll(htmlFiles.keys);
+
+    final chapters = <_Chapter>[];
+    for (final href in hrefs) {
+      final file = htmlFiles[href] ?? htmlFiles[Uri.decodeFull(href)];
+      final content = file?.Content;
+      if (content == null || content.isEmpty) continue;
+
+      final body = html_parser.parse(content).body;
+      if (body == null) continue;
+
+      final blocks = <_Block>[];
+      _collectBlocks(body, blocks);
+      if (blocks.isEmpty) continue; // e.g. cover page with only an image
+
+      var title = titles[href] ?? '';
+      if (title.isEmpty && blocks.first.heading) title = blocks.first.text;
+
+      chapters.add(_Chapter(title, blocks));
+    }
+
+    return chapters;
   }
 
-  /// Turns either a full URL or a plain path into the object path
-  /// inside the bucket.
-  String? _objectPath(String value) {
-    if (!value.startsWith('http')) return value;
+  void _collectBlocks(dom.Element el, List<_Block> out) {
+    final tag = el.localName ?? '';
+    if (tag == 'script' || tag == 'style' || tag == 'head') return;
 
-    const marker = '/$_bucket/';
-    final index = value.indexOf(marker);
-    if (index == -1) return null;
+    if (_headingTags.contains(tag)) {
+      final t = _clean(el.text);
+      if (t.isNotEmpty) out.add(_Block(t, heading: true));
+      return;
+    }
 
-    return Uri.decodeComponent(
-      value.substring(index + marker.length).split('?').first,
-    );
+    final hasBlockChild =
+        el.children.any((c) => _blockTags.contains(c.localName));
+
+    if (hasBlockChild) {
+      for (final node in el.nodes) {
+        if (node is dom.Element) {
+          _collectBlocks(node, out);
+        } else if (node is dom.Text) {
+          final t = _clean(node.text);
+          if (t.isNotEmpty) out.add(_Block(t));
+        }
+      }
+    } else {
+      final t = _clean(el.text);
+      if (t.isNotEmpty) out.add(_Block(t));
+    }
+  }
+
+  String _clean(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  // ----------------------------------------------------------------
+  // PAGINATION: measure text and fill pages
+  // ----------------------------------------------------------------
+
+  Future<void> _paginate(Size size) async {
+    if (_paginating || !mounted || _pagedSize == size || _chapters.isEmpty) {
+      return;
+    }
+    _paginating = true;
+
+    try {
+      final pages = await _buildPages(size);
+      if (!mounted) return;
+
+      // reopen at the page that contains the saved position
+      var startPage = 0;
+      for (int i = 0; i < pages.length; i++) {
+        if (pages[i].startChar <= _anchorChar) {
+          startPage = i;
+        } else {
+          break;
+        }
+      }
+
+      final firstPage = List<int>.filled(_chapters.length, -1);
+      for (int i = 0; i < pages.length; i++) {
+        final c = pages[i].chapterIndex;
+        if (firstPage[c] == -1) firstPage[c] = i;
+      }
+
+      final oldController = _pageController;
+
+      setState(() {
+        _pages = pages;
+        _chapterFirstPage = firstPage;
+        _pagedSize = size;
+        _currentPage = startPage;
+        _pageController = PageController(initialPage: startPage);
+        _version++;
+      });
+
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => oldController?.dispose());
+    } catch (e, stack) {
+      _fail(e, stack);
+    } finally {
+      _paginating = false;
+    }
+  }
+
+  Future<List<_PageData>> _buildPages(Size size) async {
+    final double textWidth = size.width - _hPad * 2;
+    final double textHeight =
+        math.max(120.0, size.height - _topPad - _footerHeight - _safety);
+
+    final body = _bodyStyle;
+    final heading = _headingStyle;
+
+    // make sure the real font is loaded before measuring anything
+    try {
+      await GoogleFonts.pendingFonts();
+    } catch (_) {}
+
+    final pages = <_PageData>[];
+    int globalChar = 0;
+    int ticks = 0;
+
+    for (int c = 0; c < _chapters.length; c++) {
+      List<_PageItem> items = [];
+      double used = 0;
+
+      void flush() {
+        if (items.isEmpty) return;
+        pages.add(_PageData(c, items));
+        items = [];
+        used = 0;
+      }
+
+      for (final block in _chapters[c].blocks) {
+        final style = block.heading ? heading : body;
+        final double gap = block.heading ? _headingGap : _paraGap;
+        final int blockStart = globalChar;
+        int consumed = 0;
+        String remaining = block.text;
+
+        while (remaining.isNotEmpty) {
+          // let the UI breathe while a big book is being measured
+          if (++ticks % 60 == 0) {
+            await Future<void>.delayed(Duration.zero);
+          }
+
+          final painter = TextPainter(
+            text: TextSpan(text: remaining, style: style),
+            textDirection: TextDirection.ltr,
+            textAlign: block.heading ? TextAlign.center : TextAlign.left,
+          )..layout(maxWidth: textWidth);
+
+          final double h = painter.height;
+          final double available = textHeight - used;
+
+          // keep a heading together with a few lines of text
+          if (block.heading &&
+              items.isNotEmpty &&
+              h + _bodyLineHeight * 3 > available) {
+            painter.dispose();
+            flush();
+            continue;
+          }
+
+          // whole block fits on this page
+          if (h <= available - 1) {
+            items.add(
+              _PageItem(remaining, block.heading, blockStart + consumed),
+            );
+            used += h + gap;
+            painter.dispose();
+            break;
+          }
+
+          // block doesn't fit: work out how many lines do
+          final lines = painter.computeLineMetrics();
+          if (lines.isEmpty) {
+            items.add(
+              _PageItem(remaining, block.heading, blockStart + consumed),
+            );
+            painter.dispose();
+            break;
+          }
+
+          int fit = 0;
+          double acc = 0;
+          for (final line in lines) {
+            if (acc + line.height <= available - 1) {
+              acc += line.height;
+              fit++;
+            } else {
+              break;
+            }
+          }
+
+          // not enough room (or a lonely single line): start a new page
+          final tooLittleRoom = fit == 0 || fit == 1;
+          if (tooLittleRoom && items.isNotEmpty) {
+            painter.dispose();
+            flush();
+            continue;
+          }
+          if (fit == 0) {
+            fit = 1;
+            acc = lines.first.height;
+          }
+
+          // find the character where the last fitting line ends
+          final lastLineHeight = lines[fit - 1].height;
+          final pos = painter.getPositionForOffset(
+            Offset(textWidth / 2, acc - lastLineHeight / 2),
+          );
+          int end = painter.getLineBoundary(pos).end;
+          painter.dispose();
+
+          if (end <= 0 || end >= remaining.length) end = remaining.length;
+
+          final chunk = remaining.substring(0, end).trimRight();
+          items.add(_PageItem(chunk, block.heading, blockStart + consumed));
+          flush();
+
+          final rest = remaining.substring(end);
+          final trimmed = rest.trimLeft();
+          consumed += end + (rest.length - trimmed.length);
+          remaining = trimmed;
+        }
+
+        globalChar += block.text.length + 1;
+      }
+
+      flush(); // every chapter starts on a fresh page
+    }
+
+    return pages;
   }
 
   // ----------------------------------------------------------------
-  // PROGRESS
+  // PROGRESS + NAVIGATION
   // ----------------------------------------------------------------
 
   Future<void> _saveProgress() async {
-    final cfi = _controller?.generateEpubCfi();
-    if (cfi == null) return;
+    if (_pages.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_cfiKey, cfi);
+    await prefs.setInt(_posKey, _anchorChar);
   }
 
-  @override
-  void dispose() {
+  void _onPageChanged(int index) {
+    setState(() => _currentPage = index);
+    _anchorChar = _pages[index].startChar;
     _saveProgress();
-    _controller?.dispose();
-    super.dispose();
+  }
+
+  void _flip(int delta) {
+    final controller = _pageController;
+    if (controller == null || !controller.hasClients) return;
+
+    final target = math.max(0, math.min(_pages.length - 1, _currentPage + delta));
+    if (target == _currentPage) return;
+
+    controller.animateToPage(
+      target,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   // ----------------------------------------------------------------
@@ -169,131 +512,243 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
   @override
   Widget build(BuildContext context) {
-    final controller = _controller;
-
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: const Color(0xFFFBF7F2),
       appBar: AppBar(
         backgroundColor: const Color(0xFFFBF7F2),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
-        title: controller == null
-            ? Text(
-                widget.book.title,
-                style: GoogleFonts.breeSerif(fontSize: 16, color: Colors.black),
-              )
-            : EpubViewActualChapter(
-                controller: controller,
-                builder: (chapterValue) {
-                  final chapterTitle =
-                      chapterValue?.chapter?.Title?.replaceAll('\n', '').trim();
-                  final number = chapterValue?.chapterNumber;
+        title: Text(
+          widget.book.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.breeSerif(fontSize: 16, color: Colors.black),
+        ),
+        actions: [
+          if (_pages.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.menu_book_rounded),
+              onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
+            ),
+        ],
+      ),
+      endDrawer: _pages.isEmpty ? null : _buildContentsDrawer(),
+      body: SafeArea(
+        top: false,
+        child: !_parsed ? _buildLoader('Opening book…') : _buildReader(),
+      ),
+    );
+  }
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.book.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.breeSerif(
-                          fontSize: 15,
-                          color: Colors.black,
-                        ),
+  Widget _buildLoader(String label) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 14),
+          Text(label, style: GoogleFonts.figtree(fontSize: 13)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReader() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = Size(constraints.maxWidth, constraints.maxHeight);
+
+        if (_pagedSize != size && !_paginating) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _paginate(size));
+        }
+
+        final controller = _pageController;
+        if (_pages.isEmpty || controller == null) {
+          return _buildLoader('Preparing pages…');
+        }
+
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (details) {
+            final x = details.localPosition.dx / size.width;
+            if (x < 0.3) {
+              _flip(-1);
+            } else if (x > 0.7) {
+              _flip(1);
+            }
+          },
+          child: PageView.builder(
+            key: ValueKey(_version),
+            controller: controller,
+            itemCount: _pages.length,
+            onPageChanged: _onPageChanged,
+            itemBuilder: (context, index) {
+              return AnimatedBuilder(
+                animation: controller,
+                builder: (context, child) {
+                  // how far this page is from the centre (0 = in view)
+                  double current = controller.initialPage.toDouble();
+                  if (controller.hasClients &&
+                      controller.position.haveDimensions) {
+                    current = controller.page ?? current;
+                  }
+                  final double d =
+                      (current - index).abs().clamp(0.0, 1.0).toDouble();
+
+                  // the small transition: fade + shrink slightly while sliding
+                  return Opacity(
+                    opacity: 1 - d * 0.35,
+                    child: Transform.scale(
+                      scale: 1 - d * 0.05,
+                      child: child,
+                    ),
+                  );
+                },
+                child: _buildPage(index),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPage(int index) {
+    final page = _pages[index];
+    final chapterTitle = _chapters[page.chapterIndex].title;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_hPad, _topPad, _hPad, 0),
+      child: Column(
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                return ClipRect(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      width: box.maxWidth,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (int i = 0; i < page.items.length; i++)
+                            Padding(
+                              padding: EdgeInsets.only(
+                                bottom: i == page.items.length - 1
+                                    ? 0
+                                    : (page.items[i].heading
+                                        ? _headingGap
+                                        : _paraGap),
+                              ),
+                              child: Text(
+                                page.items[i].text,
+                                textScaler: TextScaler.noScaling,
+                                textAlign: page.items[i].heading
+                                    ? TextAlign.center
+                                    : TextAlign.justify,
+                                style: page.items[i].heading
+                                    ? _headingStyle
+                                    : _bodyStyle,
+                              ),
+                            ),
+                        ],
                       ),
-                      Text(
-                        [
-                          if (chapterTitle != null && chapterTitle.isNotEmpty)
-                            chapterTitle,
-                          if (number != null && _chapterCount > 0)
-                            '$number / $_chapterCount',
-                        ].join('  •  '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.figtree(
-                          fontSize: 11,
-                          color: const Color(0xFFA2A2A2),
-                        ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          SizedBox(
+            height: _footerHeight,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    chapterTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.figtree(
+                      fontSize: 11,
+                      color: const Color(0xFFA2A2A2),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  '${index + 1} / ${_pages.length}',
+                  style: GoogleFonts.figtree(
+                    fontSize: 11,
+                    color: const Color(0xFFA2A2A2),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContentsDrawer() {
+    final currentChapter = _pages[_currentPage].chapterIndex;
+
+    return Drawer(
+      backgroundColor: const Color(0xFFFBF7F2),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                'Contents',
+                style: GoogleFonts.breeSerif(fontSize: 20),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: _chapters.length,
+                itemBuilder: (context, i) {
+                  final firstPage = _chapterFirstPage[i];
+                  if (firstPage < 0) return const SizedBox.shrink();
+
+                  final title = _chapters[i].title.isEmpty
+                      ? 'Section ${i + 1}'
+                      : _chapters[i].title;
+
+                  return ListTile(
+                    selected: currentChapter == i,
+                    selectedColor: const Color(0xFFE74265),
+                    title: Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.figtree(fontSize: 14),
+                    ),
+                    trailing: Text(
+                      '${firstPage + 1}',
+                      style: GoogleFonts.figtree(
+                        fontSize: 12,
+                        color: const Color(0xFFA2A2A2),
                       ),
-                    ],
+                    ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _pageController?.jumpToPage(firstPage);
+                    },
                   );
                 },
               ),
-      ),
-      drawer: controller == null
-          ? null
-          : Drawer(
-              child: SafeArea(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Text(
-                        'Contents',
-                        style: GoogleFonts.breeSerif(fontSize: 20),
-                      ),
-                    ),
-                    Expanded(
-                      child: EpubViewTableOfContents(controller: controller),
-                    ),
-                  ],
-                ),
-              ),
             ),
-      body: _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _error!,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.figtree(fontSize: 14),
-                    ),
-                    const SizedBox(height: 16),
-                    TextButton(
-                      onPressed: () {
-                        setState(() => _error = null);
-                        _openBook();
-                      },
-                      child: const Text('Try again'),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : controller == null
-              ? const Center(child: CircularProgressIndicator())
-              : EpubView(
-                  controller: controller,
-                  onDocumentLoaded: (document) {
-                    if (!mounted) return;
-                    setState(() {
-                      _chapterCount = document.Chapters?.length ?? 0;
-                    });
-                  },
-                  onChapterChanged: (_) => _saveProgress(),
-                  builders: EpubViewBuilders<DefaultBuilderOptions>(
-                    options: DefaultBuilderOptions(
-                      textStyle: GoogleFonts.breeSerif(
-                        fontSize: 17,
-                        height: 1.6,
-                        color: Colors.black87,
-                      ),
-                      paragraphPadding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 4,
-                      ),
-                    ),
-                    chapterDividerBuilder: (_) => const SizedBox.shrink(),
-                    loaderBuilder: (_) =>
-                        const Center(child: CircularProgressIndicator()),
-                  ),
-                ),
+          ],
+        ),
+      ),
     );
   }
 }
