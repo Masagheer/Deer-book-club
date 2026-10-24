@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
+import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 
 import 'bookclub_settings_page.dart';
 import 'current_book_page.dart';
@@ -548,6 +549,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       }
     });
   }
+
+  // upload book to 
 
   Future<void> loadCurrentBook() async {
     final cachedBook = await _localStorage.loadCurrentBook(widget.bookclubId);
@@ -1228,6 +1231,10 @@ class CurrentBookSection extends StatelessWidget {
     required this.isUploadingBook,
   });
 
+  void openCurrentBook() {
+    
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -1268,7 +1275,14 @@ class CurrentBookSection extends StatelessWidget {
             bookCoverURL: currentBook!.coverPath ?? currentBook!.coverUrl ?? 'assets/bookplaceholder.png',
             bookSize: "large",
             progress: 0,
-            onClick: () {},
+            onClick: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => EpubReaderPage(book: currentBook!),
+                ),
+              );
+            },
           ),
 
         const SizedBox(height: 24),
