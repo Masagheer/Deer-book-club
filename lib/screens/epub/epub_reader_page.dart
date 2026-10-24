@@ -20,7 +20,8 @@ import 'package:deer_bookclub_app/models/book.dart';
 class _Block {
   final String text;
   final bool heading;
-  const _Block(this.text, {this.heading = false});
+  final bool center;
+  const _Block(this.text, {this.heading = false, this.center = false});
 }
 
 class _Chapter {
@@ -32,8 +33,10 @@ class _Chapter {
 class _PageItem {
   final String text;
   final bool heading;
+  final bool center;
   final int startChar; // position in the whole book, used to save progress
-  const _PageItem(this.text, this.heading, this.startChar);
+  const _PageItem(this.text, this.heading, this.startChar,
+      {this.center = false});
 }
 
 class _PageData {
@@ -69,7 +72,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   static const double _paraGap = 10;
   static const double _headingGap = 22;
   static const double _bodyLineHeight = _fontSize * _lineHeight;
-    static const double _safety = 18; // spare room at the bottom of every page
+    static const double _safety = 6; // spare room at the bottom of every page
 
   static const Set<String> _headingTags = {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'};
   static const Set<String> _blockTags = {
@@ -87,6 +90,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   PageController? _pageController;
   Size? _pagedSize;
   bool _parsed = false;
+  Set<String> _centeredClasses = {};
   bool _paginating = false;
   int _version = 0;
   int _currentPage = 0;
@@ -228,6 +232,24 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
     final htmlFiles = book.Content?.Html ?? {};
 
+    // find CSS classes that the book centers, like ".dedication { text-align: center }"
+    final centered = <String>{};
+    for (final css in (book.Content?.Css ?? {}).values) {
+      final text = (css.Content ?? '')
+          .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '');
+      for (final m in RegExp(r'([^{}]+)\{([^}]*)\}').allMatches(text)) {
+        if (!RegExp(r'text-align\s*:\s*center', caseSensitive: false)
+            .hasMatch(m.group(2)!)) {
+          continue;
+        }
+        for (final sel in m.group(1)!.split(',')) {
+          final one = RegExp(r'^\s*[a-zA-Z0-9]*\.([\w-]+)\s*$').firstMatch(sel);
+          if (one != null) centered.add(one.group(1)!);
+        }
+      }
+    }
+    _centeredClasses = centered;
+
     final hrefById = <String, String>{};
     for (final item in book.Schema?.Package?.Manifest?.Items ?? []) {
       if (item.Id != null && item.Href != null) {
@@ -265,6 +287,20 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     return chapters;
   }
 
+  bool _isCentered(dom.Element el) {
+    dom.Element? e = el;
+    while (e != null) {
+      final style = (e.attributes['style'] ?? '').toLowerCase();
+      if (RegExp(r'text-align\s*:\s*center').hasMatch(style)) return true;
+      if ((e.attributes['align'] ?? '').toLowerCase() == 'center') return true;
+      if (e.localName == 'center') return true;
+      final classes = (e.attributes['class'] ?? '').split(RegExp(r'\s+'));
+      if (classes.any(_centeredClasses.contains)) return true;
+      e = e.parent;
+    }
+    return false;
+  }
+
   void _collectBlocks(dom.Element el, List<_Block> out) {
     final tag = el.localName ?? '';
     if (tag == 'script' || tag == 'style' || tag == 'head') return;
@@ -284,12 +320,14 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           _collectBlocks(node, out);
         } else if (node is dom.Text) {
           final t = _clean(node.text);
-          if (t.isNotEmpty) out.add(_Block(t));
+          if (t.isNotEmpty) out.add(_Block(t, center: _isCentered(el)));
+          // if (t.isNotEmpty) out.add(_Block(t));
         }
       }
     } else {
       final t = _clean(el.text);
-      if (t.isNotEmpty) out.add(_Block(t));
+      if (t.isNotEmpty) out.add(_Block(t, center: _isCentered(el)));
+      // if (t.isNotEmpty) out.add(_Block(t));
     }
   }
 
@@ -389,7 +427,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           final painter = TextPainter(
             text: TextSpan(text: remaining, style: style),
             textDirection: TextDirection.ltr,
-            textAlign: block.heading ? TextAlign.center : TextAlign.left,
+            textAlign: (block.heading || block.center)
+                ? TextAlign.center
+                : TextAlign.left,
           )..layout(maxWidth: textWidth);
 
           final double h = painter.height;
@@ -407,7 +447,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           // whole block fits on this page
           if (h <= available - 1) {
             items.add(
-              _PageItem(remaining, block.heading, blockStart + consumed),
+              _PageItem(remaining, block.heading, blockStart + consumed,
+                  center: block.center),
             );
             used += h + gap;
             painter.dispose();
@@ -418,7 +459,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           final lines = painter.computeLineMetrics();
           if (lines.isEmpty) {
             items.add(
-              _PageItem(remaining, block.heading, blockStart + consumed),
+              _PageItem(remaining, block.heading, blockStart + consumed,
+                  center: block.center),
             );
             painter.dispose();
             break;
@@ -458,7 +500,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           if (end <= 0 || end >= remaining.length) end = remaining.length;
 
           final chunk = remaining.substring(0, end).trimRight();
-          items.add(_PageItem(chunk, block.heading, blockStart + consumed));
+          items.add(_PageItem(chunk, block.heading, blockStart + consumed,
+              center: block.center));
           flush();
 
           final rest = remaining.substring(end);
@@ -648,7 +691,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                               child: Text(
                                 page.items[i].text,
                                 textScaler: TextScaler.noScaling,
-                                textAlign: page.items[i].heading
+                                textAlign: (page.items[i].heading ||
+                                        page.items[i].center)
                                     ? TextAlign.center
                                     : TextAlign.justify,
                                 style: page.items[i].heading
