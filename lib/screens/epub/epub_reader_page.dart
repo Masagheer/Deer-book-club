@@ -34,9 +34,10 @@ class _PageItem {
   final String text;
   final bool heading;
   final bool center;
-  final int startChar; // position in the whole book, used to save progress
+  final bool continues; // paragraph keeps going on the next page
+  final int startChar;
   const _PageItem(this.text, this.heading, this.startChar,
-      {this.center = false});
+      {this.center = false, this.continues = false});
 }
 
 class _PageData {
@@ -72,7 +73,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   static const double _paraGap = 10;
   static const double _headingGap = 22;
   static const double _bodyLineHeight = _fontSize * _lineHeight;
-    static const double _safety = 6; // spare room at the bottom of every page
+  static const double _safety = 6; // spare room at the bottom of every page
 
   static const Set<String> _headingTags = {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'};
   static const Set<String> _blockTags = {
@@ -500,8 +501,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           if (end <= 0 || end >= remaining.length) end = remaining.length;
 
           final chunk = remaining.substring(0, end).trimRight();
-          items.add(_PageItem(chunk, block.heading, blockStart + consumed,
-              center: block.center));
+            items.add(_PageItem(chunk, block.heading, blockStart + consumed,
+              center: block.center,
+              continues: !block.heading && !block.center));
           flush();
 
           final rest = remaining.substring(end);
@@ -688,17 +690,28 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                                         ? _headingGap
                                         : _paraGap),
                               ),
-                              child: Text(
-                                page.items[i].text,
-                                textScaler: TextScaler.noScaling,
-                                textAlign: (page.items[i].heading ||
-                                        page.items[i].center)
-                                    ? TextAlign.center
-                                    : TextAlign.justify,
+                              child: _PageText(
+                                text: page.items[i].text,
                                 style: page.items[i].heading
                                     ? _headingStyle
                                     : _bodyStyle,
+                                align: (page.items[i].heading ||
+                                        page.items[i].center)
+                                    ? TextAlign.center
+                                    : TextAlign.justify,
+                                justifyAllLines: page.items[i].continues,
                               ),
+                              // child: Text(
+                              //   page.items[i].text,
+                              //   textScaler: TextScaler.noScaling,
+                              //   textAlign: (page.items[i].heading ||
+                              //           page.items[i].center)
+                              //       ? TextAlign.center
+                              //       : TextAlign.justify,
+                              //   style: page.items[i].heading
+                              //       ? _headingStyle
+                              //       : _bodyStyle,
+                              // ),
                             ),
                         ],
                       ),
@@ -793,6 +806,75 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _PageText extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+  final TextAlign align;
+  final bool justifyAllLines;
+
+  const _PageText({
+    required this.text,
+    required this.style,
+    required this.align,
+    required this.justifyAllLines,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!justifyAllLines) {
+      return Text(
+        text,
+        textScaler: TextScaler.noScaling,
+        textAlign: align,
+        style: style,
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: TextDirection.ltr,
+        )..layout(maxWidth: box.maxWidth);
+
+        // cut the text into the same lines the painter produced
+        final lineTexts = <String>[];
+        double y = 0;
+        for (final line in painter.computeLineMetrics()) {
+          final pos = painter.getPositionForOffset(
+            Offset(1, y + line.height / 2),
+          );
+          final range = painter.getLineBoundary(pos);
+          final s = text.substring(range.start, range.end).trim();
+          if (s.isNotEmpty) lineTexts.add(s);
+          y += line.height;
+        }
+        painter.dispose();
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final l in lineTexts)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final w in l.split(' '))
+                    Text(
+                      w,
+                      softWrap: false,
+                      textScaler: TextScaler.noScaling,
+                      style: style,
+                    ),
+                ],
+              ),
+          ],
+        );
+      },
     );
   }
 }
