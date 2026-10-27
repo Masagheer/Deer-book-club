@@ -1,0 +1,67 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../models/reader_models.dart';
+import '../reader_config.dart';
+
+/// The small strip under the text: "Page X of Y" / "N pages left" + percent.
+/// Tapping it cycles through the modes.
+class ReaderFooter extends StatelessWidget {
+  final FooterMode mode;
+  final int pageIndex;
+  final List<ReaderPage> pages;
+  final VoidCallback onTap;
+
+  const ReaderFooter({
+    super.key,
+    required this.mode,
+    required this.pageIndex,
+    required this.pages,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final style = GoogleFonts.figtree(
+      fontSize: 11,
+      color: ReaderConfig.mutedText,
+    );
+
+    final int total = pages.length;
+    final int percent = ((pageIndex + 1) / total * 100).round().clamp(0, 100);
+
+    String leftText = '';
+    if (mode == FooterMode.pageOfTotal) {
+      leftText = 'Page ${pageIndex + 1} of $total';
+    } else if (mode == FooterMode.leftInChapter) {
+      final chapter = pages[pageIndex].chapterIndex;
+      int left = 0;
+      for (int i = pageIndex + 1;
+          i < total && pages[i].chapterIndex == chapter;
+          i++) {
+        left++;
+      }
+      leftText = left == 0
+          ? 'Last page of chapter'
+          : '$left ${left == 1 ? 'page' : 'pages'} left in chapter';
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque, // the whole strip is tappable
+      onTap: onTap,
+      child: SizedBox(
+        width: double.infinity, // stays full width even when empty
+        height: ReaderConfig.footerHeight,
+        child: mode == FooterMode.hidden
+            ? null
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(leftText, style: style),
+                  Text('$percent%', style: style),
+                ],
+              ),
+      ),
+    );
+  }
+}
