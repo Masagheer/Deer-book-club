@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -35,7 +36,7 @@ class _PageItem {
   final bool heading;
   final bool center;
   final bool continues; // paragraph keeps going on the next page
-  final int startChar;
+  final int startChar; // position in the whole book, used to save progress
   const _PageItem(this.text, this.heading, this.startChar,
       {this.center = false, this.continues = false});
 }
@@ -65,6 +66,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   static const String _bucket = 'bookclub-epubs';
 
   // ---- look & feel (tweak these) ----
+  static const Color _pageColor = Color(0xFFFBF7F2);
   static const double _fontSize = 17;
   static const double _lineHeight = 1.55;
   static const double _hPad = 26;
@@ -72,8 +74,14 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   static const double _footerHeight = 44;
   static const double _paraGap = 10;
   static const double _headingGap = 22;
-  static const double _bodyLineHeight = _fontSize * _lineHeight;
   static const double _safety = 6; // spare room at the bottom of every page
+  static const double _bodyLineHeight = _fontSize * _lineHeight;
+
+  // ---- top bar ----
+  static const double _barHeight = 56;
+  static const Duration _barAnimation = Duration(milliseconds: 260);
+  // how long the bar stays before hiding itself (change to minutes if you like)
+  static const Duration _barAutoHide = Duration(seconds: 5);
 
   static const Set<String> _headingTags = {'h1', 'h2', 'h3', 'h4', 'h5', 'h6'};
   static const Set<String> _blockTags = {
@@ -87,15 +95,18 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   List<_Chapter> _chapters = [];
   List<_PageData> _pages = [];
   List<int> _chapterFirstPage = [];
+  Set<String> _centeredClasses = {};
 
   PageController? _pageController;
   Size? _pagedSize;
   bool _parsed = false;
-  Set<String> _centeredClasses = {};
   bool _paginating = false;
   int _version = 0;
   int _currentPage = 0;
   int _anchorChar = 0; // where the reader is, measured in characters
+
+  bool _barsVisible = true;
+  Timer? _hideTimer;
 
   String get _posKey => 'epub_pos_${widget.book.id}';
 
@@ -115,13 +126,36 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   void initState() {
     super.initState();
     _openBook();
+    _restartHideTimer();
   }
 
   @override
   void dispose() {
+    _hideTimer?.cancel();
     _saveProgress();
     _pageController?.dispose();
     super.dispose();
+  }
+
+  // ----------------------------------------------------------------
+  // TOP BAR SHOW / HIDE
+  // ----------------------------------------------------------------
+
+  void _restartHideTimer() {
+    _hideTimer?.cancel();
+    _hideTimer = Timer(_barAutoHide, () {
+      if (mounted && _barsVisible) setState(() => _barsVisible = false);
+    });
+  }
+
+  void _toggleBars() {
+    if (_barsVisible) {
+      _hideTimer?.cancel();
+      setState(() => _barsVisible = false);
+    } else {
+      setState(() => _barsVisible = true);
+      _restartHideTimer();
+    }
   }
 
   // ----------------------------------------------------------------
@@ -233,7 +267,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
     final htmlFiles = book.Content?.Html ?? {};
 
-    // find CSS classes that the book centers, like ".dedication { text-align: center }"
+    // find CSS classes that the book centers
     final centered = <String>{};
     for (final css in (book.Content?.Css ?? {}).values) {
       final text = (css.Content ?? '')
@@ -244,7 +278,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           continue;
         }
         for (final sel in m.group(1)!.split(',')) {
-          final one = RegExp(r'^\s*[a-zA-Z0-9]*\.([\w-]+)\s*$').firstMatch(sel);
+          final one =
+              RegExp(r'^\s*[a-zA-Z0-9]*\.([\w-]+)\s*$').firstMatch(sel);
           if (one != null) centered.add(one.group(1)!);
         }
       }
@@ -322,13 +357,11 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
         } else if (node is dom.Text) {
           final t = _clean(node.text);
           if (t.isNotEmpty) out.add(_Block(t, center: _isCentered(el)));
-          // if (t.isNotEmpty) out.add(_Block(t));
         }
       }
     } else {
       final t = _clean(el.text);
       if (t.isNotEmpty) out.add(_Block(t, center: _isCentered(el)));
-      // if (t.isNotEmpty) out.add(_Block(t));
     }
   }
 
@@ -501,7 +534,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           if (end <= 0 || end >= remaining.length) end = remaining.length;
 
           final chunk = remaining.substring(0, end).trimRight();
-            items.add(_PageItem(chunk, block.heading, blockStart + consumed,
+          items.add(_PageItem(chunk, block.heading, blockStart + consumed,
               center: block.center,
               continues: !block.heading && !block.center));
           flush();
@@ -541,7 +574,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     final controller = _pageController;
     if (controller == null || !controller.hasClients) return;
 
-    final target = math.max(0, math.min(_pages.length - 1, _currentPage + delta));
+    final target =
+        math.max(0, math.min(_pages.length - 1, _currentPage + delta));
     if (target == _currentPage) return;
 
     controller.animateToPage(
@@ -557,32 +591,94 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
   @override
   Widget build(BuildContext context) {
+    // keep the bar up while the book is still loading
+    final bool showBar = _barsVisible || _pages.isEmpty;
+
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: const Color(0xFFFBF7F2),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFFBF7F2),
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
-        title: Text(
-          widget.book.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.breeSerif(fontSize: 16, color: Colors.black),
-        ),
-        actions: [
-          if (_pages.isNotEmpty)
-            IconButton(
-              icon: const Icon(Icons.menu_book_rounded),
-              onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
+      backgroundColor: _pageColor,
+      endDrawer: _pages.isEmpty ? null : _buildContentsDrawer(),
+      endDrawerEnableOpenDragGesture: false, // so it never fights page swipes
+      body: Stack(
+        children: [
+          // the page: text only
+          Positioned.fill(
+            child: SafeArea(
+              child: !_parsed ? _buildLoader('Opening book…') : _buildReader(),
             ),
+          ),
+
+          // the top bar: slides down from the top
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              ignoring: !showBar,
+              child: AnimatedSlide(
+                offset: showBar ? Offset.zero : const Offset(0, -1),
+                duration: _barAnimation,
+                curve: Curves.easeOutCubic,
+                child: AnimatedOpacity(
+                  opacity: showBar ? 1 : 0,
+                  duration: _barAnimation,
+                  child: _buildTopBar(),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
-      endDrawer: _pages.isEmpty ? null : _buildContentsDrawer(),
-      body: SafeArea(
-        top: false,
-        child: !_parsed ? _buildLoader('Opening book…') : _buildReader(),
+    );
+  }
+
+  Widget _buildTopBar() {
+    return Container(
+      decoration: const BoxDecoration(
+        color: _pageColor,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x1F000000), // light shadow so the bar is visible
+            blurRadius: 10,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: _barHeight,
+          child: Row(
+            children: [
+              const SizedBox(width: 4),
+              IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.black),
+                onPressed: () => Navigator.pop(context),
+              ),
+              Expanded(
+                child: Text(
+                  widget.book.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.breeSerif(
+                    fontSize: 16,
+                    color: Colors.black,
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.menu_book_rounded, color: Colors.black),
+                onPressed: _pages.isEmpty
+                    ? null
+                    : () {
+                        _hideTimer?.cancel();
+                        _scaffoldKey.currentState?.openEndDrawer();
+                      },
+              ),
+              const SizedBox(width: 4),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -618,10 +714,12 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           behavior: HitTestBehavior.opaque,
           onTapUp: (details) {
             final x = details.localPosition.dx / size.width;
-            if (x < 0.3) {
+            if (x < 0.25) {
               _flip(-1);
-            } else if (x > 0.7) {
+            } else if (x > 0.75) {
               _flip(1);
+            } else {
+              _toggleBars(); // tap the middle: show / hide the top bar
             }
           },
           child: PageView.builder(
@@ -662,7 +760,6 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
   Widget _buildPage(int index) {
     final page = _pages[index];
-    final chapterTitle = _chapters[page.chapterIndex].title;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(_hPad, _topPad, _hPad, 0),
@@ -701,17 +798,6 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                                     : TextAlign.justify,
                                 justifyAllLines: page.items[i].continues,
                               ),
-                              // child: Text(
-                              //   page.items[i].text,
-                              //   textScaler: TextScaler.noScaling,
-                              //   textAlign: (page.items[i].heading ||
-                              //           page.items[i].center)
-                              //       ? TextAlign.center
-                              //       : TextAlign.justify,
-                              //   style: page.items[i].heading
-                              //       ? _headingStyle
-                              //       : _bodyStyle,
-                              // ),
                             ),
                         ],
                       ),
@@ -723,28 +809,15 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           ),
           SizedBox(
             height: _footerHeight,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    chapterTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.figtree(
-                      fontSize: 11,
-                      color: const Color(0xFFA2A2A2),
-                    ),
-                  ),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                '${index + 1} / ${_pages.length}',
+                style: GoogleFonts.figtree(
+                  fontSize: 11,
+                  color: const Color(0xFFA2A2A2),
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  '${index + 1} / ${_pages.length}',
-                  style: GoogleFonts.figtree(
-                    fontSize: 11,
-                    color: const Color(0xFFA2A2A2),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -756,7 +829,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     final currentChapter = _pages[_currentPage].chapterIndex;
 
     return Drawer(
-      backgroundColor: const Color(0xFFFBF7F2),
+      backgroundColor: _pageColor,
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -809,6 +882,11 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     );
   }
 }
+
+// ================================================================
+// PAGE TEXT (justifies the last line of a paragraph that is cut
+// off at the bottom of a page, since the sentence keeps going)
+// ================================================================
 
 class _PageText extends StatelessWidget {
   final String text;
