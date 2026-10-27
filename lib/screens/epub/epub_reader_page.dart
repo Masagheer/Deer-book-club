@@ -79,6 +79,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
   // ---- top bar ----
   static const double _barHeight = 56;
+    static const double _bottomBarHeight = 64;
   static const Duration _barAnimation = Duration(milliseconds: 260);
   // how long the bar stays before hiding itself (change to minutes if you like)
   static const Duration _barAutoHide = Duration(seconds: 5);
@@ -589,48 +590,69 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   // UI
   // ----------------------------------------------------------------
 
-  @override
-  Widget build(BuildContext context) {
-    // keep the bar up while the book is still loading
-    final bool showBar = _barsVisible || _pages.isEmpty;
+    @override
+    Widget build(BuildContext context) {
+      // keep the bars up while the book is still loading
+      final bool showBar = _barsVisible || _pages.isEmpty;
 
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: _pageColor,
-      endDrawer: _pages.isEmpty ? null : _buildContentsDrawer(),
-      endDrawerEnableOpenDragGesture: false, // so it never fights page swipes
-      body: Stack(
-        children: [
-          // the page: text only
-          Positioned.fill(
-            child: SafeArea(
-              child: !_parsed ? _buildLoader('Opening book…') : _buildReader(),
+      return Scaffold(
+        key: _scaffoldKey,
+        backgroundColor: _pageColor,
+        endDrawer: _pages.isEmpty ? null : _buildContentsDrawer(),
+        endDrawerEnableOpenDragGesture: false, // so it never fights page swipes
+        body: Stack(
+          children: [
+            // the page: text only
+            Positioned.fill(
+              child: SafeArea(
+                child: !_parsed ? _buildLoader('Opening book…') : _buildReader(),
+              ),
             ),
-          ),
 
-          // the top bar: slides down from the top
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              ignoring: !showBar,
-              child: AnimatedSlide(
-                offset: showBar ? Offset.zero : const Offset(0, -1),
-                duration: _barAnimation,
-                curve: Curves.easeOutCubic,
-                child: AnimatedOpacity(
-                  opacity: showBar ? 1 : 0,
+            // top bar: slides down from the top
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                ignoring: !showBar,
+                child: AnimatedSlide(
+                  offset: showBar ? Offset.zero : const Offset(0, -1),
                   duration: _barAnimation,
-                  child: _buildTopBar(),
+                  curve: Curves.easeOutCubic,
+                  child: AnimatedOpacity(
+                    opacity: showBar ? 1 : 0,
+                    duration: _barAnimation,
+                    child: _buildTopBar(),
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+
+            // bottom bar: slides up from the bottom, together with the top bar
+            if (_pages.isNotEmpty)
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  ignoring: !showBar,
+                  child: AnimatedSlide(
+                    offset: showBar ? Offset.zero : const Offset(0, 1),
+                    duration: _barAnimation,
+                    curve: Curves.easeOutCubic,
+                    child: AnimatedOpacity(
+                      opacity: showBar ? 1 : 0,
+                      duration: _barAnimation,
+                      child: _buildBottomBar(),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
 
   Widget _buildTopBar() {
     return Container(
@@ -676,6 +698,77 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                       },
               ),
               const SizedBox(width: 4),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _scrubTo(int page) {
+    final controller = _pageController;
+    if (controller == null || !controller.hasClients) return;
+    if (page == _currentPage) return;
+    controller.jumpToPage(page);
+  }
+
+  Widget _buildBottomBar() {
+    final int total = _pages.length;
+    const Color accent = Color(0xFFE74265);
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: _pageColor,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x1F000000), // light shadow above the bar
+            blurRadius: 10,
+            offset: Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: _bottomBarHeight,
+          child: Row(
+            children: [
+              const SizedBox(width: 12),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 3,
+                    activeTrackColor: accent,
+                    inactiveTrackColor: const Color(0xFFE3DCD3),
+                    thumbColor: accent,
+                    overlayColor: accent.withOpacity(0.12),
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 8,
+                    ),
+                  ),
+                  child: Slider(
+                    value: _currentPage.clamp(0, total - 1).toDouble(),
+                    min: 0,
+                    max: math.max(1, total - 1).toDouble(),
+                    // keep the bars open while the finger is on the slider
+                    onChangeStart: (_) => _hideTimer?.cancel(),
+                    onChanged: (v) => _scrubTo(v.round()),
+                    onChangeEnd: (_) => _restartHideTimer(),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 76,
+                child: Text(
+                  '${_currentPage + 1} / $total',
+                  textAlign: TextAlign.right,
+                  style: GoogleFonts.figtree(
+                    fontSize: 13,
+                    color: Colors.black87,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 20),
             ],
           ),
         ),
