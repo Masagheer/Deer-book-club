@@ -18,6 +18,8 @@ import 'package:deer_bookclub_app/models/book.dart';
 // SMALL DATA CLASSES
 // ================================================================
 
+enum _FooterMode { pageOfTotal, leftInChapter, hidden }
+
 class _Block {
   final String text;
   final bool heading;
@@ -107,6 +109,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   int _anchorChar = 0; // where the reader is, measured in characters
 
   bool _barsVisible = true;
+  _FooterMode _footerMode = _FooterMode.pageOfTotal;
+  static const String _footerKey = 'epub_footer_mode';
   Timer? _hideTimer;
 
   String get _posKey => 'epub_pos_${widget.book.id}';
@@ -174,6 +178,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
       final prefs = await SharedPreferences.getInstance();
       _anchorChar = prefs.getInt(_posKey) ?? 0;
+
+      final savedMode = (prefs.getInt(_footerKey) ?? 0).clamp(0, 2);
+      _footerMode = _FooterMode.values[savedMode];
 
       if (!mounted) return;
 
@@ -900,20 +907,74 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
               },
             ),
           ),
-          SizedBox(
-            height: _footerHeight,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                '${index + 1} / ${_pages.length}',
-                style: GoogleFonts.figtree(
-                  fontSize: 11,
-                  color: const Color(0xFFA2A2A2),
-                ),
-              ),
-            ),
-          ),
+          _buildFooter(index),
+          // SizedBox(
+          //   height: _footerHeight,
+          //   child: Align(
+          //     alignment: Alignment.centerRight,
+          //     child: Text(
+          //       '${index + 1} / ${_pages.length}',
+          //       style: GoogleFonts.figtree(
+          //         fontSize: 11,
+          //         color: const Color(0xFFA2A2A2),
+          //       ),
+          //     ),
+          //   ),
+          // ),
         ],
+      ),
+    );
+  }
+
+    Future<void> _cycleFooter() async {
+    setState(() {
+      _footerMode =
+          _FooterMode.values[(_footerMode.index + 1) % _FooterMode.values.length];
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_footerKey, _footerMode.index);
+  }
+
+  Widget _buildFooter(int index) {
+    final style = GoogleFonts.figtree(
+      fontSize: 11,
+      color: const Color(0xFFA2A2A2),
+    );
+
+    final int total = _pages.length;
+    final int percent = ((index + 1) / total * 100).round().clamp(0, 100);
+
+    String leftText = '';
+    if (_footerMode == _FooterMode.pageOfTotal) {
+      leftText = 'Page ${index + 1} of $total';
+    } else if (_footerMode == _FooterMode.leftInChapter) {
+      final chapter = _pages[index].chapterIndex;
+      int left = 0;
+      for (int i = index + 1;
+          i < total && _pages[i].chapterIndex == chapter;
+          i++) {
+        left++;
+      }
+      leftText = left == 0
+          ? 'Last page of chapter'
+          : '$left ${left == 1 ? 'page' : 'pages'} left in chapter';
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque, // the whole strip is tappable
+      onTap: _cycleFooter,
+      child: SizedBox(
+        width: double.infinity, // stays full width even when empty
+        height: _footerHeight,
+        child: _footerMode == _FooterMode.hidden
+            ? null
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(leftText, style: style),
+                  Text('$percent%', style: style),
+                ],
+              ),
       ),
     );
   }
