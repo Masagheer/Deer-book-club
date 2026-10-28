@@ -195,7 +195,7 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
                         shape: PinCodeFieldShape.box,
                         borderRadius: BorderRadius.circular(10),
                         fieldHeight: 52,
-                        fieldWidth: 67,
+                        fieldWidth: 42,
                         borderWidth: 0.75,
                         activeColor: const Color.fromARGB(124, 230, 230, 230),
                         inactiveColor: const Color.fromARGB(124, 230, 230, 230),
@@ -237,7 +237,7 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
                 ],
               ),
 
-              const SizedBox(height: 50),
+              const SizedBox(height: 40),
 
               // CTA Button
               GradientButton(
