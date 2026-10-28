@@ -1,28 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../models/reader_settings.dart';
 import '../reader_config.dart';
 
 class ReaderTopBar extends StatelessWidget {
   final String title;
+  final ReaderPalette palette;
   final VoidCallback onBack;
+  final VoidCallback? onSettings;
   final VoidCallback? onChapters;
 
   const ReaderTopBar({
     super.key,
     required this.title,
+    required this.palette,
     required this.onBack,
+    required this.onSettings,
     required this.onChapters,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: ReaderConfig.pageColor,
-        boxShadow: [
+      decoration: BoxDecoration(
+        color: palette.bar,
+        boxShadow: const [
           BoxShadow(
-            color: Color(0x1F000000), // light shadow so the bar is visible
+            color: Color(0x33000000), // light shadow so the bar is visible
             blurRadius: 10,
             offset: Offset(0, 2),
           ),
@@ -36,7 +41,7 @@ class ReaderTopBar extends StatelessWidget {
             children: [
               const SizedBox(width: 4),
               IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.black),
+                icon: Icon(Icons.arrow_back, color: palette.text),
                 onPressed: onBack,
               ),
               Expanded(
@@ -46,12 +51,16 @@ class ReaderTopBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.breeSerif(
                     fontSize: 16,
-                    color: Colors.black,
+                    color: palette.text,
                   ),
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.menu_book_rounded, color: Colors.black),
+                icon: Icon(Icons.text_fields_rounded, color: palette.text),
+                onPressed: onSettings,
+              ),
+              IconButton(
+                icon: Icon(Icons.menu_book_rounded, color: palette.text),
                 onPressed: onChapters,
               ),
               const SizedBox(width: 4),

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/reader_models.dart';
+import '../models/reader_settings.dart';
 import '../reader_config.dart';
 
 /// The small strip under the text: "Page X of Y" / "N pages left" + percent.
 /// Tapping it cycles through the modes.
 class ReaderFooter extends StatelessWidget {
+  final ReaderPalette palette;
   final FooterMode mode;
   final int pageIndex;
   final List<ReaderPage> pages;
@@ -14,6 +16,7 @@ class ReaderFooter extends StatelessWidget {
 
   const ReaderFooter({
     super.key,
+    required this.palette,
     required this.mode,
     required this.pageIndex,
     required this.pages,
@@ -22,10 +25,7 @@ class ReaderFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = GoogleFonts.figtree(
-      fontSize: 11,
-      color: ReaderConfig.mutedText,
-    );
+    final style = GoogleFonts.figtree(fontSize: 11, color: palette.muted);
 
     final int total = pages.length;
     final int percent = ((pageIndex + 1) / total * 100).round().clamp(0, 100);

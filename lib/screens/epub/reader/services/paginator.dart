@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/reader_models.dart';
+import '../models/reader_settings.dart';
 import '../reader_config.dart';
 
 /// Measures text and fills screen-sized pages.
@@ -11,6 +12,7 @@ class Paginator {
   static Future<List<ReaderPage>> build(
     List<ReaderChapter> chapters,
     Size size,
+    ReaderSettings settings,
   ) async {
     final double textWidth = size.width - ReaderConfig.hPad * 2;
     final double textHeight = math.max(
@@ -21,8 +23,9 @@ class Paginator {
           ReaderConfig.safety,
     );
 
-    final body = ReaderConfig.bodyStyle;
-    final heading = ReaderConfig.headingStyle;
+    final body = settings.bodyStyle;
+    final heading = settings.headingStyle;
+    final double bodyLineHeight = settings.fontSize * settings.lineHeight;
 
     // make sure the real font is loaded before measuring anything
     try {
@@ -72,7 +75,7 @@ class Paginator {
           // keep a heading together with a few lines of text
           if (block.heading &&
               items.isNotEmpty &&
-              h + ReaderConfig.bodyLineHeight * 3 > available) {
+              h + bodyLineHeight * 3 > available) {
             painter.dispose();
             flush();
             continue;

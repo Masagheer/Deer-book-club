@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../models/reader_settings.dart';
 import '../reader_config.dart';
 
 class ReaderBottomBar extends StatelessWidget {
+  final ReaderPalette palette;
   final int currentPage;
   final int totalPages;
   final ValueChanged<int> onScrub;
@@ -14,6 +16,7 @@ class ReaderBottomBar extends StatelessWidget {
 
   const ReaderBottomBar({
     super.key,
+    required this.palette,
     required this.currentPage,
     required this.totalPages,
     required this.onScrub,
@@ -26,11 +29,11 @@ class ReaderBottomBar extends StatelessWidget {
     const Color accent = ReaderConfig.accent;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: ReaderConfig.pageColor,
-        boxShadow: [
+      decoration: BoxDecoration(
+        color: palette.bar,
+        boxShadow: const [
           BoxShadow(
-            color: Color(0x1F000000), // light shadow above the bar
+            color: Color(0x33000000), // light shadow above the bar
             blurRadius: 10,
             offset: Offset(0, -2),
           ),
@@ -48,7 +51,7 @@ class ReaderBottomBar extends StatelessWidget {
                   data: SliderTheme.of(context).copyWith(
                     trackHeight: 3,
                     activeTrackColor: accent,
-                    inactiveTrackColor: const Color(0xFFE3DCD3),
+                    inactiveTrackColor: palette.track,
                     thumbColor: accent,
                     overlayColor: accent.withOpacity(0.12),
                     thumbShape: const RoundSliderThumbShape(
@@ -72,7 +75,7 @@ class ReaderBottomBar extends StatelessWidget {
                   textAlign: TextAlign.right,
                   style: GoogleFonts.figtree(
                     fontSize: 13,
-                    color: Colors.black87,
+                    color: palette.text,
                   ),
                 ),
               ),

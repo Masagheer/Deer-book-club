@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/reader_models.dart';
+import '../models/reader_settings.dart';
 import '../reader_config.dart';
 import '../services/paginator.dart';
 
 /// The chapters list, as a tree with dropdowns.
 class ContentsDrawer extends StatelessWidget {
+  final ReaderPalette palette;
   final List<TocNode> toc;
   final List<ReaderPage> pages;
   final int currentPage;
@@ -14,6 +16,7 @@ class ContentsDrawer extends StatelessWidget {
 
   const ContentsDrawer({
     super.key,
+    required this.palette,
     required this.toc,
     required this.pages,
     required this.currentPage,
@@ -36,7 +39,7 @@ class ContentsDrawer extends StatelessWidget {
     walk(toc);
 
     return Drawer(
-      backgroundColor: ReaderConfig.pageColor,
+      backgroundColor: palette.bar,
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -45,7 +48,10 @@ class ContentsDrawer extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               child: Text(
                 'Contents',
-                style: GoogleFonts.breeSerif(fontSize: 20),
+                style: GoogleFonts.breeSerif(
+                  fontSize: 20,
+                  color: palette.text,
+                ),
               ),
             ),
             Expanded(
@@ -53,6 +59,7 @@ class ContentsDrawer extends StatelessWidget {
                 children: [
                   for (final n in toc)
                     _TocTile(
+                      palette: palette,
                       node: n,
                       depth: 0,
                       active: active,
@@ -73,6 +80,7 @@ class ContentsDrawer extends StatelessWidget {
 }
 
 class _TocTile extends StatefulWidget {
+  final ReaderPalette palette;
   final TocNode node;
   final int depth;
   final TocNode? active;
@@ -80,6 +88,7 @@ class _TocTile extends StatefulWidget {
   final void Function(TocNode) onOpen;
 
   const _TocTile({
+    required this.palette,
     required this.node,
     required this.depth,
     required this.active,
@@ -106,6 +115,7 @@ class _TocTileState extends State<_TocTile> {
 
   @override
   Widget build(BuildContext context) {
+    final p = widget.palette;
     final n = widget.node;
     final isActive = identical(n, widget.active);
     final hasKids = n.children.isNotEmpty;
@@ -132,9 +142,7 @@ class _TocTileState extends State<_TocTile> {
                           fontWeight: widget.depth == 0
                               ? FontWeight.w600
                               : FontWeight.w400,
-                          color: isActive
-                              ? ReaderConfig.accent
-                              : Colors.black87,
+                          color: isActive ? ReaderConfig.accent : p.text,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -142,7 +150,7 @@ class _TocTileState extends State<_TocTile> {
                         'page ${widget.pageOf(n) + 1}',
                         style: GoogleFonts.figtree(
                           fontSize: 12,
-                          color: ReaderConfig.mutedText,
+                          color: p.muted,
                         ),
                       ),
                     ],
@@ -153,7 +161,7 @@ class _TocTileState extends State<_TocTile> {
                     // tap the arrow: open / close the dropdown
                     icon: Icon(
                       _open ? Icons.expand_less : Icons.expand_more,
-                      color: Colors.black54,
+                      color: p.text,
                     ),
                     onPressed: () => setState(() => _open = !_open),
                   )
@@ -166,6 +174,7 @@ class _TocTileState extends State<_TocTile> {
         if (hasKids && _open)
           for (final c in n.children)
             _TocTile(
+              palette: p,
               node: c,
               depth: widget.depth + 1,
               active: widget.active,

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 
 import 'reader/models/reader_models.dart';
+import 'reader/models/reader_settings.dart';
 import 'reader/reader_config.dart';
 import 'reader/services/epub_loader.dart';
 import 'reader/services/epub_parser.dart';
@@ -17,6 +18,7 @@ import 'reader/widgets/contents_drawer.dart';
 import 'reader/widgets/reader_bottom_bar.dart';
 import 'reader/widgets/reader_footer.dart';
 import 'reader/widgets/reader_page_content.dart';
+import 'reader/widgets/reader_settings_popup.dart';
 import 'reader/widgets/reader_top_bar.dart';
 
 class EpubReaderPage extends StatefulWidget {
@@ -47,6 +49,11 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   int _currentPage = 0;
   int _anchorChar = 0; // where the reader is, measured in characters
 
+  // settings (font, colors, brightness...)
+  ReaderSettings _settings = const ReaderSettings();
+  ReaderSettings? _laidOut; // the settings the current pages were built with
+  Timer? _relayoutTimer;
+
   // bars + footer
   bool _barsVisible = true;
   Timer? _hideTimer;
@@ -64,6 +71,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   @override
   void dispose() {
     _hideTimer?.cancel();
+    _relayoutTimer?.cancel();
     _saveProgress();
     _pageController?.dispose();
     super.dispose();
@@ -100,6 +108,35 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   }
 
   // ----------------------------------------------------------------
+  // SETTINGS
+  // ----------------------------------------------------------------
+
+  Future<void> _openSettings() async {
+    _hideTimer?.cancel();
+    await showReaderSettings(
+      context: context,
+      initial: _settings,
+      onChanged: _applySettings,
+    );
+    if (mounted) _restartHideTimer();
+  }
+
+  void _applySettings(ReaderSettings next) {
+    setState(() => _settings = next); // colors + brightness change instantly
+    next.save();
+
+    // font / size / spacing change how pages break, so re-measure the book,
+    // after a short pause so quick taps on + / - don't each re-measure it
+    _relayoutTimer?.cancel();
+    _relayoutTimer = Timer(const Duration(milliseconds: 450), () {
+      if (!mounted) return;
+      final done = _laidOut;
+      if (done != null && done.sameLayoutAs(_settings)) return;
+      setState(() => _pagedSize = null);
+    });
+  }
+
+  // ----------------------------------------------------------------
   // LOADING
   // ----------------------------------------------------------------
 
@@ -116,6 +153,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
       _anchorChar = prefs.getInt(_posKey) ?? 0;
       _footerMode =
           FooterMode.values[(prefs.getInt(_footerKey) ?? 0).clamp(0, 2)];
+      _settings = await ReaderSettings.load();
 
       if (!mounted) return;
 
@@ -147,9 +185,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
       return;
     }
     _paginating = true;
+    final used = _settings;
 
     try {
-      final pages = await Paginator.build(_chapters, size);
+      final pages = await Paginator.build(_chapters, size, used);
       if (!mounted) return;
 
       // reopen at the page that contains the saved position
@@ -158,7 +197,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
       setState(() {
         _pages = pages;
-        _pagedSize = size;
+        _laidOut = used;
+        // if the settings changed while measuring, go again
+        _pagedSize = used.sameLayoutAs(_settings) ? size : null;
         _currentPage = startPage;
         _pageController = PageController(initialPage: startPage);
         _version++;
@@ -170,6 +211,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
       _fail(e, stack);
     } finally {
       _paginating = false;
+      if (mounted && _pagedSize == null && _pages.isNotEmpty) {
+        setState(() {}); // kicks off the next round
+      }
     }
   }
 
@@ -217,15 +261,17 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
   @override
   Widget build(BuildContext context) {
+    final p = _settings.palette;
     // keep the bars up while the book is still loading
     final bool showBar = _barsVisible || _pages.isEmpty;
 
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: ReaderConfig.pageColor,
+      backgroundColor: p.background,
       endDrawer: _pages.isEmpty
           ? null
           : ContentsDrawer(
+              palette: p,
               toc: _toc,
               pages: _pages,
               currentPage: _currentPage,
@@ -239,7 +285,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
         children: [
           Positioned.fill(
             child: SafeArea(
-              child: !_parsed ? _buildLoader('Opening book…') : _buildReader(),
+              child: !_parsed
+                  ? _buildLoader('Opening book…', p)
+                  : _buildReader(p),
             ),
           ),
 
@@ -248,7 +296,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
             fromTop: true,
             child: ReaderTopBar(
               title: widget.book.title,
+              palette: p,
               onBack: () => Navigator.pop(context),
+              onSettings: _pages.isEmpty ? null : _openSettings,
               onChapters: _pages.isEmpty
                   ? null
                   : () {
@@ -263,6 +313,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
               visible: showBar,
               fromTop: false,
               child: ReaderBottomBar(
+                palette: p,
                 currentPage: _currentPage,
                 totalPages: _pages.length,
                 onScrub: _scrubTo,
@@ -270,25 +321,37 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                 onScrubEnd: _restartHideTimer,
               ),
             ),
+
+          // brightness: a black layer over everything, you can still tap through
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ColoredBox(
+                color: Colors.black.withOpacity(1 - _settings.brightness),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildLoader(String label) {
+  Widget _buildLoader(String label, ReaderPalette p) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(),
+          const CircularProgressIndicator(color: ReaderConfig.accent),
           const SizedBox(height: 14),
-          Text(label, style: GoogleFonts.figtree(fontSize: 13)),
+          Text(
+            label,
+            style: GoogleFonts.figtree(fontSize: 13, color: p.text),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildReader() {
+  Widget _buildReader(ReaderPalette p) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
@@ -299,7 +362,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
         final controller = _pageController;
         if (_pages.isEmpty || controller == null) {
-          return _buildLoader('Preparing pages…');
+          return _buildLoader('Preparing pages…', p);
         }
 
         return GestureDetector(
@@ -343,7 +406,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                 },
                 child: ReaderPageContent(
                   page: _pages[index],
+                  settings: _settings,
                   footer: ReaderFooter(
+                    palette: p,
                     mode: _footerMode,
                     pageIndex: index,
                     pages: _pages,
