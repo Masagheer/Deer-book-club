@@ -1,5 +1,6 @@
 enum FooterMode { pageOfTotal, leftInChapter, hidden }
 
+// font changes
 class ReaderBlock {
   final String text;
   final bool heading;
