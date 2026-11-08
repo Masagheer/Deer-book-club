@@ -64,7 +64,7 @@ class ContentsDrawer extends StatelessWidget {
                       depth: 0,
                       active: active,
                       pageOf: (node) =>
-                          Paginator.pageForChar(pages, node.charOffset!),
+                        Paginator.pageForChar(pages, node.charOffset!),
                       onOpen: (node) => onOpenPage(
                         Paginator.pageForChar(pages, node.charOffset!),
                       ),

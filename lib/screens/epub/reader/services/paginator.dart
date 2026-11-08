@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/reader_models.dart';
 import '../models/reader_settings.dart';
 import '../reader_config.dart';
+import 'span_builder.dart';
 
 /// Measures text and fills screen-sized pages.
 class Paginator {
@@ -22,12 +23,11 @@ class Paginator {
           ReaderConfig.footerHeight -
           ReaderConfig.safety,
     );
-
-    final body = settings.bodyStyle;
-    final heading = settings.headingStyle;
     final double bodyLineHeight = settings.fontSize * settings.lineHeight;
 
-    // make sure the real font is loaded before measuring anything
+    // request every style the book uses, then wait for the real fonts
+    final sb = SpanBuilder.of(settings);
+    sb.warm(chapters);
     try {
       await GoogleFonts.pendingFonts();
     } catch (_) {}
@@ -48,9 +48,9 @@ class Paginator {
       }
 
       for (final block in chapters[c].blocks) {
-        final style = block.heading ? heading : body;
+        final bool isHeading = block.heading;
         final double gap =
-            block.heading ? ReaderConfig.headingGap : ReaderConfig.paraGap;
+            isHeading ? ReaderConfig.headingGap : ReaderConfig.paraGap;
         final int blockStart = globalChar;
         int consumed = 0;
         String remaining = block.text;
@@ -61,10 +61,14 @@ class Paginator {
             await Future<void>.delayed(Duration.zero);
           }
 
+          final remRuns = isHeading
+              ? const <StyleRun>[]
+              : sliceRuns(block.runs, consumed, consumed + remaining.length);
+
           final painter = TextPainter(
-            text: TextSpan(text: remaining, style: style),
+            text: sb.build(remaining, remRuns, heading: isHeading),
             textDirection: TextDirection.ltr,
-            textAlign: (block.heading || block.center)
+            textAlign: (isHeading || block.center)
                 ? TextAlign.center
                 : TextAlign.left,
           )..layout(maxWidth: textWidth);
@@ -73,7 +77,7 @@ class Paginator {
           final double available = textHeight - used;
 
           // keep a heading together with a few lines of text
-          if (block.heading &&
+          if (isHeading &&
               items.isNotEmpty &&
               h + bodyLineHeight * 3 > available) {
             painter.dispose();
@@ -84,8 +88,8 @@ class Paginator {
           // whole block fits on this page
           if (h <= available - 1) {
             items.add(
-              ReaderPageItem(remaining, block.heading, blockStart + consumed,
-                  center: block.center),
+              ReaderPageItem(remaining, isHeading, blockStart + consumed,
+                  center: block.center, runs: remRuns),
             );
             used += h + gap;
             painter.dispose();
@@ -96,8 +100,8 @@ class Paginator {
           final lines = painter.computeLineMetrics();
           if (lines.isEmpty) {
             items.add(
-              ReaderPageItem(remaining, block.heading, blockStart + consumed,
-                  center: block.center),
+              ReaderPageItem(remaining, isHeading, blockStart + consumed,
+                  center: block.center, runs: remRuns),
             );
             painter.dispose();
             break;
@@ -137,9 +141,16 @@ class Paginator {
           if (end <= 0 || end >= remaining.length) end = remaining.length;
 
           final chunk = remaining.substring(0, end).trimRight();
-          items.add(ReaderPageItem(chunk, block.heading, blockStart + consumed,
-              center: block.center,
-              continues: !block.heading && !block.center));
+          items.add(ReaderPageItem(
+            chunk,
+            isHeading,
+            blockStart + consumed,
+            center: block.center,
+            continues: !isHeading && !block.center,
+            runs: isHeading
+                ? const <StyleRun>[]
+                : sliceRuns(block.runs, consumed, consumed + chunk.length),
+          ));
           flush();
 
           final rest = remaining.substring(end);

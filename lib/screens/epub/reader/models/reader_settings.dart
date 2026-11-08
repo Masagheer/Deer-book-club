@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../reader_config.dart';
+import '../services/book_fonts.dart';
 
 enum ReaderTheme { light, sepia, dark }
 
@@ -85,19 +86,49 @@ class ReaderSettings {
       fontPercent == o.fontPercent &&
       linePercent == o.linePercent;
 
-  TextStyle get bodyStyle => GoogleFonts.getFont(
-        fonts[fontIndex].family,
-        fontSize: fontSize,
-        height: lineHeight,
-        color: palette.text,
-      );
+  /// The reader's own font. "Original" uses the book's own body font when the
+  /// epub ships it; [googleFamily] overrides the family (typewriter etc).
+  TextStyle styleFor({
+    String? googleFamily,
+    double? size,
+    double? height,
+    bool bold = false,
+    bool italic = false,
+  }) {
+    final double sz = size ?? fontSize;
+    final double h = height ?? lineHeight;
+    final w = bold ? FontWeight.w700 : FontWeight.w400;
+    final st = italic ? FontStyle.italic : FontStyle.normal;
 
-  TextStyle get headingStyle => GoogleFonts.getFont(
-        fonts[fontIndex].family,
-        fontSize: fontSize + 5,
-        height: 1.3,
-        color: palette.text,
-      );
+    // if (googleFamily == null && fontIndex == 0) {
+    //   final raw = BookFonts.defaultRaw;
+    //   final emb =
+    //       raw == null ? null : BookFonts.resolve(raw, bold: bold, italic: italic);
+    //   if (emb != null) {
+    //     return TextStyle(
+    //       fontFamily: emb,
+    //       fontSize: sz,
+    //       height: h,
+    //       color: palette.text,
+    //       fontWeight: w,
+    //       fontStyle: st,
+    //     );
+    //   }
+    // }
+
+    return GoogleFonts.getFont(
+      googleFamily ?? fonts[fontIndex].family,
+      fontSize: sz,
+      height: h,
+      color: palette.text,
+      fontWeight: w,
+      fontStyle: st,
+    );
+  }
+
+  TextStyle get bodyStyle => styleFor();
+
+  TextStyle get headingStyle => styleFor(size: fontSize + 5, height: 1.3);
 
   ReaderPalette get palette {
     switch (theme) {
@@ -160,10 +191,8 @@ class ReaderSettings {
       fontIndex: (p.getInt('reader_font') ?? 0).clamp(0, fonts.length - 1),
       fontPercent: (p.getInt('reader_font_pct') ?? 100).clamp(70, 180),
       linePercent: (p.getInt('reader_line_pct') ?? 100).clamp(80, 150),
-      align: ReaderAlign
-          .values[(p.getInt('reader_align') ?? 0).clamp(0, 1)],
-      theme: ReaderTheme
-          .values[(p.getInt('reader_theme') ?? 0).clamp(0, 2)],
+      align: ReaderAlign.values[(p.getInt('reader_align') ?? 0).clamp(0, 1)],
+      theme: ReaderTheme.values[(p.getInt('reader_theme') ?? 0).clamp(0, 2)],
       brightness: (p.getDouble('reader_brightness') ?? 1.0).clamp(0.3, 1.0),
       nightLight: p.getBool('reader_night') ?? false,
     );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/reader_models.dart';
 import '../models/reader_settings.dart';
 import '../reader_config.dart';
+import '../services/span_builder.dart';
 import 'page_text.dart';
 
 /// One page: the text, with the footer strip underneath.
@@ -21,8 +22,7 @@ class ReaderPageContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool justify = settings.align == ReaderAlign.justify;
-    final body = settings.bodyStyle;
-    final heading = settings.headingStyle;
+    final builder = SpanBuilder.of(settings);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -59,14 +59,16 @@ class ReaderPageContent extends StatelessWidget {
                               ),
                               child: PageText(
                                 text: page.items[i].text,
-                                style: page.items[i].heading ? heading : body,
+                                runs: page.items[i].runs,
+                                heading: page.items[i].heading,
+                                builder: builder,
                                 align: (page.items[i].heading ||
                                         page.items[i].center)
                                     ? TextAlign.center
                                     : (justify
                                         ? TextAlign.justify
                                         : TextAlign.left),
-                                justifyAllLines:
+                                justifyLast:
                                     justify && page.items[i].continues,
                               ),
                             ),

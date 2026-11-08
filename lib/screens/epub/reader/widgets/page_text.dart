@@ -1,71 +1,75 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../models/reader_models.dart';
+import '../services/span_builder.dart';
+
 /// One block of text. If the paragraph is cut off at the bottom of a page,
-/// every line (including the last) is justified, since the sentence goes on.
+/// its last line is stretched to full width (extra word spacing), since the
+/// sentence goes on.
 class PageText extends StatelessWidget {
   final String text;
-  final TextStyle style;
+  final List<StyleRun> runs;
+  final bool heading;
+  final SpanBuilder builder;
   final TextAlign align;
-  final bool justifyAllLines;
+  final bool justifyLast;
 
   const PageText({
     super.key,
     required this.text,
-    required this.style,
+    required this.runs,
+    required this.heading,
+    required this.builder,
     required this.align,
-    required this.justifyAllLines,
+    required this.justifyLast,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (!justifyAllLines) {
-      return Text(
-        text,
+    if (!justifyLast) {
+      return Text.rich(
+        builder.build(text, runs, heading: heading),
         textScaler: TextScaler.noScaling,
         textAlign: align,
-        style: style,
       );
     }
 
     return LayoutBuilder(
       builder: (context, box) {
         final painter = TextPainter(
-          text: TextSpan(text: text, style: style),
+          text: builder.build(text, runs, heading: heading),
           textDirection: TextDirection.ltr,
         )..layout(maxWidth: box.maxWidth);
 
-        // cut the text into the same lines the painter produced
-        final lineTexts = <String>[];
-        double y = 0;
-        for (final line in painter.computeLineMetrics()) {
+        int from = -1;
+        double ws = 0;
+
+        final lines = painter.computeLineMetrics();
+        if (lines.isNotEmpty) {
+          final last = lines.last;
           final pos = painter.getPositionForOffset(
-            Offset(1, y + line.height / 2),
+            Offset(1, painter.height - last.height / 2),
           );
           final range = painter.getLineBoundary(pos);
-          final s = text.substring(range.start, range.end).trim();
-          if (s.isNotEmpty) lineTexts.add(s);
-          y += line.height;
+          final a = range.start;
+          final b = math.min(range.end, text.length);
+          if (a >= 0 && b > a) {
+            final spaces = ' '.allMatches(text.substring(a, b).trimRight()).length;
+            final extra = box.maxWidth - last.width;
+            if (spaces > 0 && extra > 2) {
+              ws = (extra - 2) / spaces; // small margin so it never re-wraps
+              from = a;
+            }
+          }
         }
         painter.dispose();
 
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final l in lineTexts)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (final w in l.split(' '))
-                    Text(
-                      w,
-                      softWrap: false,
-                      textScaler: TextScaler.noScaling,
-                      style: style,
-                    ),
-                ],
-              ),
-          ],
+        return Text.rich(
+          builder.build(text, runs, heading: heading, wsFrom: from, ws: ws),
+          textScaler: TextScaler.noScaling,
+          textAlign: align,
         );
       },
     );
