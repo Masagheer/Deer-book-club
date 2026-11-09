@@ -428,7 +428,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
               pages: _pages,
               currentPage: _currentPage,
               bookmarks: _bookmarks,
+              highlights: _highlights,
+              sectionOf: _sectionTitle,
               onDeleteBookmark: _deleteBookmark,
+              onDeleteHighlight: _deleteHighlight,
               onOpenPage: (page) {
                 Navigator.pop(context);
                 _pageController?.jumpToPage(page);
