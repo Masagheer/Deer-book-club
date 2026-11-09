@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:deer_bookclub_app/models/book.dart';
 
+import 'reader/bookmarks/bookmarks.dart';
 import 'reader/models/reader_models.dart';
 import 'reader/models/reader_settings.dart';
 import 'reader/reader_config.dart';
@@ -14,8 +15,8 @@ import 'reader/services/epub_loader.dart';
 import 'reader/services/epub_parser.dart';
 import 'reader/services/paginator.dart';
 import 'reader/widgets/animated_bar.dart';
-import 'reader/widgets/contents_drawer.dart';
 import 'reader/widgets/reader_bottom_bar.dart';
+import 'reader/widgets/reader_drawer.dart';
 import 'reader/widgets/reader_footer.dart';
 import 'reader/widgets/reader_page_content.dart';
 import 'reader/widgets/reader_settings_popup.dart';
@@ -59,6 +60,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   Timer? _hideTimer;
   FooterMode _footerMode = FooterMode.pageOfTotal;
 
+  // bookmarks
+  List<ReaderBookmark> _bookmarks = [];
+
+  String get _bookId => '${widget.book.id}';
   String get _posKey => 'epub_pos_${widget.book.id}';
 
   @override
@@ -108,6 +113,74 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   }
 
   // ----------------------------------------------------------------
+  // BOOKMARKS
+  // ----------------------------------------------------------------
+
+  /// The characters a page covers: [start, end)
+  int _pageStart(int page) => _pages[page].startChar;
+  int _pageEnd(int page) =>
+      page + 1 < _pages.length ? _pages[page + 1].startChar : 0x7FFFFFFF;
+
+  bool _isPageBookmarked(int page) {
+    if (_pages.isEmpty || page >= _pages.length) return false;
+    final start = _pageStart(page);
+    final end = _pageEnd(page);
+    return _bookmarks.any((b) => b.charOffset >= start && b.charOffset < end);
+  }
+
+  /// "Part IV: Goddess · 1" style name for the spot a page is in.
+  String _sectionTitle(int page) {
+    String result = '';
+    void walk(List<TocNode> nodes, String parent) {
+      for (final n in nodes) {
+        if (Paginator.pageForChar(_pages, n.charOffset!) <= page) {
+          result = parent.isEmpty ? n.title : '$parent · ${n.title}';
+        }
+        walk(n.children, n.title);
+      }
+    }
+
+    walk(_toc, '');
+    return result;
+  }
+
+  void _toggleBookmark() {
+    if (_pages.isEmpty) return;
+    final page = _currentPage;
+    final start = _pageStart(page);
+    final end = _pageEnd(page);
+
+    final existing = _bookmarks
+        .where((b) => b.charOffset >= start && b.charOffset < end)
+        .toList();
+
+    setState(() {
+      if (existing.isNotEmpty) {
+        _bookmarks.removeWhere(existing.contains);
+      } else {
+        var excerpt = _pages[page].items.first.text.trim();
+        if (excerpt.length > 90) excerpt = '${excerpt.substring(0, 90)}…';
+
+        _bookmarks.add(ReaderBookmark(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          charOffset: start,
+          section: _sectionTitle(page),
+          excerpt: excerpt,
+          createdAt: DateTime.now(),
+        ));
+      }
+    });
+
+    BookmarkStore.save(_bookId, _bookmarks);
+    _restartHideTimer();
+  }
+
+  void _deleteBookmark(ReaderBookmark b) {
+    setState(() => _bookmarks.removeWhere((x) => x.id == b.id));
+    BookmarkStore.save(_bookId, _bookmarks);
+  }
+
+  // ----------------------------------------------------------------
   // SETTINGS
   // ----------------------------------------------------------------
 
@@ -154,6 +227,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
       _footerMode =
           FooterMode.values[(prefs.getInt(_footerKey) ?? 0).clamp(0, 2)];
       _settings = await ReaderSettings.load();
+      _bookmarks = await BookmarkStore.load(_bookId);
 
       if (!mounted) return;
 
@@ -264,17 +338,20 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     final p = _settings.palette;
     // keep the bars up while the book is still loading
     final bool showBar = _barsVisible || _pages.isEmpty;
+    final bool bookmarked = _isPageBookmarked(_currentPage);
 
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: p.background,
       endDrawer: _pages.isEmpty
           ? null
-          : ContentsDrawer(
+          : ReaderDrawer(
               palette: p,
               toc: _toc,
               pages: _pages,
               currentPage: _currentPage,
+              bookmarks: _bookmarks,
+              onDeleteBookmark: _deleteBookmark,
               onOpenPage: (page) {
                 Navigator.pop(context);
                 _pageController?.jumpToPage(page);
@@ -291,13 +368,29 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
             ),
           ),
 
+          // the little ribbon in the corner of a bookmarked page
+          if (bookmarked)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 4,
+              right: 5,
+              child: const IgnorePointer(
+                child: Icon(
+                  Icons.bookmark,
+                  color: ReaderConfig.accent,
+                  size: 22,
+                ),
+              ),
+            ),
+
           AnimatedBar(
             visible: showBar,
             fromTop: true,
             child: ReaderTopBar(
               title: widget.book.title,
               palette: p,
+              bookmarked: bookmarked,
               onBack: () => Navigator.pop(context),
+              onBookmark: _pages.isEmpty ? null : _toggleBookmark,
               onSettings: _pages.isEmpty ? null : _openSettings,
               onChapters: _pages.isEmpty
                   ? null

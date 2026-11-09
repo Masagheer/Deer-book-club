@@ -7,14 +7,14 @@ import '../reader_config.dart';
 import '../services/paginator.dart';
 
 /// The chapters list, as a tree with dropdowns.
-class ContentsDrawer extends StatelessWidget {
+class ContentsList extends StatelessWidget {
   final ReaderPalette palette;
   final List<TocNode> toc;
   final List<ReaderPage> pages;
   final int currentPage;
   final void Function(int page) onOpenPage;
 
-  const ContentsDrawer({
+  const ContentsList({
     super.key,
     required this.palette,
     required this.toc,
@@ -38,43 +38,19 @@ class ContentsDrawer extends StatelessWidget {
 
     walk(toc);
 
-    return Drawer(
-      backgroundColor: palette.bar,
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                'Contents',
-                style: GoogleFonts.breeSerif(
-                  fontSize: 20,
-                  color: palette.text,
-                ),
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                children: [
-                  for (final n in toc)
-                    _TocTile(
-                      palette: palette,
-                      node: n,
-                      depth: 0,
-                      active: active,
-                      pageOf: (node) =>
-                          Paginator.pageForChar(pages, node.charOffset!),
-                      onOpen: (node) => onOpenPage(
-                        Paginator.pageForChar(pages, node.charOffset!),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+    return ListView(
+      children: [
+        for (final n in toc)
+          _TocTile(
+            palette: palette,
+            node: n,
+            depth: 0,
+            active: active,
+            pageOf: (node) => Paginator.pageForChar(pages, node.charOffset!),
+            onOpen: (node) =>
+                onOpenPage(Paginator.pageForChar(pages, node.charOffset!)),
+          ),
+      ],
     );
   }
 }

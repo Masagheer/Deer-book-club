@@ -7,7 +7,9 @@ import '../reader_config.dart';
 class ReaderTopBar extends StatelessWidget {
   final String title;
   final ReaderPalette palette;
+  final bool bookmarked;
   final VoidCallback onBack;
+  final VoidCallback? onBookmark;
   final VoidCallback? onSettings;
   final VoidCallback? onChapters;
 
@@ -15,7 +17,9 @@ class ReaderTopBar extends StatelessWidget {
     super.key,
     required this.title,
     required this.palette,
+    required this.bookmarked,
     required this.onBack,
+    required this.onBookmark,
     required this.onSettings,
     required this.onChapters,
   });
@@ -54,6 +58,13 @@ class ReaderTopBar extends StatelessWidget {
                     color: palette.text,
                   ),
                 ),
+              ),
+              IconButton(
+                icon: Icon(
+                  bookmarked ? Icons.bookmark : Icons.bookmark_border,
+                  color: bookmarked ? ReaderConfig.accent : palette.text,
+                ),
+                onPressed: onBookmark,
               ),
               IconButton(
                 icon: Icon(Icons.text_fields_rounded, color: palette.text),
