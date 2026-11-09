@@ -10,6 +10,7 @@ Future<void> showHighlightSheet({
   required ReaderPalette palette,
   required ReaderHighlight highlight,
   required ValueChanged<int> onColor,
+  required VoidCallback onAddNote,
   required VoidCallback onDelete,
 }) {
   return showModalBottomSheet(
@@ -36,15 +37,27 @@ Future<void> showHighlightSheet({
                 ),
               ),
               const SizedBox(height: 14),
+              HighlightColorRow(
+                size: 30,
+                selected: highlight.colorIndex,
+                onPick: (i) {
+                  Navigator.pop(ctx);
+                  onColor(i);
+                },
+              ),
+              const SizedBox(height: 4),
               Row(
                 children: [
-                  HighlightColorRow(
-                    size: 30,
-                    selected: highlight.colorIndex,
-                    onPick: (i) {
+                  TextButton.icon(
+                    onPressed: () {
                       Navigator.pop(ctx);
-                      onColor(i);
+                      onAddNote();
                     },
+                    icon: Icon(Icons.note_add_outlined, color: palette.text),
+                    label: Text(
+                      'Add note',
+                      style: GoogleFonts.figtree(color: palette.text),
+                    ),
                   ),
                   const Spacer(),
                   TextButton.icon(

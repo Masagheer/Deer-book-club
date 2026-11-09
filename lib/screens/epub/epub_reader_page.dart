@@ -23,6 +23,7 @@ import 'reader/widgets/reader_footer.dart';
 import 'reader/widgets/reader_page_content.dart';
 import 'reader/widgets/reader_settings_popup.dart';
 import 'reader/widgets/reader_top_bar.dart';
+import 'reader/highlights/note_sheet.dart';
 
 class EpubReaderPage extends StatefulWidget {
   final Book book;
@@ -177,14 +178,57 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     HighlightStore.save(_bookId, _highlights);
   }
 
-  void _openHighlightSheet(ReaderHighlight h) {
+    void _openHighlightSheet(ReaderHighlight h) {
+    // a highlight with a note opens the note editor straight away
+    if (h.hasNote) {
+      _openNoteSheet(h);
+      return;
+    }
     showHighlightSheet(
       context: context,
       palette: _settings.palette,
       highlight: h,
       onColor: (i) => _recolorHighlight(h, i),
+      onAddNote: () => _openNoteSheet(h),
       onDelete: () => _deleteHighlight(h),
     );
+  }
+
+  void _openNoteSheet(ReaderHighlight h) {
+    showNoteSheet(
+      context: context,
+      palette: _settings.palette,
+      highlight: h,
+      onColor: (i) => _recolorHighlight(h, i),
+      onSave: (text) => _saveNote(h.id, text),
+    );
+  }
+
+  void _saveNote(String id, String text) {
+    setState(() {
+      _highlights = [
+        for (final x in _highlights)
+          x.id == id
+              ? (text.isEmpty ? x.copyWith(clearNote: true) : x.copyWith(note: text))
+              : x,
+      ];
+    });
+    HighlightStore.save(_bookId, _highlights);
+  }
+
+  /// From the selection menu: highlight in yellow, then open the note editor.
+  void _addHighlightWithNote(int start, int end, String text) {
+    final h = ReaderHighlight(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      start: start,
+      end: end,
+      colorIndex: 0,
+      text: text,
+      createdAt: DateTime.now(),
+    );
+    setState(() => _highlights = applyHighlight(_highlights, h));
+    HighlightStore.save(_bookId, _highlights);
+    _openNoteSheet(h);
   }
 
   // ----------------------------------------------------------------
@@ -419,6 +463,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
     return Scaffold(
       key: _scaffoldKey,
+      resizeToAvoidBottomInset: false, // keyboard must not resize the page
       backgroundColor: p.background,
       endDrawer: _pages.isEmpty
           ? null
@@ -577,6 +622,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                     settings: _settings,
                     highlights: _highlights,
                     onHighlight: _addHighlight,
+                    onAddNote: _addHighlightWithNote,
                     onTapHighlight: _openHighlightSheet,
                     onTap: () => _handleTap(_lastDownX),
                     onSelectionActive: (active) => _selectionActive = active,

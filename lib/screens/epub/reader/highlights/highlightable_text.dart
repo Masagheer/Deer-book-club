@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../models/reader_settings.dart';
+import '../reader_config.dart';
 import 'highlight_colors.dart';
 import 'highlights.dart';
 
@@ -16,6 +17,7 @@ class HighlightableText extends StatefulWidget {
   final List<ReaderHighlight> highlights; // already limited to this text
   final void Function(int start, int end, int colorIndex, String text)
       onHighlight;
+  final void Function(int start, int end, String text) onAddNote;
   final void Function(ReaderHighlight) onTapHighlight;
   final VoidCallback onTap;
   final ValueChanged<bool> onSelectionActive;
@@ -29,6 +31,7 @@ class HighlightableText extends StatefulWidget {
     required this.palette,
     required this.highlights,
     required this.onHighlight,
+    required this.onAddNote,
     required this.onTapHighlight,
     required this.onTap,
     required this.onSelectionActive,
@@ -40,6 +43,7 @@ class HighlightableText extends StatefulWidget {
 
 class _HighlightableTextState extends State<HighlightableText> {
   final List<TapGestureRecognizer> _recognizers = [];
+  List<({ReaderHighlight h, int s, int e})> _local = [];
   late TextSpan _span;
 
   @override
@@ -80,6 +84,7 @@ class _HighlightableTextState extends State<HighlightableText> {
       if (e > s) local.add((h: h, s: s, e: e));
     }
     local.sort((a, b) => a.s.compareTo(b.s));
+    _local = local;
 
     final children = <InlineSpan>[];
     int pos = 0;
@@ -93,7 +98,8 @@ class _HighlightableTextState extends State<HighlightableText> {
       _recognizers.add(rec);
       children.add(TextSpan(
         text: text.substring(item.s, item.e),
-        style: TextStyle(backgroundColor: highlightBackground(item.h.colorIndex)),
+        style:
+            TextStyle(backgroundColor: highlightBackground(item.h.colorIndex)),
         recognizer: rec,
       ));
       pos = item.e;
@@ -103,18 +109,107 @@ class _HighlightableTextState extends State<HighlightableText> {
     return TextSpan(style: widget.style, children: children);
   }
 
+  /// Where each note icon goes: level with the last line of its highlight.
+  List<({double y, ReaderHighlight h})> _notePins(double width) {
+    final withNotes = _local.where((x) => x.h.hasNote).toList();
+    if (withNotes.isEmpty) return const [];
+
+    final painter = TextPainter(
+      text: _span,
+      textAlign: widget.align,
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    )..layout(maxWidth: width);
+
+    final out = <({double y, ReaderHighlight h})>[];
+    for (final item in withNotes) {
+      final boxes = painter.getBoxesForSelection(
+        TextSelection(baseOffset: item.s, extentOffset: item.e),
+      );
+      if (boxes.isEmpty) continue;
+      final b = boxes.last;
+      out.add((y: (b.top + b.bottom) / 2 - 12, h: item.h));
+    }
+    painter.dispose();
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SelectableText.rich(
-      _span,
-      textAlign: widget.align,
-      textScaler: TextScaler.noScaling,
-      onTap: widget.onTap,
-      onSelectionChanged: (selection, cause) {
-        widget.onSelectionActive(!selection.isCollapsed);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final double textWidth = box.maxWidth - ReaderConfig.noteGutter;
+        final pins = _notePins(textWidth);
+
+        return Stack(
+          fit: StackFit.passthrough,
+          clipBehavior: Clip.none,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(right: ReaderConfig.noteGutter),
+              child: SelectableText.rich(
+                _span,
+                textAlign: widget.align,
+                textScaler: TextScaler.noScaling,
+                onTap: widget.onTap,
+                onSelectionChanged: (selection, cause) {
+                  widget.onSelectionActive(!selection.isCollapsed);
+                },
+                contextMenuBuilder: _buildMenu,
+              ),
+            ),
+
+            // the small note icons, in the margin to the right of the text
+            for (final pin in pins)
+              Positioned(
+                right: 0,
+                top: pin.y,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => widget.onTapHighlight(pin.h),
+                  child: SizedBox(
+                    width: ReaderConfig.noteGutter,
+                    height: 24,
+                    child: Center(
+                      child: Container(
+                        width: 16,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: kHighlightColors[
+                              pin.h.colorIndex % kHighlightColors.length],
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.sticky_note_2_outlined,
+                          size: 11,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
       },
-      contextMenuBuilder: _buildMenu,
     );
+  }
+
+  /// The selected words, without the spaces at the edges.
+  ({int a, int b})? _selectedRange(EditableTextState state) {
+    final sel = state.textEditingValue.selection;
+    var a = math.min(sel.start, sel.end);
+    var b = math.max(sel.start, sel.end);
+    if (a < 0 || b <= a) return null;
+
+    while (a < b && widget.text[a].trim().isEmpty) {
+      a++;
+    }
+    while (b > a && widget.text[b - 1].trim().isEmpty) {
+      b--;
+    }
+    if (b <= a) return null;
+    return (a: a, b: b);
   }
 
   Widget _buildMenu(BuildContext context, EditableTextState state) {
@@ -123,26 +218,25 @@ class _HighlightableTextState extends State<HighlightableText> {
     final p = widget.palette;
 
     void pick(int colorIndex) {
-      final sel = state.textEditingValue.selection;
-      var a = math.min(sel.start, sel.end);
-      var b = math.max(sel.start, sel.end);
-      if (a < 0 || b <= a) return;
-
-      // don't highlight the spaces at the edges
-      while (a < b && widget.text[a].trim().isEmpty) {
-        a++;
-      }
-      while (b > a && widget.text[b - 1].trim().isEmpty) {
-        b--;
-      }
-      if (b <= a) return;
-
+      final r = _selectedRange(state);
+      if (r == null) return;
       state.hideToolbar();
       widget.onHighlight(
-        widget.startChar + a,
-        widget.startChar + b,
+        widget.startChar + r.a,
+        widget.startChar + r.b,
         colorIndex,
-        widget.text.substring(a, b),
+        widget.text.substring(r.a, r.b),
+      );
+    }
+
+    void addNote() {
+      final r = _selectedRange(state);
+      if (r == null) return;
+      state.hideToolbar();
+      widget.onAddNote(
+        widget.startChar + r.a,
+        widget.startChar + r.b,
+        widget.text.substring(r.a, r.b),
       );
     }
 
@@ -165,6 +259,10 @@ class _HighlightableTextState extends State<HighlightableText> {
               HighlightColorRow(onPick: pick),
               const SizedBox(width: 4),
               Container(width: 1, height: 24, color: p.track),
+              IconButton(
+                icon: Icon(Icons.note_add_outlined, color: p.text, size: 20),
+                onPressed: addNote,
+              ),
               IconButton(
                 icon: Icon(Icons.copy_rounded, color: p.text, size: 20),
                 onPressed: () {

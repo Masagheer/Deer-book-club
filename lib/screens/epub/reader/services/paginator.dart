@@ -14,7 +14,11 @@ class Paginator {
     Size size,
     ReaderSettings settings,
   ) async {
-    final double textWidth = size.width - ReaderConfig.hPad * 2;
+      final double textWidth = size.width -
+        ReaderConfig.leftPad -
+        ReaderConfig.rightPad -
+        ReaderConfig.noteGutter;
+    // final double textWidth = size.width - ReaderConfig.hPad * 2;
     final double textHeight = math.max(
       120.0,
       size.height -

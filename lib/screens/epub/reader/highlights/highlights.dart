@@ -20,7 +20,7 @@ class ReaderHighlight {
   final int end;
   final int colorIndex;
   final String text;
-  final String? note; // used later by notes
+  final String? note;
   final DateTime createdAt;
 
   const ReaderHighlight({
@@ -33,12 +33,16 @@ class ReaderHighlight {
     this.note,
   });
 
+  bool get hasNote => note != null && note!.trim().isNotEmpty;
+
   ReaderHighlight copyWith({
     String? id,
     int? start,
     int? end,
     int? colorIndex,
     String? text,
+    String? note,
+    bool clearNote = false,
   }) {
     return ReaderHighlight(
       id: id ?? this.id,
@@ -46,7 +50,7 @@ class ReaderHighlight {
       end: end ?? this.end,
       colorIndex: colorIndex ?? this.colorIndex,
       text: text ?? this.text,
-      note: note,
+      note: clearNote ? null : (note ?? this.note),
       createdAt: createdAt,
     );
   }
@@ -100,6 +104,7 @@ List<ReaderHighlight> applyHighlight(
         id: '${e.id}b',
         start: added.end,
         text: e.text.substring(from),
+        clearNote: true, // the note stays with the first piece
       ));
     }
   }

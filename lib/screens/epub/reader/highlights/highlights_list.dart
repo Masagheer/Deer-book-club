@@ -56,60 +56,95 @@ class HighlightsList extends StatelessWidget {
           onTap: () => onOpenPage(page),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 4, 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // color bar
-                Container(
-                  width: 4,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: kHighlightColors[h.colorIndex % kHighlightColors.length],
-                    borderRadius: BorderRadius.circular(2),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // color bar
+                  Container(
+                    width: 4,
+                    decoration: BoxDecoration(
+                      color: kHighlightColors[
+                          h.colorIndex % kHighlightColors.length],
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (section.isNotEmpty)
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (section.isNotEmpty)
+                          Text(
+                            section,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.figtree(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: p.muted,
+                            ),
+                          ),
+                        const SizedBox(height: 3),
                         Text(
-                          section,
-                          maxLines: 1,
+                          h.text,
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.figtree(
+                            fontSize: 14,
+                            color: p.text,
+                          ),
+                        ),
+
+                        // the note, under the highlighted text
+                        if (h.hasNote) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: p.text.withOpacity(0.06),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(Icons.sticky_note_2_outlined,
+                                    size: 15, color: p.muted),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    h.note!,
+                                    maxLines: 5,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.figtree(
+                                      fontSize: 13,
+                                      color: p.text.withOpacity(0.85),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 6),
+                        Text(
+                          'page ${page + 1}  •  ${d.day}/${d.month}/${d.year}',
+                          style: GoogleFonts.figtree(
                             fontSize: 12,
-                            fontWeight: FontWeight.w600,
                             color: p.muted,
                           ),
                         ),
-                      const SizedBox(height: 3),
-                      Text(
-                        h.text,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.figtree(
-                          fontSize: 14,
-                          color: p.text,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'page ${page + 1}  •  ${d.day}/${d.month}/${d.year}',
-                        style: GoogleFonts.figtree(
-                          fontSize: 12,
-                          color: p.muted,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                IconButton(
-                  icon: Icon(Icons.delete_outline, color: p.muted),
-                  onPressed: () => onDelete(h),
-                ),
-              ],
+                  IconButton(
+                    icon: Icon(Icons.delete_outline, color: p.muted),
+                    onPressed: () => onDelete(h),
+                  ),
+                ],
+              ),
             ),
           ),
         );

@@ -13,6 +13,7 @@ class ReaderPageContent extends StatelessWidget {
   final List<ReaderHighlight> highlights;
   final void Function(int start, int end, int colorIndex, String text)
       onHighlight;
+  final void Function(int start, int end, String text) onAddNote;
   final void Function(ReaderHighlight) onTapHighlight;
   final VoidCallback onTap;
   final ValueChanged<bool> onSelectionActive;
@@ -24,6 +25,7 @@ class ReaderPageContent extends StatelessWidget {
     required this.settings,
     required this.highlights,
     required this.onHighlight,
+    required this.onAddNote,
     required this.onTapHighlight,
     required this.onTap,
     required this.onSelectionActive,
@@ -47,9 +49,9 @@ class ReaderPageContent extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          ReaderConfig.hPad,
+          ReaderConfig.leftPad,
           ReaderConfig.topPad,
-          ReaderConfig.hPad,
+          ReaderConfig.rightPad,
           0,
         ),
         child: Column(
@@ -91,7 +93,11 @@ class ReaderPageContent extends StatelessWidget {
                 },
               ),
             ),
-            footer,
+            // keeps the footer lined up with the text, not the note gutter
+            Padding(
+              padding: const EdgeInsets.only(right: ReaderConfig.noteGutter),
+              child: footer,
+            ),
           ],
         ),
       ),
@@ -108,9 +114,10 @@ class ReaderPageContent extends StatelessWidget {
     final int e = item.startChar + item.text.length;
     final mine = highlights.where((h) => h.end > s && h.start < e).toList();
 
-    // new key whenever its highlights change, so the selection resets
+    // new key whenever its highlights or notes change, so it redraws
     final signature = Object.hashAll(
-      mine.map((h) => Object.hash(h.id, h.start, h.end, h.colorIndex)),
+      mine.map((h) =>
+          Object.hash(h.id, h.start, h.end, h.colorIndex, h.note)),
     );
 
     return HighlightableText(
@@ -124,6 +131,7 @@ class ReaderPageContent extends StatelessWidget {
       palette: palette,
       highlights: mine,
       onHighlight: onHighlight,
+      onAddNote: onAddNote,
       onTapHighlight: onTapHighlight,
       onTap: onTap,
       onSelectionActive: onSelectionActive,
