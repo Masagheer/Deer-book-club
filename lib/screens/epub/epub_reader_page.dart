@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 
 import 'reader/bookmarks/bookmarks.dart';
+import 'reader/highlights/highlight_sheet.dart';
+import 'reader/highlights/highlights.dart';
 import 'reader/models/reader_models.dart';
 import 'reader/models/reader_settings.dart';
 import 'reader/reader_config.dart';
@@ -60,8 +62,14 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   Timer? _hideTimer;
   FooterMode _footerMode = FooterMode.pageOfTotal;
 
-  // bookmarks
+  // bookmarks + highlights
   List<ReaderBookmark> _bookmarks = [];
+  List<ReaderHighlight> _highlights = [];
+
+  // text selection bookkeeping (so a tap that dismisses a selection
+  // doesn't also flip the page or toggle the bars)
+  bool _selectionActive = false;
+  double _lastDownX = 0;
 
   String get _bookId => '${widget.book.id}';
   String get _posKey => 'epub_pos_${widget.book.id}';
@@ -110,6 +118,73 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     });
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_footerKey, _footerMode.index);
+  }
+
+  // ----------------------------------------------------------------
+  // TAPS
+  // ----------------------------------------------------------------
+
+  /// One place that decides what a tap on the page does.
+  void _handleTap(double dx) {
+    // a tap while text is selected only dismisses the selection
+    if (_selectionActive) {
+      _selectionActive = false;
+      FocusManager.instance.primaryFocus?.unfocus();
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    final width = MediaQuery.of(context).size.width;
+    final x = dx / width;
+    if (x < 0.25) {
+      _flip(-1);
+    } else if (x > 0.75) {
+      _flip(1);
+    } else {
+      _toggleBars(); // tap the middle: show / hide the bars
+    }
+  }
+
+  // ----------------------------------------------------------------
+  // HIGHLIGHTS
+  // ----------------------------------------------------------------
+
+  void _addHighlight(int start, int end, int colorIndex, String text) {
+    final h = ReaderHighlight(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      start: start,
+      end: end,
+      colorIndex: colorIndex,
+      text: text,
+      createdAt: DateTime.now(),
+    );
+    setState(() => _highlights = applyHighlight(_highlights, h));
+    HighlightStore.save(_bookId, _highlights);
+  }
+
+  void _recolorHighlight(ReaderHighlight h, int colorIndex) {
+    setState(() {
+      _highlights = [
+        for (final x in _highlights)
+          x.id == h.id ? x.copyWith(colorIndex: colorIndex) : x,
+      ];
+    });
+    HighlightStore.save(_bookId, _highlights);
+  }
+
+  void _deleteHighlight(ReaderHighlight h) {
+    setState(() => _highlights = _highlights.where((x) => x.id != h.id).toList());
+    HighlightStore.save(_bookId, _highlights);
+  }
+
+  void _openHighlightSheet(ReaderHighlight h) {
+    showHighlightSheet(
+      context: context,
+      palette: _settings.palette,
+      highlight: h,
+      onColor: (i) => _recolorHighlight(h, i),
+      onDelete: () => _deleteHighlight(h),
+    );
   }
 
   // ----------------------------------------------------------------
@@ -228,6 +303,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           FooterMode.values[(prefs.getInt(_footerKey) ?? 0).clamp(0, 2)];
       _settings = await ReaderSettings.load();
       _bookmarks = await BookmarkStore.load(_bookId);
+      _highlights = await HighlightStore.load(_bookId);
 
       if (!mounted) return;
 
@@ -302,6 +378,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   }
 
   void _onPageChanged(int index) {
+    _selectionActive = false;
     setState(() => _currentPage = index);
     _anchorChar = _pages[index].startChar;
     _saveProgress();
@@ -458,58 +535,59 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
           return _buildLoader('Preparing pages…', p);
         }
 
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: (details) {
-            final x = details.localPosition.dx / size.width;
-            if (x < 0.25) {
-              _flip(-1);
-            } else if (x > 0.75) {
-              _flip(1);
-            } else {
-              _toggleBars(); // tap the middle: show / hide the bars
-            }
-          },
-          child: PageView.builder(
-            key: ValueKey(_version),
-            controller: controller,
-            itemCount: _pages.length,
-            onPageChanged: _onPageChanged,
-            itemBuilder: (context, index) {
-              return AnimatedBuilder(
-                animation: controller,
-                builder: (context, child) {
-                  // how far this page is from the centre (0 = in view)
-                  double current = controller.initialPage.toDouble();
-                  if (controller.hasClients &&
-                      controller.position.haveDimensions) {
-                    current = controller.page ?? current;
-                  }
-                  final double d =
-                      (current - index).abs().clamp(0.0, 1.0).toDouble();
+        return Listener(
+          // remembers where the finger went down, for taps that the
+          // selectable text swallows
+          onPointerDown: (e) => _lastDownX = e.position.dx,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) => _handleTap(details.globalPosition.dx),
+            child: PageView.builder(
+              key: ValueKey(_version),
+              controller: controller,
+              itemCount: _pages.length,
+              onPageChanged: _onPageChanged,
+              itemBuilder: (context, index) {
+                return AnimatedBuilder(
+                  animation: controller,
+                  builder: (context, child) {
+                    // how far this page is from the centre (0 = in view)
+                    double current = controller.initialPage.toDouble();
+                    if (controller.hasClients &&
+                        controller.position.haveDimensions) {
+                      current = controller.page ?? current;
+                    }
+                    final double d =
+                        (current - index).abs().clamp(0.0, 1.0).toDouble();
 
-                  // the small transition: fade + shrink slightly while sliding
-                  return Opacity(
-                    opacity: 1 - d * 0.35,
-                    child: Transform.scale(
-                      scale: 1 - d * 0.05,
-                      child: child,
+                    // the small transition: fade + shrink slightly while sliding
+                    return Opacity(
+                      opacity: 1 - d * 0.35,
+                      child: Transform.scale(
+                        scale: 1 - d * 0.05,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: ReaderPageContent(
+                    page: _pages[index],
+                    settings: _settings,
+                    highlights: _highlights,
+                    onHighlight: _addHighlight,
+                    onTapHighlight: _openHighlightSheet,
+                    onTap: () => _handleTap(_lastDownX),
+                    onSelectionActive: (active) => _selectionActive = active,
+                    footer: ReaderFooter(
+                      palette: p,
+                      mode: _footerMode,
+                      pageIndex: index,
+                      pages: _pages,
+                      onTap: _cycleFooter,
                     ),
-                  );
-                },
-                child: ReaderPageContent(
-                  page: _pages[index],
-                  settings: _settings,
-                  footer: ReaderFooter(
-                    palette: p,
-                    mode: _footerMode,
-                    pageIndex: index,
-                    pages: _pages,
-                    onTap: _cycleFooter,
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         );
       },

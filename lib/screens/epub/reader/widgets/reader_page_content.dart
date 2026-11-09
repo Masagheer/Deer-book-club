@@ -1,20 +1,32 @@
 import 'package:flutter/material.dart';
 
+import '../highlights/highlightable_text.dart';
+import '../highlights/highlights.dart';
 import '../models/reader_models.dart';
 import '../models/reader_settings.dart';
 import '../reader_config.dart';
-import 'page_text.dart';
 
 /// One page: the text, with the footer strip underneath.
 class ReaderPageContent extends StatelessWidget {
   final ReaderPage page;
   final ReaderSettings settings;
+  final List<ReaderHighlight> highlights;
+  final void Function(int start, int end, int colorIndex, String text)
+      onHighlight;
+  final void Function(ReaderHighlight) onTapHighlight;
+  final VoidCallback onTap;
+  final ValueChanged<bool> onSelectionActive;
   final Widget footer;
 
   const ReaderPageContent({
     super.key,
     required this.page,
     required this.settings,
+    required this.highlights,
+    required this.onHighlight,
+    required this.onTapHighlight,
+    required this.onTap,
+    required this.onSelectionActive,
     required this.footer,
   });
 
@@ -23,23 +35,31 @@ class ReaderPageContent extends StatelessWidget {
     final bool justify = settings.align == ReaderAlign.justify;
     final body = settings.bodyStyle;
     final heading = settings.headingStyle;
+    final palette = settings.palette;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        ReaderConfig.hPad,
-        ReaderConfig.topPad,
-        ReaderConfig.hPad,
-        0,
+    return Theme(
+      data: Theme.of(context).copyWith(
+        textSelectionTheme: TextSelectionThemeData(
+          cursorColor: ReaderConfig.accent,
+          selectionColor: ReaderConfig.accent.withOpacity(0.28),
+          selectionHandleColor: ReaderConfig.accent,
+        ),
       ),
-      child: Column(
-        children: [
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                return ClipRect(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          ReaderConfig.hPad,
+          ReaderConfig.topPad,
+          ReaderConfig.hPad,
+          0,
+        ),
+        child: Column(
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
                   // if a page is ever too tall, shrink it a little
                   // instead of cutting text off
-                  child: FittedBox(
+                  return FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.topLeft,
                     child: SizedBox(
@@ -57,30 +77,56 @@ class ReaderPageContent extends StatelessWidget {
                                         ? ReaderConfig.headingGap
                                         : ReaderConfig.paraGap),
                               ),
-                              child: PageText(
-                                text: page.items[i].text,
-                                style: page.items[i].heading ? heading : body,
-                                align: (page.items[i].heading ||
-                                        page.items[i].center)
-                                    ? TextAlign.center
-                                    : (justify
-                                        ? TextAlign.justify
-                                        : TextAlign.left),
-                                justifyAllLines:
-                                    justify && page.items[i].continues,
+                              child: _item(
+                                page.items[i],
+                                page.items[i].heading ? heading : body,
+                                justify,
+                                palette,
                               ),
                             ),
                         ],
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
-          footer,
-        ],
+            footer,
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _item(
+    ReaderPageItem item,
+    TextStyle style,
+    bool justify,
+    ReaderPalette palette,
+  ) {
+    final int s = item.startChar;
+    final int e = item.startChar + item.text.length;
+    final mine = highlights.where((h) => h.end > s && h.start < e).toList();
+
+    // new key whenever its highlights change, so the selection resets
+    final signature = Object.hashAll(
+      mine.map((h) => Object.hash(h.id, h.start, h.end, h.colorIndex)),
+    );
+
+    return HighlightableText(
+      key: ValueKey('$s|$signature'),
+      text: item.text,
+      startChar: s,
+      style: style,
+      align: (item.heading || item.center)
+          ? TextAlign.center
+          : (justify ? TextAlign.justify : TextAlign.left),
+      palette: palette,
+      highlights: mine,
+      onHighlight: onHighlight,
+      onTapHighlight: onTapHighlight,
+      onTap: onTap,
+      onSelectionActive: onSelectionActive,
     );
   }
 }
