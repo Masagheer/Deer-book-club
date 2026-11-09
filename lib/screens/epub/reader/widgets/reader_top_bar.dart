@@ -10,6 +10,7 @@ class ReaderTopBar extends StatelessWidget {
   final bool bookmarked;
   final VoidCallback onBack;
   final VoidCallback? onBookmark;
+  final VoidCallback? onSearch;
   final VoidCallback? onSettings;
   final VoidCallback? onChapters;
 
@@ -20,6 +21,7 @@ class ReaderTopBar extends StatelessWidget {
     required this.bookmarked,
     required this.onBack,
     required this.onBookmark,
+    required this.onSearch,
     required this.onSettings,
     required this.onChapters,
   });
@@ -58,6 +60,10 @@ class ReaderTopBar extends StatelessWidget {
                     color: palette.text,
                   ),
                 ),
+              ),
+              IconButton(
+                icon: Icon(Icons.search, color: palette.text),
+                onPressed: onSearch,
               ),
               IconButton(
                 icon: Icon(

@@ -15,6 +15,7 @@ class HighlightableText extends StatefulWidget {
   final TextAlign align;
   final ReaderPalette palette;
   final List<ReaderHighlight> highlights; // already limited to this text
+  final ({int start, int end})? searchHit; // the word you searched for
   final void Function(int start, int end, int colorIndex, String text)
       onHighlight;
   final void Function(int start, int end, String text) onAddNote;
@@ -30,6 +31,7 @@ class HighlightableText extends StatefulWidget {
     required this.align,
     required this.palette,
     required this.highlights,
+    required this.searchHit,
     required this.onHighlight,
     required this.onAddNote,
     required this.onTapHighlight,
@@ -86,25 +88,65 @@ class _HighlightableTextState extends State<HighlightableText> {
     local.sort((a, b) => a.s.compareTo(b.s));
     _local = local;
 
-    final children = <InlineSpan>[];
-    int pos = 0;
-    for (final item in local) {
-      if (item.s < pos) continue; // safety: never overlap
-      if (item.s > pos) {
-        children.add(TextSpan(text: text.substring(pos, item.s)));
+    // the searched word, as a position inside this text
+    int? hitS;
+    int? hitE;
+    final hit = widget.searchHit;
+    if (hit != null) {
+      final s = math.max(0, hit.start - from);
+      final e = math.min(text.length, hit.end - from);
+      if (e > s) {
+        hitS = s;
+        hitE = e;
       }
-      final rec = TapGestureRecognizer()
-        ..onTap = () => widget.onTapHighlight(item.h);
-      _recognizers.add(rec);
+    }
+
+    // cut the text wherever a highlight or the search hit starts / ends
+    final cuts = <int>{0, text.length};
+    for (final item in local) {
+      cuts
+        ..add(item.s)
+        ..add(item.e);
+    }
+    if (hitS != null && hitE != null) {
+      cuts
+        ..add(hitS)
+        ..add(hitE);
+    }
+    final points = cuts.toList()..sort();
+
+    final children = <InlineSpan>[];
+    for (int i = 0; i < points.length - 1; i++) {
+      final a = points[i];
+      final b = points[i + 1];
+      if (b <= a) continue;
+
+      ReaderHighlight? covering;
+      for (final item in local) {
+        if (item.s <= a && item.e >= b) {
+          covering = item.h;
+          break;
+        }
+      }
+      final inHit = hitS != null && hitE != null && a >= hitS && b <= hitE;
+
+      Color? bg;
+      TapGestureRecognizer? rec;
+      if (covering != null) {
+        final target = covering;
+        bg = highlightBackground(target.colorIndex);
+        rec = TapGestureRecognizer()
+          ..onTap = () => widget.onTapHighlight(target);
+        _recognizers.add(rec);
+      }
+      if (inHit) bg = ReaderConfig.searchHit;
+
       children.add(TextSpan(
-        text: text.substring(item.s, item.e),
-        style:
-            TextStyle(backgroundColor: highlightBackground(item.h.colorIndex)),
+        text: text.substring(a, b),
+        style: bg == null ? null : TextStyle(backgroundColor: bg),
         recognizer: rec,
       ));
-      pos = item.e;
     }
-    if (pos < text.length) children.add(TextSpan(text: text.substring(pos)));
 
     return TextSpan(style: widget.style, children: children);
   }

@@ -11,6 +11,7 @@ class ReaderPageContent extends StatelessWidget {
   final ReaderPage page;
   final ReaderSettings settings;
   final List<ReaderHighlight> highlights;
+  final ({int start, int end})? searchHit;
   final void Function(int start, int end, int colorIndex, String text)
       onHighlight;
   final void Function(int start, int end, String text) onAddNote;
@@ -24,6 +25,7 @@ class ReaderPageContent extends StatelessWidget {
     required this.page,
     required this.settings,
     required this.highlights,
+    required this.searchHit,
     required this.onHighlight,
     required this.onAddNote,
     required this.onTapHighlight,
@@ -114,10 +116,19 @@ class ReaderPageContent extends StatelessWidget {
     final int e = item.startChar + item.text.length;
     final mine = highlights.where((h) => h.end > s && h.start < e).toList();
 
-    // new key whenever its highlights or notes change, so it redraws
-    final signature = Object.hashAll(
-      mine.map((h) =>
-          Object.hash(h.id, h.start, h.end, h.colorIndex, h.note)),
+    // only pass the search hit to the text it touches
+    ({int start, int end})? hit;
+    final sh = searchHit;
+    if (sh != null && sh.end > s && sh.start < e) hit = sh;
+
+    // new key whenever its highlights, notes or search hit change
+    final signature = Object.hash(
+      Object.hashAll(
+        mine.map((h) =>
+            Object.hash(h.id, h.start, h.end, h.colorIndex, h.note)),
+      ),
+      hit?.start,
+      hit?.end,
     );
 
     return HighlightableText(
@@ -130,6 +141,7 @@ class ReaderPageContent extends StatelessWidget {
           : (justify ? TextAlign.justify : TextAlign.left),
       palette: palette,
       highlights: mine,
+      searchHit: hit,
       onHighlight: onHighlight,
       onAddNote: onAddNote,
       onTapHighlight: onTapHighlight,

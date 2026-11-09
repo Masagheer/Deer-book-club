@@ -24,6 +24,8 @@ import 'reader/widgets/reader_page_content.dart';
 import 'reader/widgets/reader_settings_popup.dart';
 import 'reader/widgets/reader_top_bar.dart';
 import 'reader/highlights/note_sheet.dart';
+import 'reader/search/search_page.dart';
+import 'reader/search/search_service.dart';
 
 class EpubReaderPage extends StatefulWidget {
   final Book book;
@@ -71,6 +73,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   // doesn't also flip the page or toggle the bars)
   bool _selectionActive = false;
   double _lastDownX = 0;
+  // search: the word to highlight on the page, and the last thing typed
+  ({int start, int end})? _searchHit;
+  String _lastQuery = '';
 
   String get _bookId => '${widget.book.id}';
   String get _posKey => 'epub_pos_${widget.book.id}';
@@ -127,6 +132,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
   /// One place that decides what a tap on the page does.
   void _handleTap(double dx) {
+    if (_searchHit != null) setState(() => _searchHit = null);
     // a tap while text is selected only dismisses the selection
     if (_selectionActive) {
       _selectionActive = false;
@@ -229,6 +235,41 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     setState(() => _highlights = applyHighlight(_highlights, h));
     HighlightStore.save(_bookId, _highlights);
     _openNoteSheet(h);
+  }
+
+  // ----------------------------------------------------------------
+  // SEARCH
+  // ----------------------------------------------------------------
+
+  Future<void> _openSearch() async {
+    _hideTimer?.cancel();
+    final result = await Navigator.push<SearchResult>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReaderSearchPage(
+          palette: _settings.palette,
+          chapters: _chapters,
+          pages: _pages,
+          sectionOf: _sectionTitle,
+          initialQuery: _lastQuery,
+          onQuery: (q) => _lastQuery = q,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+    if (result == null) {
+      _restartHideTimer();
+      return;
+    }
+
+    // go to the page and mark the word, with the bars out of the way
+    final page = Paginator.pageForChar(_pages, result.start);
+    setState(() {
+      _searchHit = (start: result.start, end: result.end);
+      _barsVisible = false;
+    });
+    if (page != _currentPage) _pageController?.jumpToPage(page);
   }
 
   // ----------------------------------------------------------------
@@ -423,7 +464,14 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
   void _onPageChanged(int index) {
     _selectionActive = false;
-    setState(() => _currentPage = index);
+    setState(() {
+      _currentPage = index;
+      // leaving the page with the search mark removes it
+      final hit = _searchHit;
+      if (hit != null && Paginator.pageForChar(_pages, hit.start) != index) {
+        _searchHit = null;
+      }
+    });
     _anchorChar = _pages[index].startChar;
     _saveProgress();
   }
@@ -516,6 +564,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
               bookmarked: bookmarked,
               onBack: () => Navigator.pop(context),
               onBookmark: _pages.isEmpty ? null : _toggleBookmark,
+              onSearch: _pages.isEmpty ? null : _openSearch,
               onSettings: _pages.isEmpty ? null : _openSettings,
               onChapters: _pages.isEmpty
                   ? null
@@ -621,6 +670,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                     page: _pages[index],
                     settings: _settings,
                     highlights: _highlights,
+                    searchHit: _searchHit,
                     onHighlight: _addHighlight,
                     onAddNote: _addHighlightWithNote,
                     onTapHighlight: _openHighlightSheet,

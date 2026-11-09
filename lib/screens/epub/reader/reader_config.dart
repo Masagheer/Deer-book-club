@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 class ReaderConfig {
   static const Color accent = Color(0xFFE74265);
   static const Color accentColor = accent;
+    static const Color searchHit = Color(0x80FF9800); // the "you searched this" highlight
 
   // base text size and spacing (the settings scale these)
   static const double baseFontSize = 17;
