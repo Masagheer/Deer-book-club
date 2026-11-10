@@ -9,7 +9,6 @@ import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/go_back_button.dart';
 
 // Set New password
-
 class SetNewPassword extends StatefulWidget {
   const SetNewPassword({super.key});
 
@@ -20,15 +19,42 @@ class SetNewPassword extends StatefulWidget {
 class _SetNewPasswordState extends State<SetNewPassword> {
   final passwordController = TextEditingController();
 
-  Future<void> updatePassword() async {
-    try {
-      print("CURRENT SESSION: ${Supabase.instance.client.auth.currentSession}");
-      print("CURRENT USER: ${Supabase.instance.client.auth.currentUser}");
+  String? passwordError;
+  bool _loading = false;
 
+  @override
+  void dispose() {
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  void _showMessage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  bool validatePassword() {
+    setState(() {
+      passwordError = passwordController.text.length < 6
+          ? "Password must be at least 6 characters"
+          : null;
+    });
+    return passwordError == null;
+  }
+
+  Future<void> updatePassword() async {
+    if (_loading) return;
+
+    FocusScope.of(context).unfocus();
+
+    if (!validatePassword()) return;
+
+    setState(() => _loading = true);
+    try {
       await Supabase.instance.client.auth.updateUser(
-        UserAttributes(
-          password: passwordController.text,
-        ),
+        UserAttributes(password: passwordController.text),
       );
 
       if (!mounted) return;
@@ -41,33 +67,20 @@ class _SetNewPasswordState extends State<SetNewPassword> {
         onPressed: () {
           Navigator.pushAndRemoveUntil(
             context,
-            MaterialPageRoute(
-              builder: (context) => const HomePage(),
-            ),
+            MaterialPageRoute(builder: (context) => const HomePage()),
             (route) => false,
           );
         },
       );
     } on AuthException catch (e) {
-      print("PASSWORD UPDATE ERROR: ${e.message}");
-
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.message),
-        ),
-      );
+      // Server-side errors (e.g. same as old password, weak password)
+      // show under the field too
+      setState(() => passwordError = e.message);
     } catch (e) {
-      print("UNKNOWN PASSWORD ERROR: $e");
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Something went wrong."),
-        ),
-      );
+      _showMessage("Something went wrong.");
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -85,9 +98,7 @@ class _SetNewPasswordState extends State<SetNewPassword> {
 
               GoBackButton(
                 label: "Go Back",
-                onPressed: () {
-                  Navigator.pop(context);
-                },
+                onPressed: () => Navigator.pop(context),
               ),
 
               const SizedBox(height: 25),
@@ -103,26 +114,15 @@ class _SetNewPasswordState extends State<SetNewPassword> {
                 label: "Password",
                 textController: passwordController,
                 obscureText: true,
+                enableError: passwordError != null,
+                errorMessage: passwordError,
               ),
 
               const SizedBox(height: 10),
 
               GradientButton(
-                label: "Update Password",
-                onPressed: () async {
-                  if (passwordController.text.length < 6) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          "Password must be at least 6 characters",
-                        ),
-                      ),
-                    );
-                    return;
-                  }
-
-                  await updatePassword();
-                },
+                label: _loading ? "Updating..." : "Update Password",
+                onPressed: updatePassword,
               ),
             ],
           ),
