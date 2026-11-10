@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../comments/comment_models.dart';
 import '../highlights/highlightable_text.dart';
 import '../highlights/highlights.dart';
 import '../models/reader_models.dart';
@@ -11,11 +12,14 @@ class ReaderPageContent extends StatelessWidget {
   final ReaderPage page;
   final ReaderSettings settings;
   final List<ReaderHighlight> highlights;
+  final List<CommentThread> threads;
   final ({int start, int end})? searchHit;
   final void Function(int start, int end, int colorIndex, String text)
       onHighlight;
   final void Function(int start, int end, String text) onAddNote;
+  final void Function(int start, int end, String text) onComment;
   final void Function(ReaderHighlight) onTapHighlight;
+  final void Function(CommentThread) onTapThread;
   final VoidCallback onTap;
   final ValueChanged<bool> onSelectionActive;
   final Widget footer;
@@ -25,10 +29,13 @@ class ReaderPageContent extends StatelessWidget {
     required this.page,
     required this.settings,
     required this.highlights,
+    required this.threads,
     required this.searchHit,
     required this.onHighlight,
     required this.onAddNote,
+    required this.onComment,
     required this.onTapHighlight,
+    required this.onTapThread,
     required this.onTap,
     required this.onSelectionActive,
     required this.footer,
@@ -115,17 +122,21 @@ class ReaderPageContent extends StatelessWidget {
     final int s = item.startChar;
     final int e = item.startChar + item.text.length;
     final mine = highlights.where((h) => h.end > s && h.start < e).toList();
+    final myThreads = threads.where((t) => t.end > s && t.start < e).toList();
 
     // only pass the search hit to the text it touches
     ({int start, int end})? hit;
     final sh = searchHit;
     if (sh != null && sh.end > s && sh.start < e) hit = sh;
 
-    // new key whenever its highlights, notes or search hit change
+    // new key whenever highlights, notes, comments or the search hit change
     final signature = Object.hash(
       Object.hashAll(
         mine.map((h) =>
             Object.hash(h.id, h.start, h.end, h.colorIndex, h.note)),
+      ),
+      Object.hashAll(
+        myThreads.map((t) => Object.hash(t.id, t.start, t.end, t.count)),
       ),
       hit?.start,
       hit?.end,
@@ -141,10 +152,13 @@ class ReaderPageContent extends StatelessWidget {
           : (justify ? TextAlign.justify : TextAlign.left),
       palette: palette,
       highlights: mine,
+      threads: myThreads,
       searchHit: hit,
       onHighlight: onHighlight,
       onAddNote: onAddNote,
+      onComment: onComment,
       onTapHighlight: onTapHighlight,
+      onTapThread: onTapThread,
       onTap: onTap,
       onSelectionActive: onSelectionActive,
     );

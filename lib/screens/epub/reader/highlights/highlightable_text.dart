@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../comments/comment_models.dart';
 import '../models/reader_settings.dart';
 import '../reader_config.dart';
 import 'highlight_colors.dart';
@@ -15,11 +16,14 @@ class HighlightableText extends StatefulWidget {
   final TextAlign align;
   final ReaderPalette palette;
   final List<ReaderHighlight> highlights; // already limited to this text
+  final List<CommentThread> threads; // already limited to this text
   final ({int start, int end})? searchHit; // the word you searched for
   final void Function(int start, int end, int colorIndex, String text)
       onHighlight;
   final void Function(int start, int end, String text) onAddNote;
+  final void Function(int start, int end, String text) onComment;
   final void Function(ReaderHighlight) onTapHighlight;
+  final void Function(CommentThread) onTapThread;
   final VoidCallback onTap;
   final ValueChanged<bool> onSelectionActive;
 
@@ -31,10 +35,13 @@ class HighlightableText extends StatefulWidget {
     required this.align,
     required this.palette,
     required this.highlights,
+    required this.threads,
     required this.searchHit,
     required this.onHighlight,
     required this.onAddNote,
+    required this.onComment,
     required this.onTapHighlight,
+    required this.onTapThread,
     required this.onTap,
     required this.onSelectionActive,
   });
@@ -46,6 +53,7 @@ class HighlightableText extends StatefulWidget {
 class _HighlightableTextState extends State<HighlightableText> {
   final List<TapGestureRecognizer> _recognizers = [];
   List<({ReaderHighlight h, int s, int e})> _local = [];
+  List<({CommentThread t, int s, int e})> _threadLocal = [];
   late TextSpan _span;
 
   @override
@@ -88,6 +96,16 @@ class _HighlightableTextState extends State<HighlightableText> {
     local.sort((a, b) => a.s.compareTo(b.s));
     _local = local;
 
+    // commented passages, the same way
+    final tLocal = <({CommentThread t, int s, int e})>[];
+    for (final t in widget.threads) {
+      final s = math.max(0, t.start - from);
+      final e = math.min(text.length, t.end - from);
+      if (e > s) tLocal.add((t: t, s: s, e: e));
+    }
+    tLocal.sort((a, b) => a.s.compareTo(b.s));
+    _threadLocal = tLocal;
+
     // the searched word, as a position inside this text
     int? hitS;
     int? hitE;
@@ -101,9 +119,14 @@ class _HighlightableTextState extends State<HighlightableText> {
       }
     }
 
-    // cut the text wherever a highlight or the search hit starts / ends
+    // cut the text wherever a highlight, comment or search hit starts / ends
     final cuts = <int>{0, text.length};
     for (final item in local) {
+      cuts
+        ..add(item.s)
+        ..add(item.e);
+    }
+    for (final item in tLocal) {
       cuts
         ..add(item.s)
         ..add(item.e);
@@ -129,6 +152,7 @@ class _HighlightableTextState extends State<HighlightableText> {
         }
       }
       final inHit = hitS != null && hitE != null && a >= hitS && b <= hitE;
+      final inThread = tLocal.any((x) => x.s <= a && x.e >= b);
 
       Color? bg;
       TapGestureRecognizer? rec;
@@ -141,9 +165,20 @@ class _HighlightableTextState extends State<HighlightableText> {
       }
       if (inHit) bg = ReaderConfig.searchHit;
 
+      TextStyle? style;
+      if (bg != null || inThread) {
+        style = TextStyle(
+          backgroundColor: bg,
+          decoration: inThread ? TextDecoration.underline : null,
+          decorationStyle: TextDecorationStyle.dotted,
+          decorationColor: ReaderConfig.accent,
+          decorationThickness: 1.6,
+        );
+      }
+
       children.add(TextSpan(
         text: text.substring(a, b),
-        style: bg == null ? null : TextStyle(backgroundColor: bg),
+        style: style,
         recognizer: rec,
       ));
     }
@@ -151,10 +186,15 @@ class _HighlightableTextState extends State<HighlightableText> {
     return TextSpan(style: widget.style, children: children);
   }
 
-  /// Where each note icon goes: level with the last line of its highlight.
-  List<({double y, ReaderHighlight h})> _notePins(double width) {
+  /// Where the margin icons go: level with the last line of their passage.
+  ({
+    List<({double y, ReaderHighlight h})> notes,
+    List<({double y, CommentThread t})> chats,
+  }) _pins(double width) {
     final withNotes = _local.where((x) => x.h.hasNote).toList();
-    if (withNotes.isEmpty) return const [];
+    if (withNotes.isEmpty && _threadLocal.isEmpty) {
+      return (notes: const [], chats: const []);
+    }
 
     final painter = TextPainter(
       text: _span,
@@ -163,17 +203,57 @@ class _HighlightableTextState extends State<HighlightableText> {
       textScaler: TextScaler.noScaling,
     )..layout(maxWidth: width);
 
-    final out = <({double y, ReaderHighlight h})>[];
-    for (final item in withNotes) {
+    double? yFor(int s, int e) {
       final boxes = painter.getBoxesForSelection(
-        TextSelection(baseOffset: item.s, extentOffset: item.e),
+        TextSelection(baseOffset: s, extentOffset: e),
       );
-      if (boxes.isEmpty) continue;
+      if (boxes.isEmpty) return null;
       final b = boxes.last;
-      out.add((y: (b.top + b.bottom) / 2 - 12, h: item.h));
+      return (b.top + b.bottom) / 2 - 12;
     }
+
+    final used = <double>[];
+    final notes = <({double y, ReaderHighlight h})>[];
+    for (final item in withNotes) {
+      final y = yFor(item.s, item.e);
+      if (y == null) continue;
+      notes.add((y: y, h: item.h));
+      used.add(y);
+    }
+
+    // chat icons step down if they would land on another icon
+    // final chats = <({double y, CommentThread t})>[];
+    // for (final item in _threadLocal) {
+    //   var y = yFor(item.s, item.e);
+    //   if (y == null) continue;
+    //   while (used.any((u) => (u - y!).abs() < 20)) {
+    //     y += 22;
+    //   }
+    //   used.add(y!);
+    //   chats.add((y: y, t: item.t));
+    // }
+
+    // chat icons step down if they would land on another icon
+    final chats = <({double y, CommentThread t})>[];
+
+    for (final item in _threadLocal) {
+      final initialY = yFor(item.s, item.e);
+
+      if (initialY == null) continue;
+
+      var y = initialY;
+
+      while (used.any((u) => (u - y).abs() < 20)) {
+        y += 22;
+      }
+
+      used.add(y);
+
+      chats.add((y: y, t: item.t));
+    }
+
     painter.dispose();
-    return out;
+    return (notes: notes, chats: chats);
   }
 
   @override
@@ -181,7 +261,7 @@ class _HighlightableTextState extends State<HighlightableText> {
     return LayoutBuilder(
       builder: (context, box) {
         final double textWidth = box.maxWidth - ReaderConfig.noteGutter;
-        final pins = _notePins(textWidth);
+        final pins = _pins(textWidth);
 
         return Stack(
           fit: StackFit.passthrough,
@@ -201,8 +281,8 @@ class _HighlightableTextState extends State<HighlightableText> {
               ),
             ),
 
-            // the small note icons, in the margin to the right of the text
-            for (final pin in pins)
+            // note icons, in the margin to the right of the text
+            for (final pin in pins.notes)
               Positioned(
                 right: 0,
                 top: pin.y,
@@ -225,6 +305,48 @@ class _HighlightableTextState extends State<HighlightableText> {
                           Icons.sticky_note_2_outlined,
                           size: 11,
                           color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+            // chat icons: open the comments for that passage
+            for (final pin in pins.chats)
+              Positioned(
+                right: 0,
+                top: pin.y,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => widget.onTapThread(pin.t),
+                  child: SizedBox(
+                    width: ReaderConfig.noteGutter,
+                    height: 24,
+                    child: Center(
+                      child: Container(
+                        width: 16,
+                        height: 16,
+                        decoration: const BoxDecoration(
+                          color: ReaderConfig.accent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: pin.t.count > 1
+                              ? Text(
+                                  pin.t.count > 9 ? '9+' : '${pin.t.count}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.chat_bubble,
+                                  size: 9,
+                                  color: Colors.white,
+                                ),
                         ),
                       ),
                     ),
@@ -282,6 +404,24 @@ class _HighlightableTextState extends State<HighlightableText> {
       );
     }
 
+    void comment() {
+      final r = _selectedRange(state);
+      if (r == null) return;
+      state.hideToolbar();
+      widget.onComment(
+        widget.startChar + r.a,
+        widget.startChar + r.b,
+        widget.text.substring(r.a, r.b),
+      );
+    }
+
+    Widget action(IconData icon, VoidCallback onTap) => IconButton(
+          icon: Icon(icon, color: p.text, size: 20),
+          onPressed: onTap,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+        );
+
     return CustomSingleChildLayout(
       delegate: TextSelectionToolbarLayoutDelegate(
         anchorAbove: anchors.primaryAnchor - const Offset(0, 10),
@@ -294,24 +434,19 @@ class _HighlightableTextState extends State<HighlightableText> {
         surfaceTintColor: Colors.transparent,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              HighlightColorRow(onPick: pick),
-              const SizedBox(width: 4),
+              HighlightColorRow(onPick: pick, size: 24),
+              const SizedBox(width: 2),
               Container(width: 1, height: 24, color: p.track),
-              IconButton(
-                icon: Icon(Icons.note_add_outlined, color: p.text, size: 20),
-                onPressed: addNote,
-              ),
-              IconButton(
-                icon: Icon(Icons.copy_rounded, color: p.text, size: 20),
-                onPressed: () {
-                  state.copySelection(SelectionChangedCause.toolbar);
-                  state.hideToolbar();
-                },
-              ),
+              action(Icons.note_add_outlined, addNote),
+              action(Icons.chat_bubble_outline, comment),
+              action(Icons.copy_rounded, () {
+                state.copySelection(SelectionChangedCause.toolbar);
+                state.hideToolbar();
+              }),
             ],
           ),
         ),

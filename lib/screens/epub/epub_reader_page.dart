@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:deer_bookclub_app/models/book.dart';
 
@@ -26,6 +27,9 @@ import 'reader/widgets/reader_top_bar.dart';
 import 'reader/highlights/note_sheet.dart';
 import 'reader/search/search_page.dart';
 import 'reader/search/search_service.dart';
+import 'reader/comments/comment_models.dart';
+import 'reader/comments/comment_service.dart';
+import 'reader/comments/comment_sheet.dart';
 
 class EpubReaderPage extends StatefulWidget {
   final Book book;
@@ -76,6 +80,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   // search: the word to highlight on the page, and the last thing typed
   ({int start, int end})? _searchHit;
   String _lastQuery = '';
+  // comments (shared with the bookclub)
+  List<CommentThread> _threads = [];
+  RealtimeChannel? _commentChannel;
+  Timer? _threadReload;
 
   String get _bookId => '${widget.book.id}';
   String get _posKey => 'epub_pos_${widget.book.id}';
@@ -93,6 +101,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     _relayoutTimer?.cancel();
     _saveProgress();
     _pageController?.dispose();
+    _threadReload?.cancel();
+    CommentService.stopWatching(_commentChannel);
     super.dispose();
   }
 
@@ -235,6 +245,83 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     setState(() => _highlights = applyHighlight(_highlights, h));
     HighlightStore.save(_bookId, _highlights);
     _openNoteSheet(h);
+  }
+
+  // ----------------------------------------------------------------
+  // COMMENTS
+  // ----------------------------------------------------------------
+
+  Future<void> _loadThreads() async {
+    try {
+      final list = await CommentService.loadThreads(_bookId);
+      debugPrint('COMMENT THREADS LOADED: ${list.length}');
+      if (!mounted) return;
+      setState(() => _threads = list);
+    } catch (e) {
+      debugPrint('COMMENT THREADS ERROR: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Comments: $e')),
+      );
+    }
+  }
+
+  // Future<void> _loadThreads() async {
+  //   try {
+  //     final list = await CommentService.loadThreads(_bookId);
+  //     if (!mounted) return;
+  //     setState(() => _threads = list);
+  //   } catch (e) {
+  //     debugPrint('COMMENT THREADS ERROR: $e');
+  //   }
+  // }
+
+  void _scheduleThreadReload() {
+    _threadReload?.cancel();
+    _threadReload = Timer(const Duration(milliseconds: 400), _loadThreads);
+  }
+
+  /// From the selection menu: comment on the selected passage.
+  void _commentOnSelection(int start, int end, String text) {
+    // overlapping an existing conversation joins it
+    CommentThread? existing;
+    for (final t in _threads) {
+      if (t.start < end && t.end > start) {
+        existing = t;
+        break;
+      }
+    }
+    _showThread(
+      thread: existing,
+      draft: existing == null ? (start: start, end: end, quote: text) : null,
+    );
+  }
+
+  Future<void> _showThread({
+    CommentThread? thread,
+    ({int start, int end, String quote})? draft,
+  }) async {
+    final clubId = widget.book.bookclubId;
+    if (clubId == null || clubId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Comments need a bookclub book.')),
+      );
+      return;
+    }
+
+    _hideTimer?.cancel();
+    await showCommentSheet(
+      context: context,
+      palette: _settings.palette,
+      bookId: _bookId,
+      bookclubId: clubId,
+      thread: thread,
+      draft: draft,
+    );
+    if (mounted) {
+      _loadThreads(); // refresh icons and counts
+      _restartHideTimer();
+    }
   }
 
   // ----------------------------------------------------------------
@@ -670,6 +757,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
                     page: _pages[index],
                     settings: _settings,
                     highlights: _highlights,
+                    threads: _threads,
+                    onComment: _commentOnSelection,
+                    onTapThread: (t) => _showThread(thread: t),
                     searchHit: _searchHit,
                     onHighlight: _addHighlight,
                     onAddNote: _addHighlightWithNote,

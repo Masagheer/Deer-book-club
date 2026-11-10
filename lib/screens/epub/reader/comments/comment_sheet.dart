@@ -1,0 +1,618 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../models/reader_settings.dart';
+import '../reader_config.dart';
+import 'comment_models.dart';
+import 'comment_service.dart';
+
+/// Opens the comments for a passage. Pass an existing [thread], or a
+/// [draft] for a passage nobody has commented on yet.
+Future<void> showCommentSheet({
+  required BuildContext context,
+  required ReaderPalette palette,
+  required String bookId,
+  required String bookclubId,
+  CommentThread? thread,
+  ({int start, int end, String quote})? draft,
+}) {
+  return showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _CommentSheet(
+      palette: palette,
+      bookId: bookId,
+      bookclubId: bookclubId,
+      thread: thread,
+      draft: draft,
+    ),
+  );
+}
+
+class _CommentSheet extends StatefulWidget {
+  final ReaderPalette palette;
+  final String bookId;
+  final String bookclubId;
+  final CommentThread? thread;
+  final ({int start, int end, String quote})? draft;
+
+  const _CommentSheet({
+    required this.palette,
+    required this.bookId,
+    required this.bookclubId,
+    required this.thread,
+    required this.draft,
+  });
+
+  @override
+  State<_CommentSheet> createState() => _CommentSheetState();
+}
+
+class _CommentSheetState extends State<_CommentSheet> {
+  final TextEditingController _input = TextEditingController();
+  final ScrollController _scroll = ScrollController();
+  final FocusNode _focus = FocusNode();
+
+  CommentThread? _thread;
+  List<ReaderComment> _comments = [];
+  bool _loading = false;
+  bool _sending = false;
+  String? _error;
+  ReaderComment? _replyingTo;
+  RealtimeChannel? _channel;
+  Timer? _reload;
+
+  String get _quote => _thread?.quote ?? widget.draft?.quote ?? '';
+
+  @override
+  void initState() {
+    super.initState();
+    _thread = widget.thread;
+    if (_thread != null) {
+      _loading = true;
+      _load();
+      _watch();
+    }
+  }
+
+  @override
+  void dispose() {
+    _reload?.cancel();
+    CommentService.stopWatching(_channel);
+    _input.dispose();
+    _scroll.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _watch() {
+    final t = _thread;
+    if (t == null || _channel != null) return;
+    _channel = CommentService.watchThread(t.id, () {
+      _reload?.cancel();
+      _reload = Timer(const Duration(milliseconds: 250), _load);
+    });
+  }
+
+  Future<void> _load() async {
+    final t = _thread;
+    if (t == null) return;
+    try {
+      final list = await CommentService.loadComments(t.id);
+      if (!mounted) return;
+      setState(() {
+        _comments = list;
+        _loading = false;
+        _error = null;
+      });
+    } catch (e) {
+      debugPrint('COMMENTS LOAD ERROR: $e');
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load comments. Check your connection.';
+      });
+    }
+  }
+
+  // ----------------------------------------------------------------
+  // ACTIONS
+  // ----------------------------------------------------------------
+
+  Future<void> _send() async {
+    final text = _input.text.trim();
+    if (text.isEmpty || _sending) return;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+
+    try {
+      // the thread is only created with the first comment
+      if (_thread == null) {
+        final d = widget.draft!;
+        _thread = await CommentService.createThread(
+          bookId: widget.bookId,
+          bookclubId: widget.bookclubId,
+          start: d.start,
+          end: d.end,
+          quote: d.quote,
+        );
+        _watch();
+      }
+
+      await CommentService.addComment(
+        threadId: _thread!.id,
+        bookId: widget.bookId,
+        body: text,
+        parentId: _replyingTo == null
+            ? null
+            : (_replyingTo!.parentId ?? _replyingTo!.id),
+      );
+
+      _input.clear();
+      if (mounted) setState(() => _replyingTo = null);
+      await _load();
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          _scroll.animateTo(
+            _scroll.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+          );
+        }
+      });
+    } catch (e) {
+      debugPrint('COMMENT SEND ERROR: $e');
+      if (mounted) {
+        setState(() => _error = 'Could not send. Check your connection.');
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _toggleLike(ReaderComment c) async {
+    final wasLiked = c.likedByMe;
+    setState(() {
+      c.likedByMe = !wasLiked;
+      c.likes += wasLiked ? -1 : 1;
+    });
+    try {
+      await CommentService.setLike(c.id, !wasLiked);
+    } catch (e) {
+      debugPrint('LIKE ERROR: $e');
+      if (!mounted) return;
+      setState(() {
+        c.likedByMe = wasLiked;
+        c.likes += wasLiked ? 1 : -1;
+      });
+    }
+  }
+
+  Future<void> _delete(ReaderComment c) async {
+    final p = widget.palette;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: p.bar,
+        title: Text('Delete comment?',
+            style: GoogleFonts.figtree(color: p.text)),
+        content: Text(
+          c.parentId == null
+              ? 'Replies to it will be deleted too.'
+              : 'This can\'t be undone.',
+          style: GoogleFonts.figtree(color: p.text.withOpacity(0.8)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancel', style: GoogleFonts.figtree(color: p.text)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Delete',
+                style: GoogleFonts.figtree(color: ReaderConfig.accent)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    try {
+      await CommentService.deleteComment(c.id);
+      await _load();
+      if (_comments.isEmpty && mounted) Navigator.pop(context);
+    } catch (e) {
+      debugPrint('DELETE ERROR: $e');
+      if (mounted) setState(() => _error = 'Could not delete.');
+    }
+  }
+
+  void _reply(ReaderComment c) {
+    setState(() => _replyingTo = c);
+    if (c.parentId != null) {
+      // replying to a reply: start with their name
+      _input.text = '@${c.name} ';
+      _input.selection = TextSelection.collapsed(offset: _input.text.length);
+    }
+    _focus.requestFocus();
+  }
+
+  // ----------------------------------------------------------------
+  // UI
+  // ----------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.palette;
+    final media = MediaQuery.of(context);
+    final double avail = media.size.height - media.viewInsets.bottom - media.padding.top - 12;
+    final double height = math.min(media.size.height * 0.82, avail);
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: p.bar,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        ),
+        child: Column(
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: p.track,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Comments',
+                      style: GoogleFonts.breeSerif(
+                        fontSize: 22,
+                        color: p.text,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.close, color: p.muted),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+
+            // the passage this conversation is about
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: ReaderConfig.accent.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(10),
+                border: const Border(
+                  left: BorderSide(color: ReaderConfig.accent, width: 3),
+                ),
+              ),
+              child: Text(
+                _quote,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.breeSerif(
+                  fontSize: 14,
+                  height: 1.4,
+                  color: p.text,
+                ),
+              ),
+            ),
+            Divider(height: 1, color: p.track),
+
+            Expanded(child: _buildList(p)),
+
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _error!,
+                    style: GoogleFonts.figtree(
+                      fontSize: 12,
+                      color: ReaderConfig.accent,
+                    ),
+                  ),
+                ),
+              ),
+
+            _buildInput(p, media.padding.bottom),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildList(ReaderPalette p) {
+    if (_loading) {
+      return const Center(
+        child: CircularProgressIndicator(color: ReaderConfig.accent),
+      );
+    }
+
+    if (_comments.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text(
+            _thread == null
+                ? 'Be the first to comment on this passage.'
+                : 'No comments yet.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.figtree(fontSize: 14, color: p.muted),
+          ),
+        ),
+      );
+    }
+
+    // top-level comments, each followed by its replies
+    final rows = <({ReaderComment c, bool reply})>[];
+    for (final top in _comments.where((c) => c.parentId == null)) {
+      rows.add((c: top, reply: false));
+      for (final r in _comments.where((c) => c.parentId == top.id)) {
+        rows.add((c: r, reply: true));
+      }
+    }
+
+    return ListView.separated(
+      controller: _scroll,
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      itemCount: rows.length,
+      separatorBuilder: (_, __) => Divider(
+        height: 1,
+        indent: 20,
+        endIndent: 20,
+        color: p.track.withOpacity(0.6),
+      ),
+      itemBuilder: (_, i) => _tile(p, rows[i].c, rows[i].reply),
+    );
+  }
+
+  Widget _tile(ReaderPalette p, ReaderComment c, bool isReply) {
+    final String? av = c.avatar;
+    final ImageProvider image = (av != null && av.startsWith('http'))
+        ? NetworkImage(av)
+        : const AssetImage('assets/pfp.png');
+    final bool mine = c.userId == CommentService.myId;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(isReply ? 56 : 20, 12, 12, 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: isReply ? 14 : 18,
+            backgroundColor: p.track,
+            backgroundImage: image,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        c.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.breeSerif(
+                          fontSize: 14,
+                          color: p.text,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _ago(c.createdAt),
+                      style:
+                          GoogleFonts.figtree(fontSize: 12, color: p.muted),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  c.body,
+                  style: GoogleFonts.figtree(
+                    fontSize: 14,
+                    height: 1.35,
+                    color: p.text,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    InkWell(
+                      onTap: () => _reply(c),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          children: [
+                            Icon(Icons.reply, size: 16, color: p.muted),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Reply',
+                              style: GoogleFonts.figtree(
+                                fontSize: 13,
+                                color: p.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (mine)
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon:
+                            Icon(Icons.delete_outline, size: 18, color: p.muted),
+                        onPressed: () => _delete(c),
+                      ),
+                    InkWell(
+                      onTap: () => _toggleLike(c),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 4),
+                        child: Row(
+                          children: [
+                            Icon(
+                              c.likedByMe
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              size: 17,
+                              color:
+                                  c.likedByMe ? ReaderConfig.accent : p.muted,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${c.likes}',
+                              style: GoogleFonts.figtree(
+                                fontSize: 13,
+                                color: c.likedByMe
+                                    ? ReaderConfig.accent
+                                    : p.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInput(ReaderPalette p, double bottomSafe) {
+    return Container(
+      decoration: BoxDecoration(
+        color: p.bar,
+        border: Border(top: BorderSide(color: p.track)),
+      ),
+      padding: EdgeInsets.fromLTRB(14, 8, 14, 10 + bottomSafe),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_replyingTo != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  Icon(Icons.reply, size: 16, color: p.muted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Replying to ${_replyingTo!.name}',
+                      style: GoogleFonts.figtree(fontSize: 12, color: p.muted),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () {
+                      setState(() => _replyingTo = null);
+                      _input.clear();
+                    },
+                    child: Icon(Icons.close, size: 16, color: p.muted),
+                  ),
+                ],
+              ),
+            ),
+          Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: p.track),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            padding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    focusNode: _focus,
+                    minLines: 1,
+                    maxLines: 4,
+                    maxLength: 2000,
+                    textCapitalization: TextCapitalization.sentences,
+                    cursorColor: ReaderConfig.accent,
+                    style: GoogleFonts.figtree(fontSize: 14, color: p.text),
+                    decoration: InputDecoration(
+                      hintText: 'Add Comment',
+                      hintStyle:
+                          GoogleFonts.figtree(fontSize: 14, color: p.muted),
+                      border: InputBorder.none,
+                      counterText: '',
+                      contentPadding:
+                          const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: GestureDetector(
+                    onTap: _send,
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: ReaderConfig.accent,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: _sending
+                          ? const Padding(
+                              padding: EdgeInsets.all(9),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.send_rounded,
+                              color: Colors.white, size: 18),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _ago(DateTime d) {
+    final diff = DateTime.now().difference(d);
+    if (diff.inMinutes < 1) return 'just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    if (diff.inDays < 30) return '${diff.inDays}d ago';
+    if (diff.inDays < 365) return '${diff.inDays ~/ 30} months ago';
+    return '${diff.inDays ~/ 365}y ago';
+  }
+}
