@@ -7,6 +7,8 @@ import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/go_back_button.dart';
+import 'package:deer_bookclub_app/widgets/backgrounds/cozy_background.dart';
+import 'package:deer_bookclub_app/widgets/animations/fade_slide_in.dart';
 
 // Set New password
 class SetNewPassword extends StatefulWidget {
@@ -86,48 +88,47 @@ class _SetNewPasswordState extends State<SetNewPassword> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 13),
+    final gap = MediaQuery.of(context).size.height * 0.2;
 
-              GoBackButton(
-                label: "Go Back",
-                onPressed: () => Navigator.pop(context),
-              ),
+    return CozyAuthScaffold(
+      mainAxisAlignment: MainAxisAlignment.start,
+      children: [
+        const SizedBox(height: 13),
+        GoBackButton(
+          label: "Go Back",
+          onPressed: () => Navigator.pop(context),
+        ),
+        const SizedBox(height: 25),
 
-              const SizedBox(height: 25),
-
-              HeadingAndSubtitle(
-                heading: "Set new Password",
-                subtitle: "Create a new password",
-              ),
-
-              const SizedBox(height: 180),
-
-              CustomInputField(
-                label: "Password",
-                textController: passwordController,
-                obscureText: true,
-                enableError: passwordError != null,
-                errorMessage: passwordError,
-              ),
-
-              const SizedBox(height: 10),
-
-              GradientButton(
-                label: _loading ? "Updating..." : "Update Password",
-                onPressed: updatePassword,
-              ),
-            ],
+        const FadeSlideIn(
+          child: HeadingAndSubtitle(
+            heading: "Set new Password",
+            subtitle: "Create a new password",
           ),
         ),
-      ),
+        SizedBox(height: gap),
+
+        FadeSlideIn(
+          delayMs: 100,
+          child: CustomInputField(
+            label: "Password",
+            textController: passwordController,
+            obscureText: true,
+            enableError: passwordError != null,
+            errorMessage: passwordError,
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        FadeSlideIn(
+          delayMs: 180,
+          child: GradientButton(
+            label: _loading ? "Updating..." : "Update Password",
+            onPressed: updatePassword,
+          ),
+        ),
+        const SizedBox(height: 20),
+      ],
     );
   }
 }

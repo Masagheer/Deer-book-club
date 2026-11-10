@@ -53,6 +53,7 @@ flutter:
     - assets/svgs/
     - assets/empty_states/
     - assets/svgs/Navbar-bg.svg
+    - assets/onboarding/
 
 flutter_launcher_icons:
   android: true

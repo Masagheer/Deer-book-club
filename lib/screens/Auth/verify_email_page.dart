@@ -8,6 +8,8 @@ import 'set_new_password_page.dart';
 import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/go_back_button.dart';
+import 'package:deer_bookclub_app/widgets/backgrounds/cozy_background.dart';
+import 'package:deer_bookclub_app/widgets/animations/fade_slide_in.dart';
 
 // Verify email
 class VerifyEmailPage extends StatefulWidget {
@@ -132,97 +134,95 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 13),
-              GoBackButton(
-                label: "Go Back",
-                onPressed: () => Navigator.pop(context),
-              ),
-              const SizedBox(height: 25),
+    return CozyAuthScaffold(
+      mainAxisAlignment: MainAxisAlignment.start,
+      children: [
+        const SizedBox(height: 13),
+        GoBackButton(
+          label: "Go Back",
+          onPressed: () => Navigator.pop(context),
+        ),
+        const SizedBox(height: 25),
 
-              // Heading & Subtitle
-              HeadingAndSubtitle(
-                heading: "Verify your Email",
-                subtitle: "We sent a 6-digit code to ${widget.email}",
-              ),
-              const SizedBox(height: 60),
+        FadeSlideIn(
+          child: HeadingAndSubtitle(
+            heading: "Verify your Email",
+            subtitle: "We sent a 6-digit code to ${widget.email}",
+          ),
+        ),
+        const SizedBox(height: 50),
 
-              Column(
-                children: [
-                  // Timer
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Image.asset('assets/timer.png', width: 25, height: 25),
-                      const SizedBox(width: 3),
-                      Text(
-                        _timerText,
-                        style: GoogleFonts.breeSerif(
-                          color: const Color(0xFFE83E63),
-                          fontSize: 15,
-                        ),
+        FadeSlideIn(
+          delayMs: 100,
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              children: [
+                // Timer
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset('assets/timer.png', width: 25, height: 25),
+                    const SizedBox(width: 3),
+                    Text(
+                      _timerText,
+                      style: GoogleFonts.breeSerif(
+                        color: const Color(0xFFE83E63),
+                        fontSize: 15,
                       ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 60),
-
-                  // OTP FIELD
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: PinCodeTextField(
-                      appContext: context,
-                      controller: _pinController,
-                      length: 6,
-                      keyboardType: TextInputType.number,
-                      animationType: AnimationType.none,
-                      enableActiveFill: true,
-                      autoFocus: true,
-                      textStyle: GoogleFonts.breeSerif(
-                        fontSize: 13,
-                        color: Colors.black,
-                      ),
-                      cursorColor: const Color(0xFFE83E63),
-                      pinTheme: PinTheme(
-                        shape: PinCodeFieldShape.box,
-                        borderRadius: BorderRadius.circular(10),
-                        fieldHeight: 52,
-                        fieldWidth: 42,
-                        borderWidth: 0.75,
-                        activeColor: const Color.fromARGB(124, 230, 230, 230),
-                        inactiveColor: const Color.fromARGB(124, 230, 230, 230),
-                        selectedColor: const Color(0xFFE83E63),
-                        activeFillColor: Colors.white,
-                        inactiveFillColor: Colors.white,
-                        selectedFillColor: Colors.white,
-                      ),
-                      onChanged: (value) => _code = value,
-                      onCompleted: (value) => _verify(value),
                     ),
-                  ),
+                  ],
+                ),
 
-                  const SizedBox(height: 5),
+                const SizedBox(height: 50),
 
-                  Text(
-                    "Didn’t receive OTP?",
-                    style: GoogleFonts.figtree(
-                      fontSize: 14,
+                // OTP FIELD
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: PinCodeTextField(
+                    appContext: context,
+                    controller: _pinController,
+                    length: 6,
+                    keyboardType: TextInputType.number,
+                    animationType: AnimationType.none,
+                    enableActiveFill: true,
+                    autoFocus: true,
+                    textStyle: GoogleFonts.breeSerif(
+                      fontSize: 13,
                       color: Colors.black,
                     ),
+                    cursorColor: const Color(0xFFE83E63),
+                    pinTheme: PinTheme(
+                      shape: PinCodeFieldShape.box,
+                      borderRadius: BorderRadius.circular(10),
+                      fieldHeight: 52,
+                      fieldWidth: 42,
+                      borderWidth: 0.75,
+                      activeColor: const Color.fromARGB(124, 230, 230, 230),
+                      inactiveColor: const Color.fromARGB(124, 230, 230, 230),
+                      selectedColor: const Color(0xFFE83E63),
+                      activeFillColor: Colors.white,
+                      inactiveFillColor: Colors.white,
+                      selectedFillColor: Colors.white,
+                    ),
+                    onChanged: (value) => _code = value,
+                    onCompleted: (value) => _verify(value),
                   ),
+                ),
 
-                  const SizedBox(height: 1),
+                const SizedBox(height: 5),
 
-                  GestureDetector(
-                    onTap: _resend,
+                Text(
+                  "Didn’t receive OTP?",
+                  style: GoogleFonts.figtree(fontSize: 14, color: Colors.black),
+                ),
+
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _resend,
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                     child: Text(
                       "Resend Code",
                       style: GoogleFonts.figtree(
@@ -234,20 +234,23 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
                       ),
                     ),
                   ),
-                ],
-              ),
-
-              const SizedBox(height: 40),
-
-              // CTA Button
-              GradientButton(
-                label: _loading ? "Verifying..." : "Verify",
-                onPressed: () => _verify(_code),
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
-      ),
+
+        const SizedBox(height: 24),
+
+        FadeSlideIn(
+          delayMs: 200,
+          child: GradientButton(
+            label: _loading ? "Verifying..." : "Verify",
+            onPressed: () => _verify(_code),
+          ),
+        ),
+        const SizedBox(height: 20),
+      ],
     );
   }
 }
