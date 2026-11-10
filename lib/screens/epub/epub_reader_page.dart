@@ -40,7 +40,7 @@ class EpubReaderPage extends StatefulWidget {
   State<EpubReaderPage> createState() => _EpubReaderPageState();
 }
 
-class _EpubReaderPageState extends State<EpubReaderPage> {
+class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObserver{
   static const String _footerKey = 'epub_footer_mode';
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -91,6 +91,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _openBook();
     _restartHideTimer();
   }
@@ -103,6 +104,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     _pageController?.dispose();
     _threadReload?.cancel();
     CommentService.stopWatching(_commentChannel);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -251,20 +253,36 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
   // COMMENTS
   // ----------------------------------------------------------------
 
-  Future<void> _loadThreads() async {
+  Future<void> _loadThreads({int attempt = 0}) async {
     try {
       final list = await CommentService.loadThreads(_bookId);
       debugPrint('COMMENT THREADS LOADED: ${list.length}');
       if (!mounted) return;
       setState(() => _threads = list);
     } catch (e) {
-      debugPrint('COMMENT THREADS ERROR: $e');
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Comments: $e')),
-      );
+      debugPrint('COMMENT THREADS ERROR (attempt $attempt): $e');
+      // try again a few times, in case the connection or session
+      // wasn't ready yet
+      if (attempt < 3 && mounted) {
+        await Future.delayed(Duration(seconds: 2 * (attempt + 1)));
+        if (mounted) _loadThreads(attempt: attempt + 1);
+      }
     }
   }
+  // Future<void> _loadThreads() async {
+  //   try {
+  //     final list = await CommentService.loadThreads(_bookId);
+  //     debugPrint('COMMENT THREADS LOADED: ${list.length}');
+  //     if (!mounted) return;
+  //     setState(() => _threads = list);
+  //   } catch (e) {
+  //     debugPrint('COMMENT THREADS ERROR: $e');
+  //     if (!mounted) return;
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBar(content: Text('Comments: $e')),
+  //     );
+  //   }
+  // }
 
   // Future<void> _loadThreads() async {
   //   try {
@@ -529,6 +547,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
 
       WidgetsBinding.instance
           .addPostFrameCallback((_) => oldController?.dispose());
+      _loadThreads(); // refresh comment counts, in case they changed while the book was closed
     } catch (e, stack) {
       _fail(e, stack);
     } finally {
@@ -583,6 +602,11 @@ class _EpubReaderPageState extends State<EpubReaderPage> {
     if (controller == null || !controller.hasClients) return;
     if (page == _currentPage) return;
     controller.jumpToPage(page);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _loadThreads();
   }
 
   // ----------------------------------------------------------------
