@@ -10,7 +10,7 @@ class GifItem {
 
 class GiphyService {
   // paste your GIPHY API key here
-  static const String apiKey = 'PASTE_YOUR_GIPHY_KEY_HERE';
+  static const String apiKey = 'ew3vfBZnjHjrItxQ1mweCPYzPqX6kGsl';
 
   static bool get hasKey => !apiKey.startsWith('PASTE');
 
