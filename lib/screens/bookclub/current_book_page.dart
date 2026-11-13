@@ -99,12 +99,22 @@ class _CurrentBookState extends State<CurrentBookPage> {
       }).toList();
 
       // Owner first, then admins, then members; ties go to whoever is furthest along
-      int rank(String role) => role == 'owner' ? 0 : (role == 'admin' ? 1 : 2);
+
+      // furthest along first; ties are sorted by name
       combined.sort((a, b) {
-        final r = rank(a['role']).compareTo(rank(b['role']));
-        if (r != 0) return r;
-        return (b['progress'] as double).compareTo(a['progress'] as double);
+        final byProgress =
+            (b['progress'] as double).compareTo(a['progress'] as double);
+        if (byProgress != 0) return byProgress;
+        return (a['username'] as String)
+            .toLowerCase()
+            .compareTo((b['username'] as String).toLowerCase());
       });
+      // int rank(String role) => role == 'owner' ? 0 : (role == 'admin' ? 1 : 2);
+      // combined.sort((a, b) {
+      //   final r = rank(a['role']).compareTo(rank(b['role']));
+      //   if (r != 0) return r;
+      //   return (b['progress'] as double).compareTo(a['progress'] as double);
+      // });
 
       if (!mounted) return;
       setState(() {

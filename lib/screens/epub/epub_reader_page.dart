@@ -30,6 +30,7 @@ import 'reader/search/search_service.dart';
 import 'reader/comments/comment_models.dart';
 import 'reader/comments/comment_service.dart';
 import 'reader/comments/comment_sheet.dart';
+import 'reader/progress/progress_service.dart';
 
 class EpubReaderPage extends StatefulWidget {
   final Book book;
@@ -80,6 +81,11 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   // search: the word to highlight on the page, and the last thing typed
   ({int start, int end})? _searchHit;
   String _lastQuery = '';
+  // reading progress (0..1), saved to the bookclub
+  int _totalChars = 0;
+  double _furthest = 0; // furthest point reached
+  double _uploaded = 0; // what the database already has
+  Timer? _progressTimer;
   // comments (shared with the bookclub)
   List<CommentThread> _threads = [];
   RealtimeChannel? _commentChannel;
@@ -105,6 +111,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     _threadReload?.cancel();
     CommentService.stopWatching(_commentChannel);
     WidgetsBinding.instance.removeObserver(this);
+    _flushProgress();
     super.dispose();
   }
 
@@ -377,6 +384,45 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     if (page != _currentPage) _pageController?.jumpToPage(page);
   }
 
+    // ----------------------------------------------------------------
+    // READING PROGRESS
+    // ----------------------------------------------------------------
+
+    double _progressOfPage(int page) {
+      if (_totalChars <= 0 || _pages.isEmpty || page >= _pages.length) return 0;
+      if (page == _pages.length - 1) return 1.0; // last page = finished
+      final last = _pages[page].items.last;
+      final end = last.startChar + last.text.length;
+      return (end / _totalChars).clamp(0.0, 1.0);
+    }
+
+    void _trackProgress(int page) {
+      final p = _progressOfPage(page);
+      if (p <= _furthest && _uploaded > 0) return;
+      if (p > _furthest) _furthest = p;
+      _progressTimer?.cancel();
+      _progressTimer = Timer(const Duration(seconds: 2), _flushProgress);
+    }
+
+    Future<void> _flushProgress() async {
+      _progressTimer?.cancel();
+      final clubId = widget.book.bookclubId;
+      if (clubId == null || clubId.isEmpty) return;
+      if (_furthest <= _uploaded && _uploaded > 0) return;
+
+      final value = _furthest;
+      try {
+        await ProgressService.save(
+          bookId: _bookId,
+          bookclubId: clubId,
+          progress: value,
+        );
+        _uploaded = value;
+      } catch (e) {
+        debugPrint('PROGRESS SAVE ERROR: $e'); // tries again on the next page turn
+      }
+    }
+
   // ----------------------------------------------------------------
   // BOOKMARKS
   // ----------------------------------------------------------------
@@ -494,6 +540,12 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       _settings = await ReaderSettings.load();
       _bookmarks = await BookmarkStore.load(_bookId);
       _highlights = await HighlightStore.load(_bookId);
+      _totalChars = parsed.chapters.fold<int>(
+        0,
+        (sum, c) => sum + c.blocks.fold<int>(0, (a, b) => a + b.text.length + 1),
+      );
+      _furthest = await ProgressService.load(_bookId) ?? 0;
+      _uploaded = _furthest;
 
       if (!mounted) return;
 
@@ -547,6 +599,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
       WidgetsBinding.instance
           .addPostFrameCallback((_) => oldController?.dispose());
+      _trackProgress(startPage); // creates your row when you open the book
       _loadThreads(); // refresh comment counts, in case they changed while the book was closed
     } catch (e, stack) {
       _fail(e, stack);
@@ -580,6 +633,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     });
     _anchorChar = _pages[index].startChar;
     _saveProgress();
+    _trackProgress(index);
   }
 
   void _flip(int delta) {
@@ -607,6 +661,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _loadThreads();
+    if (state == AppLifecycleState.paused) _flushProgress();
   }
 
   // ----------------------------------------------------------------
