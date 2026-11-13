@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/widgets/cards/continue_reading_card.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/members_reading_card.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
+import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 
 class CurrentBookPage extends StatefulWidget {
   final String bookclubId;
@@ -137,6 +138,18 @@ class _CurrentBookState extends State<CurrentBookPage> {
     return null;
   }
 
+  Future<void> _openReader() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EpubReaderPage(book: widget.currentBook),
+      ),
+    );
+
+    // coming back from the reader: refresh everyone's progress bars
+    if (mounted) _loadMembers();
+  }
+
   // ================================================================
   // BOOK COVER
   // ================================================================
@@ -203,17 +216,61 @@ class _CurrentBookState extends State<CurrentBookPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const SizedBox(height: 20),
-
-                    // Cover
-                    Container(
-                      width: 180,
-                      height: 270,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
+                    
+                    // Cover (tap to read)
+                    GestureDetector(
+                      onTap: _openReader,
+                      child: Stack(
+                        children: [
+                          Container(
+                            width: 180,
+                            height: 270,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: _buildBookCover(),
+                          ),
+                          Positioned(
+                            right: 10,
+                            bottom: 10,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE74265),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.menu_book_rounded,
+                                      color: Colors.white, size: 15),
+                                  SizedBox(width: 5),
+                                  Text(
+                                    'Read',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      clipBehavior: Clip.antiAlias,
-                      child: _buildBookCover(),
                     ),
+                    // Container(
+                    //   width: 180,
+                    //   height: 270,
+                    //   decoration: BoxDecoration(
+                    //     borderRadius: BorderRadius.circular(12),
+                    //   ),
+                    //   clipBehavior: Clip.antiAlias,
+                    //   child: _buildBookCover(),
+                    // ),
                     const SizedBox(height: 20),
 
                     // Stats
