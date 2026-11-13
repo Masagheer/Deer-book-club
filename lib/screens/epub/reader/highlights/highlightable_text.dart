@@ -285,17 +285,20 @@ class _HighlightableTextState extends State<HighlightableText> {
             for (final pin in pins.notes)
               Positioned(
                 right: 0,
-                top: pin.y,
+                top: pin.y - 8,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => widget.onTapHighlight(pin.h),
+                  // big invisible tap area, much larger than the icon
                   child: SizedBox(
-                    width: ReaderConfig.noteGutter,
-                    height: 24,
-                    child: Center(
+                    width: 36,
+                    height: 40,
+                    child: Align(
+                      alignment: Alignment.centerRight,
                       child: Container(
-                        width: 16,
-                        height: 16,
+                        width: 18,
+                        height: 18,
+                        margin: const EdgeInsets.only(right: 0),
                         decoration: BoxDecoration(
                           color: kHighlightColors[
                               pin.h.colorIndex % kHighlightColors.length],
@@ -303,7 +306,7 @@ class _HighlightableTextState extends State<HighlightableText> {
                         ),
                         child: const Icon(
                           Icons.sticky_note_2_outlined,
-                          size: 11,
+                          size: 12,
                           color: Colors.white,
                         ),
                       ),
@@ -316,17 +319,19 @@ class _HighlightableTextState extends State<HighlightableText> {
             for (final pin in pins.chats)
               Positioned(
                 right: 0,
-                top: pin.y,
+                top: pin.y - 8,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => widget.onTapThread(pin.t),
+                  // big invisible tap area, much larger than the icon
                   child: SizedBox(
-                    width: ReaderConfig.noteGutter,
-                    height: 24,
-                    child: Center(
+                    width: 36,
+                    height: 40,
+                    child: Align(
+                      alignment: Alignment.centerRight,
                       child: Container(
-                        width: 16,
-                        height: 16,
+                        width: 18,
+                        height: 18,
                         decoration: const BoxDecoration(
                           color: ReaderConfig.accent,
                           shape: BoxShape.circle,
@@ -337,14 +342,14 @@ class _HighlightableTextState extends State<HighlightableText> {
                                   pin.t.count > 9 ? '9+' : '${pin.t.count}',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 9,
+                                    fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     height: 1,
                                   ),
                                 )
                               : const Icon(
                                   Icons.chat_bubble,
-                                  size: 9,
+                                  size: 10,
                                   color: Colors.white,
                                 ),
                         ),
@@ -353,6 +358,48 @@ class _HighlightableTextState extends State<HighlightableText> {
                   ),
                 ),
               ),
+
+            // chat icons: open the comments for that passage
+            // for (final pin in pins.chats)
+            //   Positioned(
+            //     right: 0,
+            //     top: pin.y,
+            //     child: GestureDetector(
+            //       behavior: HitTestBehavior.opaque,
+            //       onTap: () => widget.onTapThread(pin.t),
+            //       child: SizedBox(
+            //         width: ReaderConfig.noteGutter,
+            //         height: 24,
+            //         child: Center(
+            //           child: Container(
+            //             width: 16,
+            //             height: 16,
+            //             decoration: const BoxDecoration(
+            //               color: ReaderConfig.accent,
+            //               shape: BoxShape.circle,
+            //             ),
+            //             child: Center(
+            //               child: pin.t.count > 1
+            //                   ? Text(
+            //                       pin.t.count > 9 ? '9+' : '${pin.t.count}',
+            //                       style: const TextStyle(
+            //                         color: Colors.white,
+            //                         fontSize: 9,
+            //                         fontWeight: FontWeight.w700,
+            //                         height: 1,
+            //                       ),
+            //                     )
+            //                   : const Icon(
+            //                       Icons.chat_bubble,
+            //                       size: 9,
+            //                       color: Colors.white,
+            //                     ),
+            //             ),
+            //           ),
+            //         ),
+            //       ),
+            //     ),
+            //   ),
           ],
         );
       },

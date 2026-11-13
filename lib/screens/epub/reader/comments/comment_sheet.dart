@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/reader_settings.dart';
 import '../reader_config.dart';
+import 'comment_media_picker.dart';
 import 'comment_models.dart';
 import 'comment_service.dart';
 
@@ -64,6 +65,7 @@ class _CommentSheetState extends State<_CommentSheet> {
   bool _sending = false;
   String? _error;
   ReaderComment? _replyingTo;
+  PendingMedia? _pending;
   RealtimeChannel? _channel;
   Timer? _reload;
 
@@ -124,9 +126,32 @@ class _CommentSheetState extends State<_CommentSheet> {
   // ACTIONS
   // ----------------------------------------------------------------
 
-  Future<void> _send() async {
-    final text = _input.text.trim();
-    if (text.isEmpty || _sending) return;
+  Future<void> _attach() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      final m = await pickAttachment(
+        context: context,
+        palette: widget.palette,
+        bookclubId: widget.bookclubId,
+      );
+      if (m == null || !mounted) return;
+
+      if (m.type == 'sticker') {
+        await _send(override: m); // stickers send straight away
+      } else {
+        setState(() => _pending = m);
+      }
+    } catch (e) {
+      debugPrint('ATTACH ERROR: $e');
+      if (mounted) setState(() => _error = 'Could not add that picture.');
+    }
+  }
+
+  Future<void> _send({PendingMedia? override}) async {
+    final media = override ?? _pending;
+    final text = override != null ? '' : _input.text.trim();
+    if ((text.isEmpty && media == null) || _sending) return;
+
     setState(() {
       _sending = true;
       _error = null;
@@ -146,17 +171,34 @@ class _CommentSheetState extends State<_CommentSheet> {
         _watch();
       }
 
+      // gallery pictures are uploaded now; the other kinds already have a link
+      String? mediaUrl = media?.url;
+      if (media?.file != null) {
+        mediaUrl = await CommentService.uploadMedia(
+          bookclubId: widget.bookclubId,
+          file: media!.file!,
+          ext: media.ext,
+        );
+      }
+
       await CommentService.addComment(
         threadId: _thread!.id,
         bookId: widget.bookId,
         body: text,
+        mediaUrl: mediaUrl,
+        mediaType: media?.type,
         parentId: _replyingTo == null
             ? null
             : (_replyingTo!.parentId ?? _replyingTo!.id),
       );
 
-      _input.clear();
-      if (mounted) setState(() => _replyingTo = null);
+      if (override == null) _input.clear();
+      if (mounted) {
+        setState(() {
+          _pending = override == null ? null : _pending;
+          _replyingTo = override == null ? null : _replyingTo;
+        });
+      }
       await _load();
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -171,7 +213,10 @@ class _CommentSheetState extends State<_CommentSheet> {
     } catch (e) {
       debugPrint('COMMENT SEND ERROR: $e');
       if (mounted) {
-        setState(() => _error = 'Could not send. Check your connection.');
+        final msg = e.toString();
+        setState(() => _error = msg.contains('too big')
+            ? 'That file is too big (max 8 MB).'
+            : 'Could not send. Check your connection.');
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -226,7 +271,7 @@ class _CommentSheetState extends State<_CommentSheet> {
     if (ok != true) return;
 
     try {
-      await CommentService.deleteComment(c.id);
+      await CommentService.deleteComment(c.id, mediaUrl: c.mediaUrl);
       await _load();
       if (_comments.isEmpty && mounted) Navigator.pop(context);
     } catch (e) {
@@ -245,6 +290,45 @@ class _CommentSheetState extends State<_CommentSheet> {
     _focus.requestFocus();
   }
 
+  void _viewImage(String url) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: InteractiveViewer(
+                minScale: 1,
+                maxScale: 5,
+                child: Center(
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      Icons.broken_image_outlined,
+                      color: Colors.white54,
+                      size: 48,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topRight,
+                child: IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ----------------------------------------------------------------
   // UI
   // ----------------------------------------------------------------
@@ -253,7 +337,8 @@ class _CommentSheetState extends State<_CommentSheet> {
   Widget build(BuildContext context) {
     final p = widget.palette;
     final media = MediaQuery.of(context);
-    final double avail = media.size.height - media.viewInsets.bottom - media.padding.top - 12;
+    final double avail =
+        media.size.height - media.viewInsets.bottom - media.padding.top - 12;
     final double height = math.min(media.size.height * 0.82, avail);
 
     return Padding(
@@ -390,6 +475,52 @@ class _CommentSheetState extends State<_CommentSheet> {
     );
   }
 
+  Widget _mediaView(ReaderPalette p, ReaderComment c) {
+    final bool sticker = c.mediaType == 'sticker';
+    final double w = sticker ? 120 : 220;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: GestureDetector(
+        onTap: sticker ? null : () => _viewImage(c.mediaUrl!),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(sticker ? 0 : 12),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: w, maxHeight: 260),
+            child: Image.network(
+              c.mediaUrl!,
+              width: w,
+              fit: sticker ? BoxFit.contain : BoxFit.cover,
+              loadingBuilder: (context, child, progress) => progress == null
+                  ? child
+                  : Container(
+                      width: w,
+                      height: 120,
+                      color: p.track.withOpacity(0.5),
+                      child: const Center(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: ReaderConfig.accent,
+                          ),
+                        ),
+                      ),
+                    ),
+              errorBuilder: (_, __, ___) => Container(
+                width: w,
+                height: 80,
+                color: p.track,
+                child: Icon(Icons.broken_image_outlined, color: p.muted),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _tile(ReaderPalette p, ReaderComment c, bool isReply) {
     final String? av = c.avatar;
     final ImageProvider image = (av != null && av.startsWith('http'))
@@ -433,15 +564,18 @@ class _CommentSheetState extends State<_CommentSheet> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  c.body,
-                  style: GoogleFonts.figtree(
-                    fontSize: 14,
-                    height: 1.35,
-                    color: p.text,
+                if (c.body.trim().isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    c.body,
+                    style: GoogleFonts.figtree(
+                      fontSize: 14,
+                      height: 1.35,
+                      color: p.text,
+                    ),
                   ),
-                ),
+                ],
+                if (c.hasMedia) _mediaView(p, c),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -468,8 +602,8 @@ class _CommentSheetState extends State<_CommentSheet> {
                     if (mine)
                       IconButton(
                         visualDensity: VisualDensity.compact,
-                        icon:
-                            Icon(Icons.delete_outline, size: 18, color: p.muted),
+                        icon: Icon(Icons.delete_outline,
+                            size: 18, color: p.muted),
                         onPressed: () => _delete(c),
                       ),
                     InkWell(
@@ -511,6 +645,50 @@ class _CommentSheetState extends State<_CommentSheet> {
     );
   }
 
+  Widget _pendingPreview(ReaderPalette p) {
+    final m = _pending!;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Stack(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 90,
+                height: 90,
+                child: m.file != null
+                    ? Image.file(m.file!, fit: BoxFit.cover)
+                    : Image.network(
+                        m.url!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: p.track,
+                          child: Icon(Icons.broken_image_outlined,
+                              color: p.muted),
+                        ),
+                      ),
+              ),
+            ),
+            Positioned(
+              top: 3,
+              right: 3,
+              child: GestureDetector(
+                onTap: () => setState(() => _pending = null),
+                child: const CircleAvatar(
+                  radius: 10,
+                  backgroundColor: Colors.black54,
+                  child: Icon(Icons.close, size: 13, color: Colors.white),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildInput(ReaderPalette p, double bottomSafe) {
     return Container(
       decoration: BoxDecoration(
@@ -544,15 +722,24 @@ class _CommentSheetState extends State<_CommentSheet> {
                 ],
               ),
             ),
+          if (_pending != null) _pendingPreview(p),
           Container(
             decoration: BoxDecoration(
               border: Border.all(color: p.track),
               borderRadius: BorderRadius.circular(14),
             ),
-            padding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
+            padding: const EdgeInsets.fromLTRB(4, 2, 6, 2),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: IconButton(
+                    icon: Icon(Icons.add_photo_alternate_outlined,
+                        color: p.muted),
+                    onPressed: _sending ? null : _attach,
+                  ),
+                ),
                 Expanded(
                   child: TextField(
                     controller: _input,
@@ -577,7 +764,7 @@ class _CommentSheetState extends State<_CommentSheet> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: GestureDetector(
-                    onTap: _send,
+                    onTap: () => _send(),
                     child: Container(
                       width: 34,
                       height: 34,

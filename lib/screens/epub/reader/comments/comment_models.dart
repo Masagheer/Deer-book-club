@@ -30,6 +30,8 @@ class ReaderComment {
   final String? parentId;
   final String userId;
   final String body;
+  final String? mediaUrl;
+  final String? mediaType; // image | gif | sticker
   final DateTime createdAt;
   final String name;
   final String? avatar;
@@ -41,10 +43,21 @@ class ReaderComment {
     required this.parentId,
     required this.userId,
     required this.body,
+    required this.mediaUrl,
+    required this.mediaType,
     required this.createdAt,
     required this.name,
     required this.avatar,
     required this.likes,
     required this.likedByMe,
   });
+
+  bool get hasMedia => mediaUrl != null && mediaUrl!.isNotEmpty;
+}
+
+class Sticker {
+  final String id;
+  final String url;
+  final String path;
+  const Sticker({required this.id, required this.url, required this.path});
 }

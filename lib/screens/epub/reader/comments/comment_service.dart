@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -6,6 +8,11 @@ import 'comment_models.dart';
 class CommentService {
   static SupabaseClient get _db => Supabase.instance.client;
   static String? get myId => _db.auth.currentUser?.id;
+
+  static const String mediaBucket = 'comment-media';
+  static const String stickerBucket = 'bookclub-stickers';
+  static const int maxUploadBytes = 8 * 1024 * 1024;
+  static const int maxStickerBytes = 2 * 1024 * 1024;
 
   static final Map<String, ({String name, String? avatar})> _profiles = {};
 
@@ -69,7 +76,8 @@ class CommentService {
   static Future<List<ReaderComment>> loadComments(String threadId) async {
     final rows = await _db
         .from('comments')
-        .select('id, parent_id, user_id, body, created_at, comment_likes(user_id)')
+        .select(
+            'id, parent_id, user_id, body, media_url, media_type, created_at, comment_likes(user_id)')
         .eq('thread_id', threadId)
         .order('created_at', ascending: true);
 
@@ -89,6 +97,8 @@ class CommentService {
         parentId: m['parent_id'] as String?,
         userId: uid,
         body: (m['body'] as String?) ?? '',
+        mediaUrl: m['media_url'] as String?,
+        mediaType: m['media_type'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String).toLocal(),
         name: profile?.name ?? 'Reader',
         avatar: profile?.avatar,
@@ -103,6 +113,8 @@ class CommentService {
     required String bookId,
     required String body,
     String? parentId,
+    String? mediaUrl,
+    String? mediaType,
   }) async {
     await _db.from('comments').insert({
       'thread_id': threadId,
@@ -110,11 +122,24 @@ class CommentService {
       'parent_id': parentId,
       'user_id': myId,
       'body': body,
+      'media_url': mediaUrl,
+      'media_type': mediaType,
     });
   }
 
-  static Future<void> deleteComment(String id) async {
+  static Future<void> deleteComment(String id, {String? mediaUrl}) async {
     await _db.from('comments').delete().eq('id', id);
+
+    // also remove the uploaded picture (links and stickers are left alone)
+    if (mediaUrl != null && mediaUrl.contains('/$mediaBucket/')) {
+      try {
+        final path =
+            Uri.decodeComponent(mediaUrl.split('/$mediaBucket/').last);
+        await _db.storage.from(mediaBucket).remove([path]);
+      } catch (e) {
+        debugPrint('MEDIA CLEANUP ERROR: $e');
+      }
+    }
   }
 
   static Future<void> setLike(String commentId, bool like) async {
@@ -129,6 +154,108 @@ class CommentService {
           .delete()
           .eq('comment_id', commentId)
           .eq('user_id', myId!);
+    }
+  }
+
+  // ---- pictures ----
+
+  static String _mime(String ext) {
+    switch (ext) {
+      case 'gif':
+        return 'image/gif';
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
+      default:
+        return 'image/jpeg';
+    }
+  }
+
+  /// Uploads a picture from the gallery and returns its public link.
+  static Future<String> uploadMedia({
+    required String bookclubId,
+    required File file,
+    required String ext,
+  }) async {
+    final bytes = await file.readAsBytes();
+    if (bytes.length > maxUploadBytes) {
+      throw Exception('That file is too big (max 8 MB).');
+    }
+    final path =
+        '$bookclubId/$myId/${DateTime.now().microsecondsSinceEpoch}.$ext';
+    await _db.storage.from(mediaBucket).uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(contentType: _mime(ext)),
+        );
+    return _db.storage.from(mediaBucket).getPublicUrl(path);
+  }
+
+  // ---- stickers ----
+
+  static Future<bool> isAdmin(String bookclubId) async {
+    try {
+      final row = await _db
+          .from('bookclub_members')
+          .select('role')
+          .eq('bookclub_id', bookclubId)
+          .eq('user_id', myId!)
+          .eq('status', 'active')
+          .maybeSingle();
+      final role = row?['role'] as String?;
+      return role == 'owner' || role == 'admin';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<List<Sticker>> loadStickers(String bookclubId) async {
+    final rows = await _db
+        .from('stickers')
+        .select('id, url, path')
+        .eq('bookclub_id', bookclubId)
+        .order('created_at', ascending: true);
+    return (rows as List).map((r) {
+      final m = Map<String, dynamic>.from(r as Map);
+      return Sticker(
+        id: m['id'] as String,
+        url: m['url'] as String,
+        path: m['path'] as String,
+      );
+    }).toList();
+  }
+
+  static Future<void> addSticker({
+    required String bookclubId,
+    required File file,
+    required String ext,
+  }) async {
+    final bytes = await file.readAsBytes();
+    if (bytes.length > maxStickerBytes) {
+      throw Exception('Stickers must be under 2 MB.');
+    }
+    final path = '$bookclubId/${DateTime.now().microsecondsSinceEpoch}.$ext';
+    await _db.storage.from(stickerBucket).uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(contentType: _mime(ext)),
+        );
+    final url = _db.storage.from(stickerBucket).getPublicUrl(path);
+    await _db.from('stickers').insert({
+      'bookclub_id': bookclubId,
+      'path': path,
+      'url': url,
+      'created_by': myId,
+    });
+  }
+
+  static Future<void> deleteSticker(Sticker s) async {
+    await _db.from('stickers').delete().eq('id', s.id);
+    try {
+      await _db.storage.from(stickerBucket).remove([s.path]);
+    } catch (e) {
+      debugPrint('STICKER FILE CLEANUP ERROR: $e');
     }
   }
 
