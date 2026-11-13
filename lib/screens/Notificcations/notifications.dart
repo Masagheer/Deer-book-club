@@ -6,6 +6,8 @@ import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
+import 'package:deer_bookclub_app/models/book.dart';
+import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 
 class NotificationService {
   final SupabaseClient supabase = Supabase.instance.client;
@@ -38,6 +40,32 @@ class NotificationService {
       params: {'p_request_id': requestId, 'p_approve': approve},
     );
   }
+
+  Future<List<Map<String, dynamic>>> fetchRows() async {
+    final user = supabase.auth.currentUser;
+    if (user == null) return [];
+    final data = await supabase
+        .from('notifications')
+        .select()
+        .eq('recipient_id', user.id)
+        .order('created_at', ascending: false);
+    return List<Map<String, dynamic>>.from(data);
+  }
+
+  /// My progress (0..1) on each of these books.
+  Future<Map<String, double>> myProgress(List<String> bookIds) async {
+    final user = supabase.auth.currentUser;
+    if (user == null || bookIds.isEmpty) return {};
+    final rows = await supabase
+        .from('bookclub_book_progress')
+        .select('bookclub_book_id, progress')
+        .eq('user_id', user.id)
+        .inFilter('bookclub_book_id', bookIds);
+    return {
+      for (final r in rows)
+        r['bookclub_book_id'] as String: (r['progress'] as num).toDouble(),
+    };
+  }
 }
 
 class NotificationPage extends StatefulWidget {
@@ -52,6 +80,10 @@ class _NotificationState extends State<NotificationPage> {
 
   List<AppNotification> items = [];
   bool isLoading = true;
+  Map<String, Map<String, dynamic>> raw = {};
+  Map<String, double> progress = {};
+
+  SupabaseClient get supabase_client => Supabase.instance.client;
 
   @override
   void initState() {
@@ -61,10 +93,21 @@ class _NotificationState extends State<NotificationPage> {
 
   Future<void> load() async {
     try {
-      final result = await _service.fetchNotifications();
+      final rows = await _service.fetchRows();
+      final result =
+          rows.map<AppNotification>((r) => AppNotification.fromMap(r)).toList();
+      final bookIds = rows
+          .map((r) => r['book_id'])
+          .whereType<String>()
+          .toSet()
+          .toList();
+      final prog = await _service.myProgress(bookIds);
+
       if (!mounted) return;
       setState(() {
         items = result;
+        raw = {for (final r in rows) '${r['id']}': r};
+        progress = prog;
         isLoading = false;
       });
     } catch (error) {
@@ -73,6 +116,21 @@ class _NotificationState extends State<NotificationPage> {
       setState(() => isLoading = false);
     }
   }
+
+  // Future<void> load() async {
+  //   try {
+  //     final result = await _service.fetchNotifications();
+  //     if (!mounted) return;
+  //     setState(() {
+  //       items = result;
+  //       isLoading = false;
+  //     });
+  //   } catch (error) {
+  //     debugPrint('NOTIFICATIONS ERROR: $error');
+  //     if (!mounted) return;
+  //     setState(() => isLoading = false);
+  //   }
+  // }
 
   Future<void> review(AppNotification n, bool approve) async {
     final online = await NetworkGuard.ensureOnline(context);
@@ -103,6 +161,54 @@ class _NotificationState extends State<NotificationPage> {
     );
   }
 
+  Future<void> openComment(AppNotification n) async {
+    final online = await NetworkGuard.ensureOnline(context);
+    if (!online || !mounted) return;
+
+    final row = raw['${n.id}'] ?? {};
+    final bookId = row['book_id'] as String?;
+    final threadId = row['thread_id'] as String?;
+    if (bookId == null || threadId == null) return;
+
+    try {
+      final data = await supabase_client
+          .from('bookclub_books')
+          .select()
+          .eq('id', bookId)
+          .maybeSingle();
+      if (data == null) throw Exception('book not found');
+
+      final book = Book(
+        path: '',
+        title: data['title'] as String,
+        author: data['author'] as String,
+        coverPath: null,
+        id: data['id'] as String,
+        bookclubId: data['bookclub_id'] as String,
+        coverUrl: data['cover_url'] as String?,
+        epubPath: data['epub_path'] as String,
+        chapterCount: data['chapter_count'] as int?,
+        startedAt: data['created_at'] as String?,
+      );
+
+      await _service.markAsRead(n.id);
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => EpubReaderPage(book: book, openThreadId: threadId),
+        ),
+      );
+      if (mounted) load(); // progress may have changed, so re-check locks
+    } catch (error) {
+      debugPrint('OPEN COMMENT ERROR: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open that comment.')),
+      );
+    }
+  }
+
   String ago(DateTime date) {
     final diff = DateTime.now().difference(date.toLocal());
     if (diff.inMinutes < 1) return 'now';
@@ -114,6 +220,34 @@ class _NotificationState extends State<NotificationPage> {
   Widget cardFor(AppNotification n) {
     final isRequest = n.type == 'bookclub_join_request';
     final isApproved = n.type == 'bookclub_join_approved';
+    final isComment = n.type == 'book_comment' || n.type == 'book_reply';
+
+    if (isComment) {
+      final row = raw['${n.id}'] ?? {};
+      final pos = (row['book_position'] as num?)?.toDouble();
+      final mine = progress[row['book_id']] ?? 0.0;
+      final locked = pos != null && pos > mine + 0.0005;
+
+      if (locked) {
+        return NotificationCard(
+          title: n.title,
+          paragraph:
+              'Hidden to avoid spoilers. You haven\'t reached this part of the book yet. It will unlock as you read.',
+          time: ago(n.createdAt),
+        );
+      }
+
+      final text = (row['comment_text'] as String?) ?? '';
+      final quote = (row['quote'] as String?) ?? '';
+      return NotificationCard(
+        title: n.title,
+        quote: quote.isEmpty ? null : quote,
+        paragraph: text,
+        time: ago(n.createdAt),
+        firstAction: 'View in book',
+        onFirstAction: () => openComment(n),
+      );
+    }
 
     return NotificationCard(
       title: n.title,
@@ -127,6 +261,23 @@ class _NotificationState extends State<NotificationPage> {
       onDeny: isRequest && !n.isRead ? () => review(n, false) : null,
     );
   }
+
+  // Widget cardFor(AppNotification n) {
+  //   final isRequest = n.type == 'bookclub_join_request';
+  //   final isApproved = n.type == 'bookclub_join_approved';
+
+  //   return NotificationCard(
+  //     title: n.title,
+  //     paragraph: n.body,
+  //     time: ago(n.createdAt),
+  //     firstAction: isApproved && n.bookclubId != null ? 'View Bookclub' : null,
+  //     onFirstAction: isApproved && n.bookclubId != null
+  //         ? () => openBookclub(n.bookclubId!)
+  //         : null,
+  //     onApprove: isRequest && !n.isRead ? () => review(n, true) : null,
+  //     onDeny: isRequest && !n.isRead ? () => review(n, false) : null,
+  //   );
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -177,6 +328,7 @@ class NotificationCard extends StatelessWidget {
   final String title;
   final String paragraph;
   final String time;
+  final String? quote;
   final String? firstAction;
   final VoidCallback? onFirstAction;
   final VoidCallback? onApprove;
@@ -187,6 +339,7 @@ class NotificationCard extends StatelessWidget {
     required this.title,
     required this.paragraph,
     required this.time,
+    this.quote,
     this.firstAction,
     this.onFirstAction,
     this.onApprove,
@@ -206,7 +359,10 @@ class NotificationCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(title, style: GoogleFonts.breeSerif(fontSize: 14)),
+              Expanded(
+                child: Text(title, style: GoogleFonts.breeSerif(fontSize: 14)),
+              ),
+              const SizedBox(width: 8),
               Text(
                 time,
                 style: GoogleFonts.figtree(
@@ -216,6 +372,29 @@ class NotificationCard extends StatelessWidget {
               ),
             ],
           ),
+
+          // the passage that was commented on
+          if (quote != null) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE74265).withOpacity(0.08),
+                borderRadius: BorderRadius.circular(8),
+                border: const Border(
+                  left: BorderSide(color: Color(0xFFE74265), width: 3),
+                ),
+              ),
+              child: Text(
+                quote!,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.breeSerif(fontSize: 12, height: 1.35),
+              ),
+            ),
+          ],
+
           const SizedBox(height: 4),
           Text(
             paragraph,

@@ -5,9 +5,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'comment_models.dart';
 
+
 class CommentService {
   static SupabaseClient get _db => Supabase.instance.client;
   static String? get myId => _db.auth.currentUser?.id;
+  /// Set by the reader so new threads can store where they are in the book.
+  static int totalChars = 0;
 
   static const String mediaBucket = 'comment-media';
   static const String stickerBucket = 'bookclub-stickers';
@@ -56,6 +59,8 @@ class CommentService {
           'start_char': start,
           'end_char': end,
           'quote': quote,
+          'book_position':
+              totalChars > 0 ? (start / totalChars).clamp(0.0, 1.0) : null,
           'created_by': myId,
         })
         .select('id, start_char, end_char, quote, created_by')

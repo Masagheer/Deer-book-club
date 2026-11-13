@@ -4,6 +4,7 @@ class AppNotification {
   final String? senderId;
   final String? bookclubId;
   final String? joinRequestId;
+  final String? quote;
 
   final String type;
   final String title;
@@ -23,6 +24,7 @@ class AppNotification {
     required this.body,
     required this.isRead,
     required this.createdAt,
+    this.quote,
   });
 
   factory AppNotification.fromMap(Map<String, dynamic> map) {
@@ -37,6 +39,7 @@ class AppNotification {
       body: map['body'] as String,
       isRead: map['is_read'] as bool,
       createdAt: DateTime.parse(map['created_at'] as String),
+      quote: map['quote'] as String?,
     );
   }
 }

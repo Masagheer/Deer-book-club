@@ -32,10 +32,13 @@ import 'reader/comments/comment_service.dart';
 import 'reader/comments/comment_sheet.dart';
 import 'reader/progress/progress_service.dart';
 
+int totalChars = 0;
+
 class EpubReaderPage extends StatefulWidget {
   final Book book;
+  final String? openThreadId; // set when opened from a notification
 
-  const EpubReaderPage({super.key, required this.book});
+  const EpubReaderPage({super.key, required this.book, this.openThreadId});
 
   @override
   State<EpubReaderPage> createState() => _EpubReaderPageState();
@@ -86,6 +89,11 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   double _furthest = 0; // furthest point reached
   double _uploaded = 0; // what the database already has
   Timer? _progressTimer;
+  // opening a comment from a notification without moving your place
+  String? _pendingThreadId;
+  bool _threadsLoaded = false;
+  bool _peeking = false;
+  int? _peekReturnPage;
   // comments (shared with the bookclub)
   List<CommentThread> _threads = [];
   RealtimeChannel? _commentChannel;
@@ -97,6 +105,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   @override
   void initState() {
     super.initState();
+    _pendingThreadId = widget.openThreadId;
     WidgetsBinding.instance.addObserver(this);
     _openBook();
     _restartHideTimer();
@@ -266,6 +275,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       debugPrint('COMMENT THREADS LOADED: ${list.length}');
       if (!mounted) return;
       setState(() => _threads = list);
+      _threadsLoaded = true;
+      _tryOpenPending();
     } catch (e) {
       debugPrint('COMMENT THREADS ERROR (attempt $attempt): $e');
       // try again a few times, in case the connection or session
@@ -384,9 +395,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     if (page != _currentPage) _pageController?.jumpToPage(page);
   }
 
-    // ----------------------------------------------------------------
-    // READING PROGRESS
-    // ----------------------------------------------------------------
+  // ----------------------------------------------------------------
+  // READING PROGRESS
+  // ----------------------------------------------------------------
 
     double _progressOfPage(int page) {
       if (_totalChars <= 0 || _pages.isEmpty || page >= _pages.length) return 0;
@@ -398,11 +409,19 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
     void _trackProgress(int page) {
       final p = _progressOfPage(page);
-      if (p <= _furthest && _uploaded > 0) return;
-      if (p > _furthest) _furthest = p;
+      if (p > _furthest && mounted) setState(() => _furthest = p);
+      if (_furthest <= _uploaded && _uploaded > 0) return;
       _progressTimer?.cancel();
       _progressTimer = Timer(const Duration(seconds: 2), _flushProgress);
     }
+
+    // void _trackProgress(int page) {
+    //   final p = _progressOfPage(page);
+    //   if (p <= _furthest && _uploaded > 0) return;
+    //   if (p > _furthest) _furthest = p;
+    //   _progressTimer?.cancel();
+    //   _progressTimer = Timer(const Duration(seconds: 2), _flushProgress);
+    // }
 
     Future<void> _flushProgress() async {
       _progressTimer?.cancel();
@@ -422,6 +441,61 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
         debugPrint('PROGRESS SAVE ERROR: $e'); // tries again on the next page turn
       }
     }
+
+  // ----------------------------------------------------------------
+  // SPOILERS + PEEK MODE
+  // ----------------------------------------------------------------
+
+  bool _canSee(CommentThread t) => t.start <= _furthest * _totalChars + 1;
+
+  /// Only comments on parts you have already reached.
+  List<CommentThread> get _visibleThreads =>
+      _threads.where(_canSee).toList();
+
+  void _tryOpenPending() {
+    final id = _pendingThreadId;
+    if (id == null || _pages.isEmpty || !_threadsLoaded) return;
+    _pendingThreadId = null;
+
+    CommentThread? target;
+    for (final t in _threads) {
+      if (t.id == id) target = t;
+    }
+    if (target == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('That comment is no longer available.')),
+      );
+      return;
+    }
+    if (!_canSee(target)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('You haven\'t reached that part of the book yet.'),
+        ),
+      );
+      return;
+    }
+
+    final found = target;
+    final page = Paginator.pageForChar(_pages, found.start);
+    if (page != _currentPage) {
+      _peekReturnPage = _currentPage;
+      setState(() => _peeking = true);
+      _pageController?.jumpToPage(page);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showThread(thread: found);
+    });
+  }
+
+  void _backFromPeek() {
+    final page = _peekReturnPage;
+    setState(() {
+      _peeking = false;
+      _peekReturnPage = null;
+    });
+    if (page != null) _pageController?.jumpToPage(page);
+  }
 
   // ----------------------------------------------------------------
   // BOOKMARKS
@@ -545,6 +619,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
         (sum, c) => sum + c.blocks.fold<int>(0, (a, b) => a + b.text.length + 1),
       );
       _furthest = await ProgressService.load(_bookId) ?? 0;
+      CommentService.totalChars = _totalChars;
       _uploaded = _furthest;
 
       if (!mounted) return;
@@ -600,6 +675,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       WidgetsBinding.instance
           .addPostFrameCallback((_) => oldController?.dispose());
       _trackProgress(startPage); // creates your row when you open the book
+      _tryOpenPending();
       _loadThreads(); // refresh comment counts, in case they changed while the book was closed
     } catch (e, stack) {
       _fail(e, stack);
@@ -621,6 +697,21 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     await prefs.setInt(_posKey, _anchorChar);
   }
 
+  // void _onPageChanged(int index) {
+  //   _selectionActive = false;
+  //   setState(() {
+  //     _currentPage = index;
+  //     // leaving the page with the search mark removes it
+  //     final hit = _searchHit;
+  //     if (hit != null && Paginator.pageForChar(_pages, hit.start) != index) {
+  //       _searchHit = null;
+  //     }
+  //   });
+  //   _anchorChar = _pages[index].startChar;
+  //   _saveProgress();
+  //   _trackProgress(index);
+  // }
+
   void _onPageChanged(int index) {
     _selectionActive = false;
     setState(() {
@@ -631,9 +722,12 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
         _searchHit = null;
       }
     });
-    _anchorChar = _pages[index].startChar;
-    _saveProgress();
-    _trackProgress(index);
+    // peeking never changes where you'll reopen the book
+    if (!_peeking) {
+      _anchorChar = _pages[index].startChar;
+      _saveProgress();
+    }
+    _trackProgress(index); // only ever moves forward
   }
 
   void _flip(int delta) {
@@ -706,6 +800,45 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                   : _buildReader(p),
             ),
           ),
+
+          if (_peeking && _peekReturnPage != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: MediaQuery.of(context).padding.bottom + 84,
+              child: Center(
+                child: GestureDetector(
+                  onTap: _backFromPeek,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: ReaderConfig.accent,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: const [
+                        BoxShadow(color: Colors.black38, blurRadius: 8),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.undo_rounded,
+                            color: Colors.white, size: 18),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Back to page ${_peekReturnPage! + 1}',
+                          style: GoogleFonts.figtree(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
 
           // the little ribbon in the corner of a bookmarked page
           if (bookmarked)
@@ -836,7 +969,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                     page: _pages[index],
                     settings: _settings,
                     highlights: _highlights,
-                    threads: _threads,
+                    // threads: _threads,
+                    threads: _visibleThreads,
                     onComment: _commentOnSelection,
                     onTapThread: (t) => _showThread(thread: t),
                     searchHit: _searchHit,

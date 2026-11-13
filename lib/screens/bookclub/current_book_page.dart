@@ -272,6 +272,19 @@ class _CurrentBookState extends State<CurrentBookPage> {
                     //   child: _buildBookCover(),
                     // ),
                     const SizedBox(height: 20),
+                    if (myRow != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text(
+                          'Progress can\'t be undone. If you skip ahead, that part counts as read and its comments will unlock.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFFA2A2A2),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 20),
 
                     // Stats
                     Row(
