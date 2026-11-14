@@ -84,13 +84,14 @@ class GoBackHeaderTab extends StatelessWidget {
                 ),
 
                 // RIGHT ICON
+                // RIGHT ICON
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: icon != null
+                    child: (icon != null || isLoading == true)
                         ? GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onTap: onIconPressed,
+                            onTap: isLoading == true ? null : onIconPressed,
                             child: Padding(
                               padding: const EdgeInsets.only(
                                 left: _hitPadH,
@@ -98,15 +99,47 @@ class GoBackHeaderTab extends StatelessWidget {
                                 top: _hitPadV + 12,
                                 bottom: _hitPadV + 12 + 10,
                               ),
-                              child: Opacity(
-                                opacity: iconOpacity ?? 1.0,
-                                child: SvgPicture.asset(icon!, width: 20),
-                              ),
+                              child: isLoading == true
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: Color(0xFFE74265),
+                                      ),
+                                    )
+                                  : Opacity(
+                                      opacity: iconOpacity ?? 1.0,
+                                      child: SvgPicture.asset(icon!, width: 20),
+                                    ),
                             ),
                           )
                         : const SizedBox(),
                   ),
                 ),
+                // Expanded(
+                //   child: Align(
+                //     alignment: Alignment.centerRight,
+                //     child: icon != null
+                //         ? GestureDetector(
+                //             behavior: HitTestBehavior.opaque,
+                //             onTap: onIconPressed,
+                //             child: Padding(
+                //               padding: const EdgeInsets.only(
+                //                 left: _hitPadH,
+                //                 right: 30, // original side padding
+                //                 top: _hitPadV + 12,
+                //                 bottom: _hitPadV + 12 + 10,
+                //               ),
+                //               child: Opacity(
+                //                 opacity: iconOpacity ?? 1.0,
+                //                 child: SvgPicture.asset(icon!, width: 20),
+                //               ),
+                //             ),
+                //           )
+                //         : const SizedBox(),
+                //   ),
+                // ),
               ],
             ),
           ),

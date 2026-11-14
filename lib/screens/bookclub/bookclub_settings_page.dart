@@ -689,6 +689,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
             icon: 'assets/svgs/check.svg',
             onIconPressed: (changesDetected && !isSaving) ? _saveChanges : null,
             iconOpacity: (changesDetected && !isSaving) ? 1.0 : 0.0,
+            isLoading: isSaving,
           ),
         ],
       ),

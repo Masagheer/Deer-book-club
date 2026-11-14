@@ -946,11 +946,31 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                     label: "Completed",
                                   ),
 
-                                  StatItem(
-                                    number:
-                                        memberCount.toString(),
-                                    label: "Members",
-                                  ),
+                                  // members count
+                                  canEdit
+                                    ? GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () async {
+                                          await Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => ManageMembersPage(
+                                                bookclubId: widget.bookclubId,
+                                              ),
+                                            ),
+                                          );
+                                          // refresh the count after returning
+                                          if (mounted) _refreshMembers();
+                                        },
+                                        child: StatItem(
+                                          number: memberCount.toString(),
+                                          label: "Members",
+                                        ),
+                                      )
+                                    : StatItem(
+                                        number: memberCount.toString(),
+                                        label: "Members",
+                                      ),
 
                                   StatItem(
                                     number: formatDate(
