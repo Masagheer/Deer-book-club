@@ -1,0 +1,369 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/saved/save_copy_sheet.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_copy_service.dart';
+import 'package:deer_bookclub_app/services/format_date.dart';
+import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
+
+import 'book_completion_service.dart';
+import 'rating_page.dart';
+
+class PastBookPage extends StatefulWidget {
+  final PastBook past;
+  const PastBookPage({super.key, required this.past});
+
+  @override
+  State<PastBookPage> createState() => _PastBookPageState();
+}
+
+class _PastBookPageState extends State<PastBookPage> {
+  static const pink = Color(0xFFE74265);
+  static const grey = Color(0xFFA2A2A2);
+
+  List<MemberResult> _results = [];
+  ({int stars, String review})? _mine;
+  bool _saved = false;
+  bool _loading = true;
+
+  PastBook get past => widget.past;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final id = past.book.id!;
+      final club = past.book.bookclubId!;
+      final results = await Future.wait<Object?>([
+        BookCompletionService.loadResults(id, club),
+        BookCompletionService.myRating(id),
+        SavedCopyService.isSaved(id),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _results = results[0] as List<MemberResult>;
+        _mine = results[1] as ({int stars, String review})?;
+        _saved = results[2] as bool;
+        _loading = false;
+      });
+    } catch (e) {
+      debugPrint('PAST BOOK ERROR: $e');
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _editRating() async {
+    final me = BookCompletionService.myId;
+    final finished = _results.any((r) => r.userId == me && r.outcome == 'finished');
+    final ok = await showRatingPage(
+      context,
+      past.book,
+      initialStars: _mine?.stars ?? 0,
+      initialReview: _mine?.review ?? '',
+      finished: finished,
+    );
+    if (ok) _load();
+  }
+
+  Future<void> _openCopy() async {
+    if (_saved) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => EpubReaderPage(book: past.book, savedCopy: true),
+        ),
+      );
+      return;
+    }
+    if (past.canSaveCopy) {
+      await showSaveCopySheet(context, past.book);
+      if (mounted) _load();
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(past.source == 'imported'
+          ? 'This book was added without a file.'
+          : 'The shared copy was deleted. Only members who saved a copy can open it.'),
+    ));
+  }
+
+  Widget _stars(num value, double size) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (int i = 1; i <= 5; i++)
+          Icon(
+            i <= value.round() ? Icons.star_rounded : Icons.star_outline_rounded,
+            size: size,
+            color: pink,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final book = past.book;
+    final rated = _results.where((r) => r.stars != null).toList();
+    final avg = rated.isEmpty
+        ? null
+        : rated.fold<int>(0, (s, r) => s + r.stars!) / rated.length;
+    final url = book.coverUrl;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          SafeArea(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(24, 90, 24, 60),
+                      child: Column(
+                        children: [
+                          GestureDetector(
+                            onTap: _openCopy,
+                            child: Stack(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: SizedBox(
+                                    width: 180,
+                                    height: 270,
+                                    child: (url != null && url.isNotEmpty)
+                                        ? Image.network(url,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) =>
+                                                Image.asset(
+                                                    'assets/bookcover.png',
+                                                    fit: BoxFit.cover))
+                                        : Image.asset('assets/bookcover.png',
+                                            fit: BoxFit.cover),
+                                  ),
+                                ),
+                                if (_saved || past.canSaveCopy)
+                                  Positioned(
+                                    right: 10,
+                                    bottom: 10,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: pink,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        _saved ? 'Open' : 'Save',
+                                        style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(book.title,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.breeSerif(fontSize: 20)),
+                          Text(book.author,
+                              style: GoogleFonts.figtree(
+                                  fontSize: 13, color: grey)),
+                          if (past.completedAt != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'Finished ${formatDate(past.completedAt!.toIso8601String())}',
+                              style: GoogleFonts.figtree(
+                                  fontSize: 12, color: grey),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+
+                          // club rating
+                          if (avg != null)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                _stars(avg, 22),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${avg.toStringAsFixed(1)} (${rated.length})',
+                                  style: GoogleFonts.figtree(fontSize: 13),
+                                ),
+                              ],
+                            )
+                          else
+                            Text('No ratings yet',
+                                style: GoogleFonts.figtree(
+                                    fontSize: 13, color: grey)),
+                          const SizedBox(height: 10),
+
+                          // my rating
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text('Your rating  ',
+                                  style: GoogleFonts.figtree(fontSize: 13)),
+                              if (_mine != null) _stars(_mine!.stars, 18),
+                              TextButton(
+                                onPressed: _editRating,
+                                child: Text(
+                                  _mine == null ? 'Add rating' : 'Edit',
+                                  style: GoogleFonts.figtree(
+                                      color: pink,
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          _copyBox(),
+                          const SizedBox(height: 24),
+
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text('Readers',
+                                style: GoogleFonts.breeSerif(fontSize: 16)),
+                          ),
+                          const SizedBox(height: 8),
+                          if (_results.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Text(
+                                past.source == 'imported'
+                                    ? 'Added by an admin, so there is no reading history.'
+                                    : 'No reading history.',
+                                style: GoogleFonts.figtree(
+                                    fontSize: 13, color: grey),
+                              ),
+                            ),
+                          for (final r in _results) _tile(r),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
+          GoBackHeaderTab(
+            pageName: "Past Book",
+            goBackLabel: "Go Back",
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _copyBox() {
+    String text;
+    String? button;
+    if (_saved) {
+      text =
+          'Saved on this phone with all comments, pictures and profiles. Tap the cover to open it.';
+      button = 'Open saved copy';
+    } else if (past.canSaveCopy) {
+      final d = past.cleanupAfter!;
+      text =
+          'Save a copy with every comment, picture and GIF before ${d.day}/${d.month}/${d.year}. After that the shared copy is deleted.';
+      button = 'Save a copy';
+    } else {
+      text = past.source == 'imported'
+          ? 'This book was added without a file.'
+          : 'The shared copy has been deleted. Only members who saved a copy can open it.';
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: pink.withOpacity(0.07),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(text, style: GoogleFonts.figtree(fontSize: 13, height: 1.4)),
+          if (button != null) ...[
+            const SizedBox(height: 10),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: pink),
+              onPressed: _openCopy,
+              child: Text(button),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _tile(MemberResult r) {
+    final pct = (r.progress * 100).round();
+    final label = switch (r.outcome) {
+      'finished' => 'Finished',
+      'dnf' => 'DNF',
+      'unfinished' => 'Stopped reading',
+      _ => "Didn't start",
+    };
+    final av = r.avatar;
+    final ImageProvider image = (av != null && av.startsWith('http'))
+        ? NetworkImage(av)
+        : const AssetImage('assets/pfp.png');
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        border: Border(
+            bottom: BorderSide(color: Colors.black.withOpacity(0.06))),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(radius: 20, backgroundImage: image),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(r.name, style: GoogleFonts.breeSerif(fontSize: 14)),
+                Text(
+                  label,
+                  style: GoogleFonts.figtree(
+                    fontSize: 12,
+                    color: r.outcome == 'finished' ? pink : grey,
+                  ),
+                ),
+                if (r.stars != null) ...[
+                  const SizedBox(height: 4),
+                  _stars(r.stars!, 15),
+                ],
+                if ((r.review ?? '').trim().isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    r.review!,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.figtree(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: Colors.black.withOpacity(0.75)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Text('$pct%', style: GoogleFonts.figtree(fontSize: 14)),
+        ],
+      ),
+    );
+  }
+}

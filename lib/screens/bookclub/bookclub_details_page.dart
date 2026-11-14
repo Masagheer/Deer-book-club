@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -30,6 +31,11 @@ import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
+
+import 'completion/book_completion_service.dart';
+import 'completion/completion_prompts.dart';
+import 'completion/past_book_page.dart';
+import 'completion/past_books_section.dart';
 
 class BookclubDetailsPage extends StatefulWidget {
   final String bookclubId;
@@ -74,12 +80,21 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   String? _joinStatus;
   bool _isRequestingJoin = false;
 
+  // completed books + live updates
+  List<PastBook> pastBooks = [];
+  RealtimeChannel? _clubChannel;
+  Timer? _liveTimer;
+  bool _liveBooks = false;
+  bool _prompting = false;
+
   @override
   void initState() {
     super.initState();
 
     fetchBookclub();
     loadCurrentBook();
+    _loadPastBooks();
+    _watchClub();
 
     // WidgetsBinding.instance.addPostFrameCallback((_) {
     //   if (mounted) {
@@ -338,7 +353,118 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   @override
   void dispose() {
     _editController.dispose();
+    _liveTimer?.cancel();
+    if (_clubChannel != null) supabase.removeChannel(_clubChannel!);
     super.dispose();
+  }
+
+  // ================================================================
+  // COMPLETED BOOKS + LIVE UPDATES
+  // ================================================================
+
+  Future<void> _loadPastBooks() async {
+    try {
+      final list = await BookCompletionService.loadPastBooks(widget.bookclubId);
+      if (!mounted) return;
+      setState(() => pastBooks = list);
+      _runPrompts();
+    } catch (e) {
+      debugPrint('PAST BOOKS ERROR: $e');
+    }
+  }
+
+  Future<void> _runPrompts() async {
+    if (_prompting || pastBooks.isEmpty) return;
+    _prompting = true;
+    try {
+      // wait until we know whether you're a member
+      for (int i = 0; i < 20 && mounted && !membershipChecked; i++) {
+        await Future.delayed(const Duration(milliseconds: 500));
+      }
+      if (!mounted || !isMember) return;
+      await CompletionPrompts.run(
+        context: context,
+        books: pastBooks,
+        stillMounted: () => mounted,
+      );
+    } finally {
+      _prompting = false;
+    }
+  }
+
+  Future<void> _openPastBook(PastBook b) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => PastBookPage(past: b)),
+    );
+    if (mounted) _loadPastBooks();
+  }
+
+  void _watchClub() {
+    PostgresChangeFilter filter() => PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'bookclub_id',
+          value: widget.bookclubId,
+        );
+
+    _clubChannel = supabase
+        .channel('club-${widget.bookclubId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'bookclub_members',
+          filter: filter(),
+          callback: (_) => _scheduleLive(books: false),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'bookclub_books',
+          filter: filter(),
+          callback: (_) => _scheduleLive(books: true),
+        )
+        .subscribe();
+  }
+
+  void _scheduleLive({required bool books}) {
+    if (books) _liveBooks = true;
+    _liveTimer?.cancel();
+    _liveTimer = Timer(const Duration(milliseconds: 600), () {
+      if (!mounted) return;
+      final reloadBooks = _liveBooks;
+      _liveBooks = false;
+      _refreshMembers();
+      if (reloadBooks) {
+        loadCurrentBook(); // a finished book leaves "Current Book"
+        _loadPastBooks(); // and lands on the Past Books shelf
+      }
+    });
+  }
+
+  Future<void> _refreshMembers() async {
+    final user = supabase.auth.currentUser;
+    if (user == null) return;
+    try {
+      final rows = List<Map<String, dynamic>>.from(await supabase
+          .from('bookclub_members')
+          .select('user_id, role')
+          .eq('bookclub_id', widget.bookclubId)
+          .eq('status', 'active'));
+      final mine = rows.where((r) => r['user_id'] == user.id).toList();
+      if (!mounted) return;
+      setState(() {
+        memberCount = rows.length;
+        if (mine.isEmpty) {
+          isMember = false;
+          canEdit = false;
+        } else {
+          isMember = true;
+          canEdit = mine.first['role'] == 'owner' || mine.first['role'] == 'admin';
+        }
+      });
+    } catch (e) {
+      debugPrint('REFRESH MEMBERS ERROR: $e');
+    }
   }
 
   Future<void> fetchBookclub() async {
@@ -567,6 +693,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
           .from('bookclub_books')
           .select()
           .eq('bookclub_id', widget.bookclubId)
+          .eq('status', 'reading')
           .order('created_at', ascending: false)
           .limit(1)
           .maybeSingle();
@@ -591,7 +718,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         id: data['id'] as String,
         bookclubId: data['bookclub_id'] as String,
         coverUrl: data['cover_url'] as String?,
-        epubPath: data['epub_path'] as String,
+        epubPath: (data['epub_path'] as String?) ?? '',
+        // epubPath: data['epub_path'] as String,
         chapterCount: data['chapter_count'] as int?,
         startedAt: data['created_at'] as String?,
       );
@@ -813,8 +941,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceEvenly,
                                 children: [
-                                  const StatItem(
-                                    number: "0",
+                                  StatItem(
+                                    number: pastBooks.length.toString(),
                                     label: "Completed",
                                   ),
 
@@ -874,6 +1002,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                     setState(() => currentBook = null);
                                   } else if (result == 'updated') {
                                     await loadCurrentBook(); // title changed, so refetch
+                                    _loadPastBooks();
                                   }
                                 },
 
@@ -1034,6 +1163,16 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                               // ),
 
                               // const SizedBox(height: 10),
+
+                              if (isMember && pastBooks.isNotEmpty) ...[
+                                PastBooksSection(
+                                  books: pastBooks,
+                                  onOpen: _openPastBook,
+                                ),
+                                const SizedBox(height: 15),
+                                Divider(color: Colors.black.withOpacity(0.1)),
+                                const SizedBox(height: 10),
+                              ],
 
                               // ------------------------------------------------
                               // RULES

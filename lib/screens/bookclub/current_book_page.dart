@@ -13,6 +13,7 @@ import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/members_reading_card.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
+import 'completion/book_completion_service.dart';
 
 class CurrentBookPage extends StatefulWidget {
   final String bookclubId;
@@ -148,6 +149,85 @@ class _CurrentBookState extends State<CurrentBookPage> {
 
     // coming back from the reader: refresh everyone's progress bars
     if (mounted) _loadMembers();
+  }
+
+  bool get _isAdmin {
+    final role = _myRow?['role'];
+    return role == 'owner' || role == 'admin';
+  }
+
+  Future<bool> _confirm(String title, String text, String yes) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(title),
+            content: Text(text),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(yes,
+                    style: const TextStyle(color: Color(0xFFE74265))),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<void> _dnf() async {
+    final ok = await _confirm(
+      'Stop reading this book?',
+      'You will be counted as "did not finish". If you read further later, this is cancelled. If everyone else is done, this closes the book.',
+      'DNF',
+    );
+    if (!ok || !mounted) return;
+    final online = await NetworkGuard.ensureOnline(context,
+        message: 'You\'re not connected to the internet.');
+    if (!online || !mounted) return;
+    try {
+      await BookCompletionService.markDnf(widget.currentBook.id!);
+      await _afterChange();
+    } catch (e) {
+      debugPrint('DNF ERROR: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not update.')),
+      );
+    }
+  }
+
+  Future<void> _forceComplete() async {
+    final ok = await _confirm(
+      'Finish this book for everyone?',
+      'Readers who have not finished are counted as unfinished. This cannot be undone.',
+      'Finish',
+    );
+    if (!ok || !mounted) return;
+    final online = await NetworkGuard.ensureOnline(context,
+        message: 'You\'re not connected to the internet.');
+    if (!online || !mounted) return;
+    try {
+      await BookCompletionService.forceComplete(widget.currentBook.id!);
+      await _afterChange();
+    } catch (e) {
+      debugPrint('FORCE COMPLETE ERROR: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not finish the book.')),
+      );
+    }
+  }
+
+  Future<void> _afterChange() async {
+    await _loadMembers();
+    final status =
+        await BookCompletionService.bookStatus(widget.currentBook.id!);
+    // if the book just closed, go back so the shelf and prompts take over
+    if (mounted && status == 'completed') Navigator.pop(context, 'updated');
   }
 
   // ================================================================
@@ -341,11 +421,21 @@ class _CurrentBookState extends State<CurrentBookPage> {
 
                     Footer(
                       description:
-                          "Deleting the Bookclub will delete everything",
+                          "Not finishing this one? You'll be counted as DNF, and you can change your mind by reading on.",
                       link: "DNF Book",
-                      onTap: () {},
+                      onTap: _dnf,
                       spacing: 0,
                     ),
+                    if (_isAdmin) ...[
+                      const SizedBox(height: 16),
+                      Footer(
+                        description:
+                            "Finish this book for everyone now. Readers who haven't finished are counted as unfinished.",
+                        link: "Mark book as Finished",
+                        onTap: _forceComplete,
+                        spacing: 0,
+                      ),
+                    ],
                   ],
                 ),
               ),

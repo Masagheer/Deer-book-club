@@ -32,6 +32,8 @@ import 'reader/comments/comment_service.dart';
 import 'reader/comments/comment_sheet.dart';
 import 'reader/progress/progress_service.dart';
 import 'reader/saved/saved_copy_service.dart';
+import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
+import 'package:deer_bookclub_app/screens/bookclub/completion/rating_page.dart';
 
 int totalChars = 0;
 
@@ -465,6 +467,18 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     //   _progressTimer = Timer(const Duration(seconds: 2), _flushProgress);
     // }
 
+  Future<void> _promptRating() async {
+    if (_saved || !mounted) return;
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'rating_asked_$_bookId';
+    if (prefs.getBool(key) ?? false) return;
+    if (await BookCompletionService.myRating(_bookId) != null) return;
+    if (!mounted) return;
+    await prefs.setBool(key, true);
+    // ignore: use_build_context_synchronously
+    await showRatingPage(context, widget.book);
+  }
+
     Future<void> _flushProgress() async {
       if (_saved) return;
       _progressTimer?.cancel();
@@ -480,6 +494,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
           progress: value,
         );
         _uploaded = value;
+        if (value >= 0.999) _promptRating();
       } catch (e) {
         debugPrint('PROGRESS SAVE ERROR: $e'); // tries again on the next page turn
       }
