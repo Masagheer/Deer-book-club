@@ -38,6 +38,7 @@ class BookclubSettingsPage extends StatefulWidget{
 class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   final LocalStorageService _localStorage = LocalStorageService();
 
+  bool isSaving = false;
   int ruleCount = 1;
   static const int maxRules = 7;
   int pendingRequestCount = 0;
