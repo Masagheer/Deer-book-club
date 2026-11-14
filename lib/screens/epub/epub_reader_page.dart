@@ -31,14 +31,16 @@ import 'reader/comments/comment_models.dart';
 import 'reader/comments/comment_service.dart';
 import 'reader/comments/comment_sheet.dart';
 import 'reader/progress/progress_service.dart';
+import 'reader/saved/saved_copy_service.dart';
 
 int totalChars = 0;
 
 class EpubReaderPage extends StatefulWidget {
   final Book book;
   final String? openThreadId; // set when opened from a notification
+  final bool savedCopy; // opened from the phone: read-only, no live data
 
-  const EpubReaderPage({super.key, required this.book, this.openThreadId});
+  const EpubReaderPage({super.key, required this.book, this.openThreadId, this.savedCopy = false,});
 
   @override
   State<EpubReaderPage> createState() => _EpubReaderPageState();
@@ -93,6 +95,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   String? _pendingThreadId;
   bool _threadsLoaded = false;
   bool _peeking = false;
+  bool get _saved => widget.savedCopy;
+  SavedCopyData? _savedData;
   int? _peekReturnPage;
   // comments (shared with the bookclub)
   List<CommentThread> _threads = [];
@@ -118,7 +122,11 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     _saveProgress();
     _pageController?.dispose();
     _threadReload?.cancel();
-    CommentService.stopWatching(_commentChannel);
+    if (!_saved) {
+      _commentChannel =
+          CommentService.watchBook(_bookId, _scheduleThreadReload);
+    }
+    // CommentService.stopWatching(_commentChannel);
     WidgetsBinding.instance.removeObserver(this);
     _flushProgress();
     super.dispose();
@@ -270,6 +278,14 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   // ----------------------------------------------------------------
 
   Future<void> _loadThreads({int attempt = 0}) async {
+    if (_saved) {
+      _savedData ??= await SavedCopyService.load(_bookId);
+      if (!mounted) return;
+      setState(() => _threads = _savedData?.threads ?? []);
+      _threadsLoaded = true;
+      _tryOpenPending();
+      return;
+    }
     try {
       final list = await CommentService.loadThreads(_bookId);
       debugPrint('COMMENT THREADS LOADED: ${list.length}');
@@ -319,6 +335,12 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
   /// From the selection menu: comment on the selected passage.
   void _commentOnSelection(int start, int end, String text) {
+    if (_saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This is a saved copy. Comments are read-only.')),
+      );
+      return;
+    }
     // overlapping an existing conversation joins it
     CommentThread? existing;
     for (final t in _threads) {
@@ -337,8 +359,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     CommentThread? thread,
     ({int start, int end, String quote})? draft,
   }) async {
-    final clubId = widget.book.bookclubId;
-    if (clubId == null || clubId.isEmpty) {
+    final clubId = widget.book.bookclubId ?? '';
+    if (!_saved && clubId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Comments need a bookclub book.')),
       );
@@ -353,7 +375,26 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       bookclubId: clubId,
       thread: thread,
       draft: draft,
+      readOnly: _saved,
+      offline: _saved && thread != null ? _savedData?.comments[thread.id] : null,
     );
+    // final clubId = widget.book.bookclubId;
+    // if (clubId == null || clubId.isEmpty) {
+    //   ScaffoldMessenger.of(context).showSnackBar(
+    //     const SnackBar(content: Text('Comments need a bookclub book.')),
+    //   );
+    //   return;
+    // }
+
+    // _hideTimer?.cancel();
+    // await showCommentSheet(
+    //   context: context,
+    //   palette: _settings.palette,
+    //   bookId: _bookId,
+    //   bookclubId: clubId,
+    //   thread: thread,
+    //   draft: draft,
+    // );
     if (mounted) {
       _loadThreads(); // refresh icons and counts
       _restartHideTimer();
@@ -408,6 +449,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     }
 
     void _trackProgress(int page) {
+      if (_saved) return;
       final p = _progressOfPage(page);
       if (p > _furthest && mounted) setState(() => _furthest = p);
       if (_furthest <= _uploaded && _uploaded > 0) return;
@@ -424,6 +466,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     // }
 
     Future<void> _flushProgress() async {
+      if (_saved) return;
       _progressTimer?.cancel();
       final clubId = widget.book.bookclubId;
       if (clubId == null || clubId.isEmpty) return;

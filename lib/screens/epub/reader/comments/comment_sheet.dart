@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -20,6 +21,8 @@ Future<void> showCommentSheet({
   required String bookclubId,
   CommentThread? thread,
   ({int start, int end, String quote})? draft,
+  bool readOnly = false,
+  List<ReaderComment>? offline,
 }) {
   return showModalBottomSheet(
     context: context,
@@ -31,6 +34,8 @@ Future<void> showCommentSheet({
       bookclubId: bookclubId,
       thread: thread,
       draft: draft,
+      readOnly: readOnly,
+      offline: offline,
     ),
   );
 }
@@ -41,6 +46,8 @@ class _CommentSheet extends StatefulWidget {
   final String bookclubId;
   final CommentThread? thread;
   final ({int start, int end, String quote})? draft;
+  final bool readOnly;
+  final List<ReaderComment>? offline;
 
   const _CommentSheet({
     required this.palette,
@@ -48,6 +55,8 @@ class _CommentSheet extends StatefulWidget {
     required this.bookclubId,
     required this.thread,
     required this.draft,
+    required this.readOnly,
+    required this.offline,
   });
 
   @override
@@ -75,7 +84,10 @@ class _CommentSheetState extends State<_CommentSheet> {
   void initState() {
     super.initState();
     _thread = widget.thread;
-    if (_thread != null) {
+    if (widget.offline != null) {
+      _comments = widget.offline!;
+      _loading = false;
+    } else if (_thread != null) {
       _loading = true;
       _load();
       _watch();
@@ -102,6 +114,7 @@ class _CommentSheetState extends State<_CommentSheet> {
   }
 
   Future<void> _load() async {
+    if (widget.offline != null) return;
     final t = _thread;
     if (t == null) return;
     try {
@@ -302,8 +315,10 @@ class _CommentSheetState extends State<_CommentSheet> {
                 minScale: 1,
                 maxScale: 5,
                 child: Center(
-                  child: Image.network(
-                    url,
+                  child: Image(
+                    image: url.startsWith('http')
+                        ? NetworkImage(url) as ImageProvider
+                        : FileImage(File(url)),
                     fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => const Icon(
                       Icons.broken_image_outlined,
@@ -423,7 +438,21 @@ class _CommentSheetState extends State<_CommentSheet> {
                 ),
               ),
 
-            _buildInput(p, media.padding.bottom),
+              widget.readOnly
+                ? Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.fromLTRB(
+                        20, 14, 20, 14 + media.padding.bottom),
+                    decoration: BoxDecoration(
+                      border: Border(top: BorderSide(color: p.track)),
+                    ),
+                    child: Text(
+                      'Saved copy. Comments are read-only.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.figtree(fontSize: 13, color: p.muted),
+                    ),
+                  )
+              : _buildInput(p, media.padding.bottom),
           ],
         ),
       ),
@@ -476,6 +505,29 @@ class _CommentSheetState extends State<_CommentSheet> {
   }
 
   Widget _mediaView(ReaderPalette p, ReaderComment c) {
+    if (!c.mediaUrl!.startsWith('http')) {
+      final sticker = c.mediaType == 'sticker';
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: GestureDetector(
+          onTap: sticker ? null : () => _viewImage(c.mediaUrl!),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(sticker ? 0 : 12),
+            child: Image.file(
+              File(c.mediaUrl!),
+              width: sticker ? 120 : 220,
+              fit: sticker ? BoxFit.contain : BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                width: 120,
+                height: 80,
+                color: p.track,
+                child: Icon(Icons.broken_image_outlined, color: p.muted),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final bool sticker = c.mediaType == 'sticker';
     final double w = sticker ? 120 : 220;
 
@@ -524,8 +576,13 @@ class _CommentSheetState extends State<_CommentSheet> {
   Widget _tile(ReaderPalette p, ReaderComment c, bool isReply) {
     final String? av = c.avatar;
     final ImageProvider image = (av != null && av.startsWith('http'))
-        ? NetworkImage(av)
+    ? NetworkImage(av)
+    : (av != null && File(av).existsSync())
+        ? FileImage(File(av))
         : const AssetImage('assets/pfp.png');
+    // final ImageProvider image = (av != null && av.startsWith('http'))
+    //     ? NetworkImage(av)
+    //     : const AssetImage('assets/pfp.png');
     final bool mine = c.userId == CommentService.myId;
 
     return Padding(
@@ -579,27 +636,28 @@ class _CommentSheetState extends State<_CommentSheet> {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    InkWell(
-                      onTap: () => _reply(c),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          children: [
-                            Icon(Icons.reply, size: 16, color: p.muted),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Reply',
-                              style: GoogleFonts.figtree(
-                                fontSize: 13,
-                                color: p.muted,
+                    if (!widget.readOnly)
+                      InkWell(
+                        onTap: () => _reply(c),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Icon(Icons.reply, size: 16, color: p.muted),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Reply',
+                                style: GoogleFonts.figtree(
+                                  fontSize: 13,
+                                  color: p.muted,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
                     const Spacer(),
-                    if (mine)
+                    if (mine && !widget.readOnly)
                       IconButton(
                         visualDensity: VisualDensity.compact,
                         icon: Icon(Icons.delete_outline,
@@ -607,7 +665,7 @@ class _CommentSheetState extends State<_CommentSheet> {
                         onPressed: () => _delete(c),
                       ),
                     InkWell(
-                      onTap: () => _toggleLike(c),
+                      onTap: () => widget.readOnly ? null : () => _toggleLike(c),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 4),

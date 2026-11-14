@@ -1,0 +1,252 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import 'package:deer_bookclub_app/models/book.dart';
+
+import '../../epub_reader_page.dart';
+import 'saved_copy_service.dart';
+
+Future<void> showSaveCopySheet(BuildContext context, Book book) {
+  return showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    isDismissible: false,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    ),
+    builder: (_) => _SaveCopySheet(book: book),
+  );
+}
+
+enum _Stage { preparing, ready, saving, done, error }
+
+class _SaveCopySheet extends StatefulWidget {
+  final Book book;
+  const _SaveCopySheet({required this.book});
+
+  @override
+  State<_SaveCopySheet> createState() => _SaveCopySheetState();
+}
+
+class _SaveCopySheetState extends State<_SaveCopySheet> {
+  static const pink = Color(0xFFE74265);
+
+  _Stage _stage = _Stage.preparing;
+  PreparedSave? _prepared;
+  double _progress = 0;
+  String _label = '';
+  String _error = '';
+  bool _alreadySaved = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _prepare();
+  }
+
+  Future<void> _prepare() async {
+    setState(() => _stage = _Stage.preparing);
+    try {
+      _alreadySaved = await SavedCopyService.isSaved(widget.book.id!);
+      final p = await SavedCopyService.prepare(widget.book);
+      if (!mounted) return;
+      setState(() {
+        _prepared = p;
+        _stage = _Stage.ready;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString().contains('no longer available')
+            ? 'This book\'s file has already been removed.'
+            : 'Could not get the book. Check your connection.';
+        _stage = _Stage.error;
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      _stage = _Stage.saving;
+      _progress = 0;
+      _label = 'Starting…';
+    });
+    try {
+      await SavedCopyService.save(_prepared!, (p, l) {
+        if (mounted) {
+          setState(() {
+            _progress = p;
+            _label = l;
+          });
+        }
+      });
+      if (mounted) setState(() => _stage = _Stage.done);
+    } catch (e) {
+      debugPrint('SAVE COPY ERROR: $e');
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not save. Check your connection and storage space.';
+        _stage = _Stage.error;
+      });
+    }
+  }
+
+  String _size(int? bytes) {
+    if (bytes == null) return '';
+    final mb = bytes / (1024 * 1024);
+    return mb < 1 ? '${(bytes / 1024).round()} KB' : '${mb.toStringAsFixed(mb < 10 ? 1 : 0)} MB';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).padding.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, 24, 24, 20 + bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Save your copy',
+              style: GoogleFonts.breeSerif(fontSize: 22)),
+          const SizedBox(height: 10),
+          ..._body(),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _body() {
+    final grey = GoogleFonts.figtree(fontSize: 13, color: const Color(0xFF6B6B6B));
+
+    switch (_stage) {
+      case _Stage.preparing:
+        return [
+          const SizedBox(height: 20),
+          const Center(child: CircularProgressIndicator(color: pink)),
+          const SizedBox(height: 20),
+        ];
+
+      case _Stage.ready:
+        final size = _size(_prepared?.bytes);
+        return [
+          Text(
+            'Keep "${widget.book.title}" on your phone, with every comment, '
+            'reply, picture, GIF and profile from the club. You can open it '
+            'later from Previous books, even offline. It can be shared with '
+            'other members later.',
+            style: grey.copyWith(height: 1.4),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            size.isEmpty ? 'Size: unknown' : 'Size: about $size',
+            style: GoogleFonts.figtree(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          if (_alreadySaved) ...[
+            const SizedBox(height: 6),
+            Text('You already saved this book. Saving again replaces it.',
+                style: grey),
+          ],
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text('Not now',
+                      style: GoogleFonts.figtree(color: Colors.black87)),
+                ),
+              ),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: pink),
+                  onPressed: _save,
+                  child: Text(size.isEmpty ? 'Save' : 'Save ($size)'),
+                ),
+              ),
+            ],
+          ),
+        ];
+
+      case _Stage.saving:
+        return [
+          const SizedBox(height: 10),
+          LinearProgressIndicator(
+            value: _progress,
+            color: pink,
+            backgroundColor: const Color(0xFFEFE7E7),
+            minHeight: 6,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 10),
+          Text(_label, style: grey),
+          const SizedBox(height: 6),
+          Text('Keep the app open until this finishes.', style: grey),
+        ];
+
+      case _Stage.done:
+        return [
+          Text('Saved. It\'s on your phone now.', style: grey.copyWith(fontSize: 14)),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text('Close',
+                      style: GoogleFonts.figtree(color: Colors.black87)),
+                ),
+              ),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: pink),
+                  onPressed: () {
+                    final nav = Navigator.of(context);
+                    nav.pop();
+                    nav.push(MaterialPageRoute(
+                      builder: (_) =>
+                          EpubReaderPage(book: widget.book, savedCopy: true),
+                    ));
+                  },
+                  child: const Text('Open now'),
+                ),
+              ),
+            ],
+          ),
+        ];
+
+      case _Stage.error:
+        return [
+          Text(_error, style: grey.copyWith(color: pink)),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text('Close',
+                      style: GoogleFonts.figtree(color: Colors.black87)),
+                ),
+              ),
+              if (_prepared == null)
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: pink),
+                    onPressed: _prepare,
+                    child: const Text('Try again'),
+                  ),
+                )
+              else
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: pink),
+                    onPressed: _save,
+                    child: const Text('Try again'),
+                  ),
+                ),
+            ],
+          ),
+        ];
+    }
+  }
+}

@@ -8,6 +8,7 @@ import 'package:deer_bookclub_app/widgets/empty_state.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/saved/save_copy_sheet.dart';
 
 class NotificationService {
   final SupabaseClient supabase = Supabase.instance.client;
@@ -161,6 +162,45 @@ class _NotificationState extends State<NotificationPage> {
     );
   }
 
+  Future<void> openSaveCopy(AppNotification n) async {
+    final online = await NetworkGuard.ensureOnline(context);
+    if (!online || !mounted) return;
+
+    final bookId = (raw['${n.id}'] ?? {})['book_id'] as String?;
+    if (bookId == null) return;
+
+    try {
+      final data = await supabase_client
+          .from('bookclub_books')
+          .select()
+          .eq('id', bookId)
+          .maybeSingle();
+      if (data == null) throw Exception('book not found');
+
+      final book = Book(
+        path: '',
+        title: data['title'] as String,
+        author: data['author'] as String,
+        coverPath: null,
+        id: data['id'] as String,
+        bookclubId: data['bookclub_id'] as String,
+        coverUrl: data['cover_url'] as String?,
+        epubPath: (data['epub_path'] as String?) ?? '',
+        chapterCount: data['chapter_count'] as int?,
+        startedAt: data['created_at'] as String?,
+      );
+
+      if (!mounted) return;
+      await showSaveCopySheet(context, book);
+    } catch (error) {
+      debugPrint('OPEN SAVE COPY ERROR: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open that book.')),
+      );
+    }
+  }
+
   Future<void> openComment(AppNotification n) async {
     final online = await NetworkGuard.ensureOnline(context);
     if (!online || !mounted) return;
@@ -221,6 +261,16 @@ class _NotificationState extends State<NotificationPage> {
     final isRequest = n.type == 'bookclub_join_request';
     final isApproved = n.type == 'bookclub_join_approved';
     final isComment = n.type == 'book_comment' || n.type == 'book_reply';
+
+    if (n.type == 'book_completed') {
+      return NotificationCard(
+        title: n.title,
+        paragraph: n.body,
+        time: ago(n.createdAt),
+        firstAction: 'Save a copy',
+        onFirstAction: () => openSaveCopy(n),
+      );
+    }
 
     if (isComment) {
       final row = raw['${n.id}'] ?? {};
