@@ -11,6 +11,7 @@ class GoBackHeaderTab extends StatelessWidget {
   final String? icon;
   final VoidCallback? onIconPressed;
   final double? iconOpacity;
+  final bool? isLoading;
 
   // Extra tappable space around the left/right controls.
   // The outer padding is reduced by the same amount, so nothing moves visually.
@@ -25,6 +26,7 @@ class GoBackHeaderTab extends StatelessWidget {
     this.icon,
     this.onIconPressed,
     this.iconOpacity,
+    this.isLoading,
   });
 
   @override

@@ -249,16 +249,17 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     }
   }
 
-  Future<void> _saveChanges() async {
-    final online = await NetworkGuard.ensureOnline(
-      context,
-      message: 'You\'re not connected to the internet.',
-    );
-    if (!online) {
-      return;
-    }
+    Future<void> _saveChanges() async {
+    if (isSaving) return;
+    setState(() => isSaving = true);
 
     try {
+      final online = await NetworkGuard.ensureOnline(
+        context,
+        message: 'You\'re not connected to the internet.',
+      );
+      if (!online) return;
+
       // Remember the OLD image before anything overwrites these
       final oldImageUrl = bookclubImageUrl;      // raw url from the database
       final oldDisplayedUrl = originalImageUrl;  // same image with ?v=...
@@ -273,8 +274,8 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       String? imageUrl;
 
       if (selectedBookclubImage != null) {
-        final filePath =
-            '${widget.bookclubId}/${DateTime.now().millisecondsSinceEpoch}.jpg';
+        // Same path every time, so a save overwrites instead of piling up files
+        final filePath = '${widget.bookclubId}/cover.jpg';
 
         await Supabase.instance.client.storage
             .from('bookclub-images')
@@ -287,9 +288,12 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
               ),
             );
 
-        imageUrl = Supabase.instance.client.storage
+        final baseUrl = Supabase.instance.client.storage
             .from('bookclub-images')
             .getPublicUrl(filePath);
+
+        // The path never changes, so the URL must, or other devices/CDN show the old image
+        imageUrl = '$baseUrl?v=${DateTime.now().millisecondsSinceEpoch}';
 
         updates['image_url'] = imageUrl;
       }
@@ -324,8 +328,8 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
           selectedBookclubImage!,
         );
 
-        // The old image isn't needed anymore: Storage + cache
-        await _deleteOldBookclubImage(oldImageUrl);
+        // No deleting from Storage anymore, the file was overwritten.
+        // Just clear the old image from Flutter's cache.
         await _evictFromImageCache(oldImageUrl, oldDisplayedUrl);
       }
 
@@ -336,7 +340,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         originalBio = bioController.text.trim();
         if (imageUrl != null) {
           bookclubImageUrl = imageUrl;
-          originalImageUrl = _cacheBust(imageUrl);
+          originalImageUrl = imageUrl; // already has ?v=, no need to bust again
         }
         originalRulesEnabled = rulesEnabled;
         selectedBookclubImage = null;
@@ -350,6 +354,8 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       debugPrint('Failed to save bookclub: ${error.message}');
     } catch (error) {
       debugPrint('ERROR SAVING BOOKCLUB: $error');
+    } finally {
+      if (mounted) setState(() => isSaving = false);
     }
   }
 
@@ -681,8 +687,8 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
               Navigator.pop(context);
             },
             icon: 'assets/svgs/check.svg',
-            onIconPressed: changesDetected ? _saveChanges : null,
-            iconOpacity: changesDetected ? 1.0 : 0.0,
+            onIconPressed: (changesDetected && !isSaving) ? _saveChanges : null,
+            iconOpacity: (changesDetected && !isSaving) ? 1.0 : 0.0,
           ),
         ],
       ),
