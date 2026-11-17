@@ -40,6 +40,7 @@ class AccountSettingsPage extends StatefulWidget{
 class _AccountSettingsPage extends State<AccountSettingsPage>{
   int ruleCount = 1;
   var changesDetected = false;
+  bool isSaving = false;
   bool isLoadingProfile = true;
   final bioController = TextEditingController();
   final usernameController = TextEditingController();
@@ -51,7 +52,6 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
   String? originalGender;
   String? originalAvatarUrl;
 
-  bool isSaving = false;
   // how to get session
   // final currentSession = Supabase.instance.client.auth.currentSession;
 
@@ -163,6 +163,12 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
         message: 'You\'re not connected to the internet.',
       );
       if (!online) return;
+      if (usernameController.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Username can\'t be empty.')),
+        );
+        return;
+      }
 
       String? avatarUrl;
 
@@ -554,8 +560,8 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
               Navigator.pop(context);
             },
             icon: 'assets/svgs/check.svg',
-            onIconPressed: changesDetected ? _saveChanges : null,
-            iconOpacity: changesDetected ? 1.0 : 0.0,
+            onIconPressed: (changesDetected && !isSaving) ? _saveChanges : null,
+            iconOpacity: (changesDetected && !isSaving) ? 1.0 : 0.0,
             isLoading: isSaving,
           ),
         ],
