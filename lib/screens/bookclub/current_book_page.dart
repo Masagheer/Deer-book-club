@@ -252,7 +252,7 @@ class _CurrentBookState extends State<CurrentBookPage> {
 
   Widget _buildRemoteCover(String? coverUrl) {
     if (coverUrl == null || coverUrl.isEmpty) {
-      return Image.asset('assets/bookcover.png', fit: BoxFit.cover);
+      return Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover);
     }
 
     return Image.network(
@@ -263,7 +263,7 @@ class _CurrentBookState extends State<CurrentBookPage> {
         return const Center(child: CircularProgressIndicator());
       },
       errorBuilder: (context, error, stackTrace) =>
-          Image.asset('assets/bookcover.png', fit: BoxFit.cover),
+          Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover),
     );
   }
 
@@ -427,7 +427,11 @@ class _CurrentBookState extends State<CurrentBookPage> {
                       spacing: 0,
                     ),
                     if (_isAdmin) ...[
-                      const SizedBox(height: 16),
+                      Divider(
+                        color:
+                            Colors.black.withOpacity(0.1),
+                      ),
+                      const SizedBox(height: 0),
                       Footer(
                         description:
                             "Finish this book for everyone now. Readers who haven't finished are counted as unfinished.",

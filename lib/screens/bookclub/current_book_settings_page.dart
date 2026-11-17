@@ -343,11 +343,11 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
         widget.currentBook.coverUrl!,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) =>
-            Image.asset('assets/bookcover.png', fit: BoxFit.cover),
+            Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover),
       );
     }
 
-    return Image.asset('assets/bookcover.png', fit: BoxFit.cover);
+    return Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover);
   }
 
   Widget _buildEditableCover() {
@@ -418,10 +418,8 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
 
                   const SizedBox(height: 30),
 
-                  CollapsibleField(
-                    title: "Basic Info",
-                    type: "Arrow",
-                    child: Column(
+                  Padding(padding: EdgeInsetsGeometry.only(left: 10, right: 10),
+                  child: Column(
                       children: [
                         const SizedBox(height: 30),
                         CustomInputField(
@@ -432,6 +430,22 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
                       ],
                     ),
                   ),
+                  
+
+                  // CollapsibleField(
+                  //   title: "Basic Info",
+                  //   type: "Arrow",
+                  //   child: Column(
+                  //     children: [
+                  //       const SizedBox(height: 30),
+                  //       CustomInputField(
+                  //         label: "Book Name",
+                  //         textController: bookTitleController,
+                  //       ),
+                  //       const SizedBox(height: 30),
+                  //     ],
+                  //   ),
+                  // ),
 
                   Material(
                     color: Colors.transparent,

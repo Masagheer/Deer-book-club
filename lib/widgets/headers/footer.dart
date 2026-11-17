@@ -18,7 +18,7 @@ class Footer extends StatelessWidget{
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const SizedBox(height: 35),
+        const SizedBox(height: 20),
                   
         Padding(
           padding: EdgeInsets.only(right: 0, left: 0),
@@ -48,7 +48,7 @@ class Footer extends StatelessWidget{
           ),
         ),
 
-        const SizedBox(height: 100),
+        const SizedBox(height: 20),
       ],
     );
   }
