@@ -132,20 +132,53 @@ class CommentService {
     });
   }
 
-  static Future<void> deleteComment(String id, {String? mediaUrl}) async {
-    await _db.from('comments').delete().eq('id', id);
+  static String? _mediaPath(String? url) {
+    if (url == null) return null;
+    const marker = '/$mediaBucket/';
+    final i = url.indexOf(marker);
+    if (i == -1) return null; // links, GIPHY and stickers aren't ours
+    return Uri.decodeComponent(
+      url.substring(i + marker.length).split('?').first,
+    );
+  }
 
-    // also remove the uploaded picture (links and stickers are left alone)
-    if (mediaUrl != null && mediaUrl.contains('/$mediaBucket/')) {
-      try {
-        final path =
-            Uri.decodeComponent(mediaUrl.split('/$mediaBucket/').last);
-        await _db.storage.from(mediaBucket).remove([path]);
-      } catch (e) {
-        debugPrint('MEDIA CLEANUP ERROR: $e');
-      }
+  static Future<void> deleteComment(String id, {String? mediaUrl}) async {
+    final res = await _db.functions.invoke(
+      'delete-comment',
+      body: {'commentId': id},
+    );
+    if (res.status != 200) {
+      throw Exception(res.data?['error'] ?? 'Could not delete the comment');
     }
   }
+
+  // static Future<void> deleteComment(String id, {String? mediaUrl}) async {
+  //   // collect the pictures first: deleting a comment also deletes its replies
+  //   final urls = <String?>[mediaUrl];
+  //   try {
+  //     final replies = await _db
+  //         .from('comments')
+  //         .select('media_url')
+  //         .eq('parent_id', id);
+  //     for (final r in replies as List) {
+  //       urls.add((r as Map)['media_url'] as String?);
+  //     }
+  //   } catch (e) {
+  //     debugPrint('REPLY MEDIA LOOKUP ERROR: $e');
+  //   }
+
+  //   await _db.from('comments').delete().eq('id', id);
+
+  //   final paths = urls.map(_mediaPath).whereType<String>().toList();
+  //   if (paths.isEmpty) return;
+
+  //   try {
+  //     final removed = await _db.storage.from(mediaBucket).remove(paths);
+  //     debugPrint('COMMENT MEDIA REMOVED: ${removed.length} of ${paths.length}');
+  //   } catch (e) {
+  //     debugPrint('MEDIA CLEANUP ERROR: $e');
+  //   }
+  // }
 
   static Future<void> setLike(String commentId, bool like) async {
     if (like) {

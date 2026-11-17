@@ -665,7 +665,8 @@ class _CommentSheetState extends State<_CommentSheet> {
                         onPressed: () => _delete(c),
                       ),
                     InkWell(
-                      onTap: () => widget.readOnly ? null : () => _toggleLike(c),
+                      onTap: widget.readOnly ? null : () => _toggleLike(c),
+                      // onTap: () => widget.readOnly ? null : () => _toggleLike(c),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 4),
