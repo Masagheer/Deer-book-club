@@ -481,12 +481,13 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
               Navigator.pop(context);
             },
             icon: 'assets/svgs/check.svg',
-            onIconPressed: changesDetected ? _saveChanges : null,
-            iconOpacity: changesDetected ? 1.0 : 0.0,
+            onIconPressed: (changesDetected && !_saving) ? _saveChanges : null,
+            iconOpacity: (changesDetected && !_saving) ? 1.0 : 0.0,
+            isLoading: _saving,
           ),
 
           // loading overlay (saving or deleting)
-          if (_deletingBook || _saving)
+          if (_deletingBook)
             Positioned.fill(
               child: Container(
                 color: Colors.white.withOpacity(0.7),
