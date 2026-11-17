@@ -50,6 +50,8 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
   String? originalUsername;
   String? originalGender;
   String? originalAvatarUrl;
+
+  bool isSaving = false;
   // how to get session
   // final currentSession = Supabase.instance.client.auth.currentSession;
 
@@ -149,42 +151,48 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
   }
 
   Future<void> _saveChanges() async {
-    final user = Supabase.instance.client.auth.currentUser;
-
-    if (user == null) return;
-
-    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
-    if (!online) {
-      return;
-    }
+    if (isSaving) return;
+    setState(() => isSaving = true);
 
     try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) return;
+
+      final online = await NetworkGuard.ensureOnline(
+        context,
+        message: 'You\'re not connected to the internet.',
+      );
+      if (!online) return;
+
       String? avatarUrl;
 
       // 1. Upload PFP ONLY if the user selected a new one
       if (selectedProfileImage != null) {
         final path = '${user.id}.jpg';
 
-        await Supabase.instance.client.storage
-            .from('avatars')
-            .upload(
+        await Supabase.instance.client.storage.from('avatars').upload(
               path,
               selectedProfileImage!,
               fileOptions: const FileOptions(
                 upsert: true,
                 contentType: 'image/jpeg',
+                cacheControl: '60',
               ),
             );
 
-        avatarUrl = Supabase.instance.client.storage
-            .from('avatars')
-            .getPublicUrl(path);
+        // the version number makes everyone's cache fetch the new picture
+        avatarUrl =
+            '${Supabase.instance.client.storage.from('avatars').getPublicUrl(path)}'
+            '?v=${DateTime.now().millisecondsSinceEpoch}';
       }
 
       // 2. Update the profile
+      final newUsername = usernameController.text.trim();
+      final newBio = bioController.text.trim();
+
       final updates = {
-        'username': usernameController.text.trim(),
-        'bio': bioController.text.trim(),
+        'username': newUsername,
+        'bio': newBio.isEmpty ? null : newBio,
         'gender': selectedGender?.name,
       };
 
@@ -199,40 +207,43 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
           .update(updates)
           .eq('id', user.id);
 
-        if (avatarUrl != null && selectedProfileImage != null) {
-          await ProfileCacheService.cacheAvatarFromFile(
-            user.id,
-            avatarUrl,
-            selectedProfileImage!,
-          );
-        }
+      if (avatarUrl != null && selectedProfileImage != null) {
+        await ProfileCacheService.cacheAvatarFromFile(
+          user.id,
+          avatarUrl,
+          selectedProfileImage!,
+        );
+      }
 
-        final cachedProfile = await ProfileCacheService.load(user.id) ?? {};
-        cachedProfile.addAll(updates);
-        if (avatarUrl != null) {
-          cachedProfile['avatar_url'] = _cacheBust(avatarUrl);
-        }
-        cachedProfile['email'] = cachedProfile['email'] ?? user.email;
-        await ProfileCacheService.save(user.id, cachedProfile);
+      final cachedProfile = await ProfileCacheService.load(user.id) ?? {};
+      cachedProfile.addAll(updates);
+      if (avatarUrl != null) {
+        cachedProfile['avatar_url'] = _cacheBust(avatarUrl);
+      }
+      cachedProfile['email'] = cachedProfile['email'] ?? user.email;
+      await ProfileCacheService.save(user.id, cachedProfile);
 
       print("PROFILE SAVED");
 
+      if (!mounted) return;
+
       setState(() {
-        originalUsername = usernameController.text.trim();
-        originalBio = bioController.text.trim();
+        originalUsername = newUsername;
+        originalBio = newBio;
         originalGender = selectedGender?.name;
         changesDetected = false;
         selectedProfileImage = null;
         originalAvatarUrl = avatarUrl == null
-          ? originalAvatarUrl
-          : _cacheBust(avatarUrl);
+            ? originalAvatarUrl
+            : _cacheBust(avatarUrl);
       });
 
       // Reload the saved profile so the picker uses the persisted avatar URL.
       await loadProfile();
-
     } catch (error) {
       print("ERROR SAVING PROFILE: $error");
+    } finally {
+      if (mounted) setState(() => isSaving = false);
     }
   }
 
@@ -271,7 +282,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => BookclubLeavePopup(
-        question: "Are you sure you wanna delete your account forever?",
+        question: "Delete your account forever? Any bookclubs you own will be deleted for all members, with their books and comments",
         firstButtonText: "Yes, Delete",
         firstButtonOnPressed: () async {
           await deleteAccount();
@@ -314,9 +325,16 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
 
   String _cacheBust(String? url) {
     if (url == null || url.isEmpty) return url ?? '';
+    if (url.contains('v=')) return url;
     final separator = url.contains('?') ? '&' : '?';
     return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
   }
+
+  // String _cacheBust(String? url) {
+  //   if (url == null || url.isEmpty) return url ?? '';
+  //   final separator = url.contains('?') ? '&' : '?';
+  //   return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
+  // }
 
   // use supabase signout function
   Future<void> SignOut() async{
@@ -538,6 +556,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
             icon: 'assets/svgs/check.svg',
             onIconPressed: changesDetected ? _saveChanges : null,
             iconOpacity: changesDetected ? 1.0 : 0.0,
+            isLoading: isSaving,
           ),
         ],
       ),
