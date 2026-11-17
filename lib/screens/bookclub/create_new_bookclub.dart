@@ -21,6 +21,7 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
   final bookclubBioController = TextEditingController();
 
   File? selectedImage;
+  bool isCreating = false;
 
   String? bookclubName;
   String? bookclubBio;
@@ -57,7 +58,7 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
 
       // 2. Upload the image if the user selected one
       if (selectedImage != null) {
-        final filePath = '$bookclubId/image.jpg';
+        final filePath = '$bookclubId/cover.jpg';
 
         await Supabase.instance.client.storage
             .from('bookclub-images')
@@ -101,6 +102,33 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
       return false;
     }
   }
+
+  Future<void> _onCreatePressed() async {
+    if (isCreating) return;
+
+    FocusScope.of(context).unfocus(); // close the keyboard
+    setState(() => isCreating = true);
+
+    try {
+      final created = await createBookclub();
+
+      if (!mounted) return;
+
+      if (!created) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not create the bookclub.')),
+        );
+        return;
+      }
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const BookclubPage()),
+      );
+    } finally {
+      if (mounted) setState(() => isCreating = false);
+    }
+  }
     
   @override void dispose() { 
     bookclubNameController.dispose(); 
@@ -114,50 +142,46 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-          SafeArea(
-            child: Padding(padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                mainAxisAlignment: .start,
-                crossAxisAlignment: .start,
-                children: [
-                  SizedBox(height: 13,),
-                  SizedBox(height: 50,),
-                  
-
-                  // Form
-                  BookclubImagePicker(
-                    imageWidth: 100,
-
-                    // Give the selected image back to the page
-                    onImageSelected: (image){
-                      setState(() {
-                        selectedImage = image;
-                      });
-                    }
-                    ),
-                  SizedBox(height: 30,),
-                  CustomInputField(textController: bookclubNameController, label: "Bookclub Name"),
-                  SizedBox(height: 20,),
-                  CustomTextareaField(controller: bookclubBioController, label: "Bookclub Bio(optional)"),
-                  SizedBox(height: 20,),
-
-                  // CTA Button
-                  GradientButton(
-                      label: "Create Bookclub",
-                      onPressed: () async {
-                        final created = await createBookclub();
-
-                        if (!mounted || !created) return;
-
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const BookclubPage(),
-                          ),
-                        );
+          // Tap anywhere outside a field to close the keyboard
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => FocusScope.of(context).unfocus(),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(20, 63, 20, 40),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BookclubImagePicker(
+                      imageWidth: 100,
+                      onImageSelected: (image) {
+                        setState(() {
+                          selectedImage = image;
+                        });
                       },
-                    )
-                ],
+                    ),
+                    const SizedBox(height: 30),
+                    CustomInputField(
+                      textController: bookclubNameController,
+                      label: "Bookclub Name",
+                    ),
+                    const SizedBox(height: 20),
+                    CustomTextareaField(
+                      controller: bookclubBioController,
+                      label: "Bookclub Bio(optional)",
+                      height: 100,
+                    ),
+                    const SizedBox(height: 20),
+
+                    // CTA Button
+                    GradientButton(
+                      label: isCreating ? "Creating..." : "Create Bookclub",
+                      onPressed: _onCreatePressed,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -167,6 +191,7 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
             onPressed: () {
               Navigator.pop(context);
             },
+            isLoading: isCreating,
           ),
         ],
       ),
