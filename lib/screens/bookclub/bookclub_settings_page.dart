@@ -65,6 +65,8 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   List<bool> ruleValidation = [];
   List<TextEditingController> ruleControllers = [];
 
+  String? nameError;
+
   @override
   void initState() {
     super.initState();
@@ -89,6 +91,13 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     }
   }
 
+  String? _validateName(String value) {
+    final t = value.trim();
+    if (t.isEmpty) return 'Bookclub name must not be empty';
+    if (t.length > 40) return 'Bookclub name must be 40 characters or less';
+    return null;
+  }
+
   void _checkForChanges() {
     if (isLoadingBookclub) {
       return;
@@ -96,6 +105,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
     final currentName = nameController.text.trim();
     final currentBio = bioController.text.trim();
+    final error = _validateName(currentName);
 
     final currentRules = rules
       .map((rule) => rule.trim())
@@ -114,11 +124,12 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         selectedBookclubImage != null;
 
     final finalChangesDetected =
-        newChangesDetected && !hasRuleValidationError;
+        newChangesDetected && !hasRuleValidationError && error == null;
 
-    if (changesDetected != finalChangesDetected) {
+    if (changesDetected != finalChangesDetected || nameError != error) {
       setState(() {
         changesDetected = finalChangesDetected;
+        nameError = error;
       });
     }
 
@@ -259,6 +270,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         message: 'You\'re not connected to the internet.',
       );
       if (!online) return;
+      if (_validateName(nameController.text) != null) return;
 
       // Remember the OLD image before anything overwrites these
       final oldImageUrl = bookclubImageUrl;      // raw url from the database
@@ -455,11 +467,15 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                     editIconWidth: 30,
                     imageUrl: originalImageUrl,
                     onImageSelected: (image) {
-                      setState(() {
-                        selectedBookclubImage = image;
-                        changesDetected = true;
-                      });
+                      setState(() => selectedBookclubImage = image);
+                      _checkForChanges();
                     },
+                    // onImageSelected: (image) {
+                    //   setState(() {
+                    //     selectedBookclubImage = image;
+                    //     changesDetected = true;
+                    //   });
+                    // },
                   ),
                   SizedBox(height: 40,),
                   CollapsibleField(
@@ -470,7 +486,9 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                         CustomInputField(
                           label: "Bookclub Name",
                           textController: nameController,
-                          ),
+                          enableError: nameError != null,
+                          errorMessage: nameError,
+                        ),
                         SizedBox(height: 20,),
                         CustomTextareaField(
                           label: "Bookclub Bio(optional)", 

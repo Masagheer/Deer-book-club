@@ -43,6 +43,8 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
   // new cover picked from the gallery (not uploaded until the check is pressed)
   File? _selectedCover;
 
+  String? titleError;
+
   bool _deletingBook = false;
   bool _saving = false;
 
@@ -61,23 +63,45 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
     originalBookTitle = loadedTitle;
   }
 
-  void _checkForChanges() {
-    final currentBookTitle = bookTitleController.text.trim();
+    void _checkForChanges() {
+      final currentBookTitle = bookTitleController.text.trim();
+      final error = _validateTitle(currentBookTitle);
 
-    final newChangesDetected =
-        currentBookTitle != originalBookTitle || _selectedCover != null;
+      final newChangesDetected = error == null &&
+          (currentBookTitle != originalBookTitle || _selectedCover != null);
 
-    if (changesDetected != newChangesDetected) {
-      setState(() {
-        changesDetected = newChangesDetected;
-      });
+      if (changesDetected != newChangesDetected || titleError != error) {
+        setState(() {
+          changesDetected = newChangesDetected;
+          titleError = error;
+        });
+      }
     }
 
-    print(
-      'BOOK CHANGES: '
-      'name=${currentBookTitle != originalBookTitle}, '
-      'cover=${_selectedCover != null}',
-    );
+  // void _checkForChanges() {
+  //   final currentBookTitle = bookTitleController.text.trim();
+
+  //   final newChangesDetected =
+  //       currentBookTitle != originalBookTitle || _selectedCover != null;
+
+  //   if (changesDetected != newChangesDetected) {
+  //     setState(() {
+  //       changesDetected = newChangesDetected;
+  //     });
+  //   }
+
+  //   print(
+  //     'BOOK CHANGES: '
+  //     'name=${currentBookTitle != originalBookTitle}, '
+  //     'cover=${_selectedCover != null}',
+  //   );
+  // }
+
+  String? _validateTitle(String value) {
+    final t = value.trim();
+    if (t.isEmpty) return 'Book name must not be empty';
+    if (t.length > 100) return 'Book name must be 100 characters or less';
+    return null;
   }
 
   // ================================================================
@@ -425,6 +449,8 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
                         CustomInputField(
                           label: "Book Name",
                           textController: bookTitleController,
+                          enableError: titleError != null,
+                          errorMessage: titleError,
                         ),
                         const SizedBox(height: 30),
                       ],

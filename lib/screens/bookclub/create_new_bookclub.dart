@@ -26,6 +26,19 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
   String? bookclubName;
   String? bookclubBio;
 
+  String? nameError;
+
+  @override
+  void initState() {
+    super.initState();
+    // live feedback once it's too long, or once an error is already showing
+    bookclubNameController.addListener(() {
+      if (bookclubNameController.text.trim().length > 40 || nameError != null) {
+        setState(() => nameError = _validateName(bookclubNameController.text));
+      }
+    });
+  }
+
   Future<bool> createBookclub() async {
     final user = Supabase.instance.client.auth.currentUser;
 
@@ -103,8 +116,21 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
     }
   }
 
+  String? _validateName(String value) {
+    final t = value.trim();
+    if (t.isEmpty) return 'Bookclub name must not be empty';
+    if (t.length > 40) return 'Bookclub name must be 40 characters or less';
+    return null;
+  }
+
   Future<void> _onCreatePressed() async {
     if (isCreating) return;
+
+    final error = _validateName(bookclubNameController.text);
+    if (error != null) {
+      setState(() => nameError = error);
+      return;
+    }
 
     FocusScope.of(context).unfocus(); // close the keyboard
     setState(() => isCreating = true);
@@ -166,13 +192,26 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
                     CustomInputField(
                       textController: bookclubNameController,
                       label: "Bookclub Name",
+                      enableError: nameError != null,
+                      errorMessage: nameError,
                     ),
                     const SizedBox(height: 20),
                     CustomTextareaField(
                       controller: bookclubBioController,
                       label: "Bookclub Bio(optional)",
+                      maxLength: 225,
                       height: 100,
                     ),
+                    // CustomInputField(
+                    //   textController: bookclubNameController,
+                    //   label: "Bookclub Name",
+                    // ),
+                    // const SizedBox(height: 20),
+                    // CustomTextareaField(
+                    //   controller: bookclubBioController,
+                    //   label: "Bookclub Bio(optional)",
+                    //   height: 100,
+                    // ),
                     const SizedBox(height: 20),
 
                     // CTA Button

@@ -289,13 +289,21 @@ class CommentService {
   }
 
   static Future<void> deleteSticker(Sticker s) async {
-    await _db.from('stickers').delete().eq('id', s.id);
-    try {
-      await _db.storage.from(stickerBucket).remove([s.path]);
-    } catch (e) {
-      debugPrint('STICKER FILE CLEANUP ERROR: $e');
+    final removed = await _db.storage.from(stickerBucket).remove([s.path]);
+    if (removed.isEmpty) {
+      throw Exception('The sticker file could not be deleted.');
     }
+    await _db.from('stickers').delete().eq('id', s.id);
   }
+
+  // static Future<void> deleteSticker(Sticker s) async {
+  //   await _db.from('stickers').delete().eq('id', s.id);
+  //   try {
+  //     await _db.storage.from(stickerBucket).remove([s.path]);
+  //   } catch (e) {
+  //     debugPrint('STICKER FILE CLEANUP ERROR: $e');
+  //   }
+  // }
 
   // ---- profiles (names + pictures) ----
 

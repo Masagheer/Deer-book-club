@@ -57,6 +57,15 @@ class _SignPageState extends State<SignUpPage> {
           ? "Username must not be empty"
           : null;
 
+      final username = usernameController.text.trim();
+      if (username.length < 3) {
+        usernameError = "Username must be at least 3 characters";
+      } else if (username.length > 20) {
+        usernameError = "Username must be 20 characters or less";
+      } else {
+        usernameError = null;
+      }
+
       final email = emailController.text.trim();
       if (email.isEmpty) {
         emailError = "Email must not be empty";
@@ -66,9 +75,18 @@ class _SignPageState extends State<SignUpPage> {
         emailError = null;
       }
 
-      passwordError = passwordController.text.length < 6
-          ? "Password must be at least 6 characters"
-          : null;
+      final pw = passwordController.text;
+      if (pw.length < 6) {
+        passwordError = "Password must be at least 6 characters";
+      } else if (pw.length > 72) {
+        passwordError = "Password must be 72 characters or less";
+      } else {
+        passwordError = null;
+      }
+
+      // passwordError = passwordController.text.length < 6
+      //     ? "Password must be at least 6 characters"
+      //     : null;
     });
 
     return usernameError == null && emailError == null && passwordError == null;

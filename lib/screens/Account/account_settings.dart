@@ -52,6 +52,15 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
   String? originalGender;
   String? originalAvatarUrl;
 
+  String? usernameError;
+
+  String? _validateUsername(String value) {
+    final t = value.trim();
+    if (t.length < 3) return 'Username must be at least 3 characters';
+    if (t.length > 20) return 'Username must be 20 characters or less';
+    return null;
+  }
+
   // how to get session
   // final currentSession = Supabase.instance.client.auth.currentSession;
 
@@ -67,16 +76,23 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
   void _checkForChanges(){
     final currentBio = bioController.text;
     final currentUsername = usernameController.text;
+    final error = _validateUsername(currentUsername);
 
     if (isLoadingProfile) {
       return;
     }
 
     setState(() {
-      changesDetected = currentBio != originalBio ||
-          currentUsername != originalUsername ||
-          selectedGender?.name != originalGender ||
-          selectedProfileImage != null;
+      usernameError = error;
+      changesDetected = error == null &&
+          (currentBio != originalBio ||
+              currentUsername != originalUsername ||
+              selectedGender?.name != originalGender ||
+              selectedProfileImage != null);
+      // changesDetected = currentBio != originalBio ||
+      //     currentUsername != originalUsername ||
+      //     selectedGender?.name != originalGender ||
+      //     selectedProfileImage != null;
     });
 
     print('PROFILE CHANGES: username=${currentUsername != originalUsername}, '
@@ -163,6 +179,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
         message: 'You\'re not connected to the internet.',
       );
       if (!online) return;
+      if (_validateUsername(usernameController.text) != null) return;
       if (usernameController.text.trim().isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Username can\'t be empty.')),
@@ -372,11 +389,15 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                     editIconWidth: 30,
                     initialImageUrl: originalAvatarUrl,
                     onImageSelected: (image) {
-                      setState((){
-                        selectedProfileImage = image;
-                        changesDetected = true;
-                      });
+                      setState(() => selectedProfileImage = image);
+                      _checkForChanges();
                     },
+                    // onImageSelected: (image) {
+                    //   setState((){
+                    //     selectedProfileImage = image;
+                    //     changesDetected = true;
+                    //   });
+                    // },
                     ),
                   SizedBox(height: 40,),
                   CollapsibleField(
@@ -384,9 +405,15 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                     type: "Arrow",
                     child: Column(
                       children: [
+                        // CustomInputField(
+                        //   label: "Account Name",
+                        //   textController: usernameController,
+                        // ),
                         CustomInputField(
                           label: "Account Name",
                           textController: usernameController,
+                          enableError: usernameError != null,
+                          errorMessage: usernameError,
                         ),
                         SizedBox(height: 20,),
                         CustomTextareaField(

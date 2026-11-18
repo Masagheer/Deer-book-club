@@ -805,7 +805,21 @@ class _CommentSheetState extends State<_CommentSheet> {
                     focusNode: _focus,
                     minLines: 1,
                     maxLines: 4,
-                    maxLength: 2000,
+                    maxLength: 500,
+                    buildCounter: (context,
+                        {required currentLength, required isFocused, maxLength}) {
+                      if (currentLength < 450) return null;
+                      final atLimit = currentLength >= (maxLength ?? 500);
+                      return Text(
+                        atLimit
+                            ? 'Limit reached ($currentLength / $maxLength)'
+                            : '$currentLength / $maxLength',
+                        style: GoogleFonts.figtree(
+                          fontSize: 11,
+                          color: atLimit ? ReaderConfig.accent : p.muted,
+                        ),
+                      );
+                    },
                     textCapitalization: TextCapitalization.sentences,
                     cursorColor: ReaderConfig.accent,
                     style: GoogleFonts.figtree(fontSize: 14, color: p.text),
