@@ -574,10 +574,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       //     .eq('id', ownerId)
       //     .maybeSingle();
 
-      final ownerRows = await supabase.rpc(
-        'get_public_profile',
-        params: {'p_user_id': ownerId},
-      );
+      // final ownerRows = await supabase.rpc(
+      //   'get_public_profile',
+      //   params: {'p_user_id': ownerId},
+      // );
 
       Map<String, dynamic>? ownerResponse;
         try {
@@ -596,6 +596,14 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         'username': ownerResponse?['username'] as String? ?? 'Unknown',
         'avatar_url': ownerResponse?['avatar_url'] as String?,
       };
+
+      // show the fresh owner immediately (remote URL, your card already handles http)
+      if (mounted) {
+        setState(() {
+          ownerUsername = refreshedOwner['username'];
+          ownerAvatarUrl = refreshedOwner['avatar_url'];
+        });
+      }
       
       if (!userIsMember) {
         if (!mounted) return;
@@ -640,6 +648,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         );
 
         if (localOwnerAvatarPath != null) {
+          await FileImage(File(localOwnerAvatarPath)).evict();   // <- add
           refreshedOwner['avatar_url'] = localOwnerAvatarPath;
           await _localStorage.saveOwner(widget.bookclubId, refreshedOwner);
         }
