@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
+import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -473,7 +474,9 @@ class HomepageEmptyState extends StatelessWidget {
         const SizedBox(height: 75),
         GradientButton(label: "Upload Ebook", onPressed: onUploadBook),
         const SizedBox(height: 9),
-        SecondaryButton(label: "Create Bookclub", onPressed: () {}),
+        SecondaryButton(label: "Create Bookclub", onPressed: () {
+          Navigator.push(context, MaterialPageRoute(builder: (context) => CreateNewBookclubPage()));
+        }),
       ],
     );
   }
