@@ -110,8 +110,9 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
 
   Future<void> _pickCover() async {
     if (_saving || _deletingBook) return;
+    final cropped = await ImageCropService.pickAndCrop(context, CropShape.bookCover);
 
-    final cropped = await ImageCropService.pickAndCrop(CropShape.bookCover);
+    // final cropped = await ImageCropService.pickAndCrop(CropShape.bookCover);
     if (cropped == null || !mounted) return;
 
     setState(() => _selectedCover = cropped);

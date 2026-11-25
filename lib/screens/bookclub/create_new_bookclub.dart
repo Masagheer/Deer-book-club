@@ -262,7 +262,8 @@ class _BookclubImagePickerState extends State<BookclubImagePicker> {
   File? selectedImage;
 
   Future<void> pickImage() async {
-    final pickedFile = await ImageCropService.pickAndCrop(CropShape.circle); // or CropShape.bookCover
+    final pickedFile = await ImageCropService.pickAndCrop(context, CropShape.circle);
+    // final pickedFile = await ImageCropService.pickAndCrop(CropShape.circle); // or CropShape.bookCover
 
     // final pickedFile =
     //     await ImagePicker().pickImage(

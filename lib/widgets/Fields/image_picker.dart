@@ -27,7 +27,8 @@ class _CircleImagePickerState extends State<CircleImagePicker> {
   File? selectedImage;
 
   Future<void> pickImage() async {
-    final image = await ImageCropService.pickAndCrop(CropShape.circle);
+    // final image = await ImageCropService.pickAndCrop(CropShape.circle);
+    final image = await ImageCropService.pickAndCrop(context, CropShape.circle);
     if (image == null || !mounted) return;
 
     setState(() => selectedImage = image);
