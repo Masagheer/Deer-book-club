@@ -320,7 +320,7 @@ class _MaskPainter extends CustomPainter {
             : RRect.fromRectAndRadius(rect, const Radius.circular(12)),
       );
 
-    final outside = Path()..addRect(rect.inflate(3000));
+    final outside = Path()..addRect(rect);   // was rect.inflate(3000)
     final mask = Path.combine(PathOperation.difference, outside, hole);
 
     canvas.drawPath(mask, Paint()..color = Colors.black.withOpacity(0.65));
