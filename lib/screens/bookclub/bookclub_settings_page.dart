@@ -23,6 +23,9 @@ import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
 import 'delete_bookclub_flow.dart';
+import 'package:deer_bookclub_app/services/join_request_service.dart';
+import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
+import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
   final String bookclubId;
@@ -1186,17 +1189,12 @@ class _PendingRequestsState extends State<PendingRequestsPage> {
           .eq('id', widget.bookclubId)
           .maybeSingle();
 
-      final rows = await supabase.rpc(
-        'get_pending_join_requests',
-        params: {'p_bookclub_id': widget.bookclubId},
-      );
+      final rows = await JoinRequestService.pending(widget.bookclubId);
 
       if (!mounted) return;
       setState(() {
         bookclubName = (club?['name'] as String?) ?? 'bookclub';
-        requests = List<Map<String, dynamic>>.from(
-          (rows as List).map((r) => Map<String, dynamic>.from(r as Map)),
-        );
+        requests = rows;
         isLoading = false;
       });
     } catch (error) {
@@ -1223,11 +1221,8 @@ class _PendingRequestsState extends State<PendingRequestsPage> {
 
       // also clear the matching notification so its buttons disappear
       try {
-        await supabase
-            .from('notifications')
-            .update({'is_read': true})
-            .eq('join_request_id', requestId)
-            .eq('recipient_id', supabase.auth.currentUser!.id);
+        await JoinRequestService.review(requestId, approve);
+        await load();
       } catch (_) {}
 
       await load();
@@ -1277,15 +1272,23 @@ class _PendingRequestsState extends State<PendingRequestsPage> {
                           padding: const EdgeInsets.only(top: 90, bottom: 40),
                           children: [
                             for (final r in requests) ...[
-                              PendingRequestCard(
-                                username:
-                                    (r['username'] as String?) ?? 'Someone',
+                              JoinRequestCard(
+                                username: (r['username'] as String?) ?? 'Someone',
                                 avatarUrl: r['avatar_url'] as String?,
                                 bookclubName: bookclubName,
                                 time: ago(r['created_at'] as String),
                                 busy: busyRequestId == r['request_id'],
                                 onApprove: () => review(r, true),
                                 onDeny: () => review(r, false),
+                                onProfileTap: r['requester_id'] == null
+                                    ? null
+                                    : () => Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                PublicProfilePage(userId: r['requester_id'] as String),
+                                          ),
+                                        ),
                               ),
                               const Divider(color: Color(0xFFE6E6E6)),
                             ],

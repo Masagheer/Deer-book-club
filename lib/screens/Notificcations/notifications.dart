@@ -9,6 +9,9 @@ import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/save_copy_sheet.dart';
+import 'package:deer_bookclub_app/services/join_request_service.dart';
+import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
+import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 
 class NotificationService {
   final SupabaseClient supabase = Supabase.instance.client;
@@ -86,11 +89,41 @@ class _NotificationState extends State<NotificationPage> {
 
   SupabaseClient get supabase_client => Supabase.instance.client;
 
+  Map<String, Map<String, dynamic>> requestsById = {};
+  String? busyRequestId;
+  RealtimeChannel? _channel;
+
   @override
   void initState() {
     super.initState();
     load();
+
+    final uid = supabase_client.auth.currentUser?.id;
+    if (uid != null) {
+      _channel = supabase_client
+          .channel('notif-page-$uid')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'notifications',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'recipient_id',
+              value: uid,
+            ),
+            callback: (_) => load(),
+          )
+          .subscribe();
+    }
   }
+
+  @override
+  void dispose() {
+    if (_channel != null) supabase_client.removeChannel(_channel!);
+    super.dispose();
+  }
+  
+  // final prog = await _service.myProgress(bookIds)
 
   Future<void> load() async {
     try {
@@ -104,11 +137,21 @@ class _NotificationState extends State<NotificationPage> {
           .toList();
       final prog = await _service.myProgress(bookIds);
 
+      final byId = <String, Map<String, dynamic>>{};
+      try {
+        for (final r in await JoinRequestService.allMine()) {
+          byId[r['request_id'] as String] = r;
+        }
+      } catch (e) {
+        debugPrint('PENDING REQUESTS ERROR: $e');
+      }
+
       if (!mounted) return;
       setState(() {
         items = result;
         raw = {for (final r in rows) '${r['id']}': r};
         progress = prog;
+        requestsById = byId;
         isLoading = false;
       });
     } catch (error) {
@@ -134,15 +177,14 @@ class _NotificationState extends State<NotificationPage> {
   // }
 
   Future<void> review(AppNotification n, bool approve) async {
-    final online = await NetworkGuard.ensureOnline(context);
-    if (!online || !mounted || n.joinRequestId == null) return;
+    if (busyRequestId != null || n.joinRequestId == null) return;
 
+    final online = await NetworkGuard.ensureOnline(context);
+    if (!online || !mounted) return;
+
+    setState(() => busyRequestId = n.joinRequestId);
     try {
-      await _service.reviewJoinRequest(
-        requestId: n.joinRequestId!,
-        approve: approve,
-      );
-      await _service.markAsRead(n.id); // hides the buttons
+      await JoinRequestService.review(n.joinRequestId!, approve);
       await load();
     } catch (error) {
       debugPrint('REVIEW ERROR: $error');
@@ -150,8 +192,35 @@ class _NotificationState extends State<NotificationPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not answer the request.')),
       );
+    } finally {
+      if (mounted) setState(() => busyRequestId = null);
     }
   }
+
+  // static Future<void> review(String requestId, bool approve) async {
+  //   await Supabase.instance.client.rpc('review_join_request',
+  //       params: {'p_request_id': requestId, 'p_approve': approve});
+  // }
+
+  // Future<void> review(AppNotification n, bool approve) async {
+  //   final online = await NetworkGuard.ensureOnline(context);
+  //   if (!online || !mounted || n.joinRequestId == null) return;
+
+  //   try {
+  //     await _service.reviewJoinRequest(
+  //       requestId: n.joinRequestId!,
+  //       approve: approve,
+  //     );
+  //     await _service.markAsRead(n.id); // hides the buttons
+  //     await load();
+  //   } catch (error) {
+  //     debugPrint('REVIEW ERROR: $error');
+  //     if (!mounted) return;
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       const SnackBar(content: Text('Could not answer the request.')),
+  //     );
+  //   }
+  // }
 
   void openBookclub(String bookclubId) {
     Navigator.push(
@@ -299,6 +368,29 @@ class _NotificationState extends State<NotificationPage> {
       );
     }
 
+    if (isRequest && !n.isRead) {
+      final r = n.joinRequestId == null ? null : requestsById[n.joinRequestId!];
+
+      if (r != null) {
+        return JoinRequestCard(
+          username: (r['username'] as String?) ?? 'Someone',
+          avatarUrl: r['avatar_url'] as String?,
+          bookclubName: (r['bookclub_name'] as String?) ?? 'your bookclub',
+          time: ago(n.createdAt),
+          busy: busyRequestId == n.joinRequestId,
+          onApprove: () => review(n, true),
+          onDeny: () => review(n, false),
+          onProfileTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => PublicProfilePage(userId: r['requester_id']),
+            ),
+          ),
+        );
+      }
+    }
+
+    // everything else: plain text, no approve/deny buttons
     return NotificationCard(
       title: n.title,
       paragraph: n.body,
@@ -307,8 +399,6 @@ class _NotificationState extends State<NotificationPage> {
       onFirstAction: isApproved && n.bookclubId != null
           ? () => openBookclub(n.bookclubId!)
           : null,
-      onApprove: isRequest && !n.isRead ? () => review(n, true) : null,
-      onDeny: isRequest && !n.isRead ? () => review(n, false) : null,
     );
   }
 
