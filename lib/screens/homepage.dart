@@ -331,6 +331,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _onEditCover(String bookPath) async {
+    // final file = await ImageCropService.pickAndCrop(CropShape.circle);
     final picked = await ImagePicker().pickImage(
       source: ImageSource.gallery,
       imageQuality: 85,
