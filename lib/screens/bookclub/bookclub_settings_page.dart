@@ -22,6 +22,7 @@ import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
+import 'delete_bookclub_flow.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
   final String bookclubId;
@@ -371,29 +372,29 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     }
   }
 
-  Future<void> deleteBookclub(String bookclubId) async {
-    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
-    if (!online) {
-      return;
-    }
+  // Future<void> deleteBookclub(String bookclubId) async {
+  //   final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
+  //   if (!online) {
+  //     return;
+  //   }
 
-    final response = await Supabase.instance.client.functions.invoke(
-      'delete-bookclub',
-      body: {
-        'bookclubId': bookclubId,
-      },
-    );
+  //   final response = await Supabase.instance.client.functions.invoke(
+  //     'delete-bookclub',
+  //     body: {
+  //       'bookclubId': bookclubId,
+  //     },
+  //   );
 
-    if (response.status != 200) {
-      throw Exception(
-        response.data?['error'] ?? 'Failed to delete bookclub',
-      );
-    }
+  //   if (response.status != 200) {
+  //     throw Exception(
+  //       response.data?['error'] ?? 'Failed to delete bookclub',
+  //     );
+  //   }
 
-    await _localStorage.deleteBookclub(bookclubId);
+  //   await _localStorage.deleteBookclub(bookclubId);
 
-    if (!mounted) return;
-  }
+  //   if (!mounted) return;
+  // }
 
   String _cacheBust(String? url) {
     if (url == null || url.isEmpty) return url ?? '';
@@ -406,34 +407,34 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   // DELETE BOOKCLUB POPUP
   // ================================================================
 
-  void showDeleteBookclubPopup(BuildContext context) {
+  // void showDeleteBookclubPopup(BuildContext context) {
     
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) {
-        return BookclubLeavePopup(
-          imageUrl: bookclubImageUrl,
-          question:
-              "Are you sure you wanna delete this bookclub?",
-          firstButtonText: "Delete Bookclub",
-          secondButtonText: "Cancel",
-          firstButtonOnPressed: () async {
-            try{
-              await deleteBookclub(widget.bookclubId);
-              Navigator.push(context, MaterialPageRoute(builder: ((context) => BookclubPage())));
-            } catch (error){
-              debugPrint('failed to delete bookclub because of ${error}');
-            }
-          },
-          secondButtonOnPressed: () {
-            Navigator.pop(context);
-          },
-        );
-      },
-    );
-  }
+  //   showModalBottomSheet(
+  //     context: context,
+  //     backgroundColor: Colors.transparent,
+  //     isScrollControlled: true,
+  //     builder: (context) {
+  //       return BookclubLeavePopup(
+  //         imageUrl: bookclubImageUrl,
+  //         question:
+  //             "Are you sure you wanna delete this bookclub?",
+  //         firstButtonText: "Delete Bookclub",
+  //         secondButtonText: "Cancel",
+  //         firstButtonOnPressed: () async {
+  //           try{
+  //             await deleteBookclub(widget.bookclubId);
+  //             Navigator.push(context, MaterialPageRoute(builder: ((context) => BookclubPage())));
+  //           } catch (error){
+  //             debugPrint('failed to delete bookclub because of ${error}');
+  //           }
+  //         },
+  //         secondButtonOnPressed: () {
+  //           Navigator.pop(context);
+  //         },
+  //       );
+  //     },
+  //   );
+  // }
 
   @override
   void dispose() {
@@ -690,7 +691,11 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                     link: "Delete Bookclub",
                     spacing: 22,
                     onTap: () {
-                      showDeleteBookclubPopup(context);
+                      showDeleteBookclubFlow(
+                        context: context,
+                        bookclubId: widget.bookclubId,   // use whatever your settings page calls it
+                        imageUrl: bookclubImageUrl!,              // the club image string it already has
+                      );
                     },
                   ),
                 ],

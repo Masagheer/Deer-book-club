@@ -139,8 +139,9 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
   Future<void> deleteBookclub(String bookclubId) async {
     final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
+    _liveTimer?.cancel();
     if (!online) {
-      return;
+      throw Exception('offline');
     }
 
     final response = await Supabase.instance.client.functions.invoke(
@@ -160,7 +161,12 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
     if (!mounted) return;
 
-    Navigator.pop(context, true);
+    // Navigator.pop(context, true);
+    // clear everything (spinner, this page) and land on the bookclubs page
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => BookclubPage()),
+      (route) => route.isFirst,
+    );
   }
 
   Future<void> leaveBookclub() async {
@@ -765,34 +771,82 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   // DELETE BOOKCLUB POPUP
   // ================================================================
 
-  void showDeleteBookclubPopup(BuildContext context) {
-    final String imageUrl = bookclub!['image_url'];
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) {
-        return BookclubLeavePopup(
-          imageUrl: imageUrl,
-          question:
-              "Are you sure you wanna delete this bookclub?",
-          firstButtonText: "Delete Bookclub",
-          secondButtonText: "Cancel",
-          firstButtonOnPressed: () async {
-            try{
-              await deleteBookclub(widget.bookclubId);
-              Navigator.push(context, MaterialPageRoute(builder: ((context) => BookclubPage())));
-            } catch (error){
-              debugPrint('failed to delete bookclub because of ${error}');
-            }
-          },
-          secondButtonOnPressed: () {
-            Navigator.pop(context);
-          },
-        );
-      },
-    );
-  }
+    void showDeleteBookclubPopup(BuildContext context) {
+      final String imageUrl = bookclub!['image_url'];
+      final pageContext = this.context; // the page, not the popup
+      bool deleting = false;
+
+      showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        builder: (sheetContext) {
+          return BookclubLeavePopup(
+            imageUrl: imageUrl,
+            question: "Are you sure you wanna delete this bookclub?",
+            firstButtonText: "Delete Bookclub",
+            secondButtonText: "Cancel",
+            firstButtonOnPressed: () async {
+              if (deleting) return;
+              deleting = true;
+
+              // close the popup, then block the screen with a spinner
+              Navigator.pop(sheetContext);
+              showDialog(
+                context: pageContext,
+                barrierDismissible: false,
+                builder: (_) => const PopScope(
+                  canPop: false,
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              );
+
+              try {
+                await deleteBookclub(widget.bookclubId);
+              } catch (error) {
+                debugPrint('failed to delete bookclub because of $error');
+                if (pageContext.mounted) {
+                  Navigator.of(pageContext, rootNavigator: true).pop(); // spinner
+                  ScaffoldMessenger.of(pageContext).showSnackBar(
+                    const SnackBar(content: Text('Could not delete the bookclub.')),
+                  );
+                }
+              }
+            },
+            secondButtonOnPressed: () => Navigator.pop(sheetContext),
+          );
+        },
+      );
+    }
+
+  // void showDeleteBookclubPopup(BuildContext context) {
+  //   final String imageUrl = bookclub!['image_url'];
+  //   showModalBottomSheet(
+  //     context: context,
+  //     backgroundColor: Colors.transparent,
+  //     isScrollControlled: true,
+  //     builder: (context) {
+  //       return BookclubLeavePopup(
+  //         imageUrl: imageUrl,
+  //         question:
+  //             "Are you sure you wanna delete this bookclub?",
+  //         firstButtonText: "Delete Bookclub",
+  //         secondButtonText: "Cancel",
+  //         firstButtonOnPressed: () async {
+  //           try{
+  //             await deleteBookclub(widget.bookclubId);
+  //             Navigator.push(context, MaterialPageRoute(builder: ((context) => BookclubPage())));
+  //           } catch (error){
+  //             debugPrint('failed to delete bookclub because of ${error}');
+  //           }
+  //         },
+  //         secondButtonOnPressed: () {
+  //           Navigator.pop(context);
+  //         },
+  //       );
+  //     },
+  //   );
+  // }
 
   // ================================================================
   // RULES POPUP
