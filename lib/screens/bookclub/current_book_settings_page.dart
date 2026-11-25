@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
@@ -11,6 +10,7 @@ import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:deer_bookclub_app/services/bookclub_book_service.dart';
 import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
+import 'package:deer_bookclub_app/services/image_crop_service.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 
 class CurrentBookSettingsPage extends StatefulWidget {
@@ -111,17 +111,10 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
   Future<void> _pickCover() async {
     if (_saving || _deletingBook) return;
 
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 85,
-    );
+    final cropped = await ImageCropService.pickAndCrop(CropShape.bookCover);
+    if (cropped == null || !mounted) return;
 
-    if (picked == null || !mounted) return;
-
-    setState(() {
-      _selectedCover = File(picked.path);
-    });
-
+    setState(() => _selectedCover = cropped);
     _checkForChanges();
   }
 
