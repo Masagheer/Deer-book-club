@@ -927,19 +927,10 @@ class _ManageMembersState extends State<ManageMembersPage> {
 
   Future<void> removeMember(String userId) async {
     try {
-      final updated = await Supabase.instance.client
-          .from('bookclub_members')
-          .update({'status': 'removed'})
-          .eq('bookclub_id', widget.bookclubId)
-          .eq('user_id', userId)
-          .eq('status', 'active')
-          .select();
-
-      if (updated.isEmpty) {
-        _showError('Could not remove member (no permission?).');
-        return;
-      }
-
+      await Supabase.instance.client.rpc(
+        'remove_bookclub_member',
+        params: {'p_bookclub_id': widget.bookclubId, 'p_user_id': userId},
+      );
       await loadMembers();
     } catch (e) {
       debugPrint('ERROR REMOVING MEMBER: $e');
@@ -948,37 +939,138 @@ class _ManageMembersState extends State<ManageMembersPage> {
   }
 
   Future<void> _confirmRemove(String userId, String username) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
-        title: Text('Remove member?', style: GoogleFonts.breeSerif()),
-        content: Text(
-          'Are you sure you want to remove $username from this bookclub?',
-          style: GoogleFonts.figtree(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text('Cancel',
-                style: GoogleFonts.figtree(color: Colors.black54)),
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      // tapping outside or dragging down closes it and returns null
+      isDismissible: true,
+      enableDrag: true,
+      builder: (sheetContext) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text('Remove',
-                style: GoogleFonts.figtree(
-                  color: const Color(0xFFE74265),
-                  fontWeight: FontWeight.bold,
-                )),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // drag handle
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+
+                  Text(
+                    'Remove member?',
+                    style: GoogleFonts.breeSerif(fontSize: 24),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Are you sure you want to remove $username from this bookclub?',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.figtree(
+                      fontSize: 16,
+                      color: const Color(0xFFA2A2A2),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Remove (gradient, same look as your other buttons)
+                  GestureDetector(
+                    onTap: () => Navigator.pop(sheetContext, true),
+                    child: Container(
+                      width: double.infinity,
+                      height: 54,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFE74265), Color(0xFFF7D7DE)],
+                          stops: [0.45, 1.0],
+                        ),
+                      ),
+                      child: Text(
+                        'Remove member',
+                        style: GoogleFonts.figtree(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Cancel
+                  TextButton(
+                    onPressed: () => Navigator.pop(sheetContext, false),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    child: Text(
+                      'Cancel',
+                      style: GoogleFonts.figtree(
+                        color: Colors.black54,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ],
-      ),
+        );
+      },
     );
 
+    // true only when "Remove member" was tapped; outside tap gives null
     if (confirmed == true) {
       await removeMember(userId);
     }
   }
+
+  // Future<void> _confirmRemove(String userId, String username) async {
+  //   final confirmed = await showDialog<bool>(
+  //     context: context,
+  //     builder: (context) => AlertDialog(
+  //       backgroundColor: Colors.white,
+  //       title: Text('Remove member?', style: GoogleFonts.breeSerif()),
+  //       content: Text(
+  //         'Are you sure you want to remove $username from this bookclub?',
+  //         style: GoogleFonts.figtree(),
+  //       ),
+  //       actions: [
+  //         TextButton(
+  //           onPressed: () => Navigator.pop(context, false),
+  //           child: Text('Cancel',
+  //               style: GoogleFonts.figtree(color: Colors.black54)),
+  //         ),
+  //         TextButton(
+  //           onPressed: () => Navigator.pop(context, true),
+  //           child: Text('Remove',
+  //               style: GoogleFonts.figtree(
+  //                 color: const Color(0xFFE74265),
+  //                 fontWeight: FontWeight.bold,
+  //               )),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+
+  //   if (confirmed == true) {
+  //     await removeMember(userId);
+  //   }
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -1214,17 +1306,7 @@ class _PendingRequestsState extends State<PendingRequestsPage> {
     setState(() => busyRequestId = requestId);
 
     try {
-      await supabase.rpc(
-        'review_join_request',
-        params: {'p_request_id': requestId, 'p_approve': approve},
-      );
-
-      // also clear the matching notification so its buttons disappear
-      try {
-        await JoinRequestService.review(requestId, approve);
-        await load();
-      } catch (_) {}
-
+      await JoinRequestService.review(requestId, approve);
       await load();
     } catch (error) {
       debugPrint('REVIEW ERROR: $error');
