@@ -8,24 +8,37 @@ import 'book_completion_service.dart';
 class PastBooksSection extends StatelessWidget {
   final List<PastBook> books;
   final void Function(PastBook) onOpen;
+  final VoidCallback? onAdd; // set for owners / admins
 
-  const PastBooksSection({super.key, required this.books, required this.onOpen});
+  const PastBooksSection({super.key, required this.books, required this.onOpen, this.onAdd,});
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SectionHeader(title: "Past Books", action: "", onTap: () {}),
-        const SizedBox(height: 20),
-        SizedBox(
-          height: 205,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: books.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
-            itemBuilder: (_, i) => _cover(books[i]),
-          ),
+        SectionHeader(
+          title: "Past Books",
+          action: onAdd != null ? "Add Book" : "",
+          onTap: onAdd ?? () {},
         ),
+        const SizedBox(height: 20),
+        if (books.isEmpty)
+          Text(
+            'Books you finish, or add from before, show up here.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.figtree(
+                fontSize: 12, color: const Color(0xFFA2A2A2)),
+          )
+        else
+          SizedBox(
+            height: 205,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: books.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (_, i) => _cover(books[i]),
+            ),
+          ),
       ],
     );
   }

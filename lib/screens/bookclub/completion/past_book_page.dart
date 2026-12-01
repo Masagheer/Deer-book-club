@@ -12,7 +12,8 @@ import 'rating_page.dart';
 
 class PastBookPage extends StatefulWidget {
   final PastBook past;
-  const PastBookPage({super.key, required this.past});
+  final bool canManage;
+  const PastBookPage({super.key, required this.past, this.canManage = false});
 
   @override
   State<PastBookPage> createState() => _PastBookPageState();
@@ -40,7 +41,7 @@ class _PastBookPageState extends State<PastBookPage> {
       final id = past.book.id!;
       final club = past.book.bookclubId!;
       final results = await Future.wait<Object?>([
-        BookCompletionService.loadResults(id, club),
+        BookCompletionService.loadResults(id, club, imported: past.source == 'imported'),
         BookCompletionService.myRating(id),
         SavedCopyService.isSaved(id),
       ]);
@@ -70,8 +71,9 @@ class _PastBookPageState extends State<PastBookPage> {
     );
     if (ok) _load();
   }
-
+  
   Future<void> _openCopy() async {
+    if (past.source == 'imported') return;
     if (_saved) {
       await Navigator.push(
         context,
@@ -105,6 +107,38 @@ class _PastBookPageState extends State<PastBookPage> {
           ),
       ],
     );
+  }
+
+  Future<void> _remove() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove this book?'),
+        content: Text(past.source == 'imported'
+            ? 'It will be removed from past books, along with its ratings.'
+            : 'Its ratings, reading history and any comments will be deleted for everyone. This cannot be undone.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Remove',
+                  style: TextStyle(color: Color(0xFFE74265)))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await BookCompletionService.removePastBook(past.book.id!);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      debugPrint('REMOVE PAST BOOK ERROR: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not remove the book.')),
+      );
+    }
   }
 
   @override
@@ -180,10 +214,16 @@ class _PastBookPageState extends State<PastBookPage> {
                           Text(book.author,
                               style: GoogleFonts.figtree(
                                   fontSize: 13, color: grey)),
-                          if (past.completedAt != null) ...[
+                          if (past.completedAt != null ||
+                              past.startedOn != null) ...[
                             const SizedBox(height: 4),
                             Text(
-                              'Finished ${formatDate(past.completedAt!.toIso8601String())}',
+                              [
+                                if (past.startedOn != null)
+                                  'Started ${formatDate(past.startedOn!.toIso8601String())}',
+                                if (past.completedAt != null)
+                                  'Finished ${formatDate(past.completedAt!.toIso8601String())}',
+                              ].join('  •  '),
                               style: GoogleFonts.figtree(
                                   fontSize: 12, color: grey),
                             ),
@@ -228,12 +268,13 @@ class _PastBookPageState extends State<PastBookPage> {
                             ],
                           ),
                           const SizedBox(height: 16),
-                          _copyBox(),
+                          // _copyBox(),
+                          if (past.source != 'imported') _copyBox(),
                           const SizedBox(height: 24),
 
                           Align(
                             alignment: Alignment.centerLeft,
-                            child: Text('Readers',
+                            child: Text(past.source == 'imported' ? 'Rated by' : 'Readers',
                                 style: GoogleFonts.breeSerif(fontSize: 16)),
                           ),
                           const SizedBox(height: 8),
@@ -241,14 +282,22 @@ class _PastBookPageState extends State<PastBookPage> {
                             Padding(
                               padding: const EdgeInsets.all(16),
                               child: Text(
-                                past.source == 'imported'
-                                    ? 'Added by an admin, so there is no reading history.'
-                                    : 'No reading history.',
+                                past.source == 'imported' 
+                                  ? 'Nobody has rated this yet.' 
+                                  : 'No reading history.',
                                 style: GoogleFonts.figtree(
                                     fontSize: 13, color: grey),
                               ),
                             ),
                           for (final r in _results) _tile(r),
+                          if (widget.canManage) ...[
+                            const SizedBox(height: 28),
+                            TextButton(
+                              onPressed: _remove,
+                              child: Text('Remove from past books',
+                                  style: GoogleFonts.figtree(color: pink)),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -309,6 +358,7 @@ class _PastBookPageState extends State<PastBookPage> {
   Widget _tile(MemberResult r) {
     final pct = (r.progress * 100).round();
     final label = switch (r.outcome) {
+      'read' => 'Read',
       'finished' => 'Finished',
       'dnf' => 'DNF',
       'unfinished' => 'Stopped reading',
@@ -361,7 +411,8 @@ class _PastBookPageState extends State<PastBookPage> {
               ],
             ),
           ),
-          Text('$pct%', style: GoogleFonts.figtree(fontSize: 14)),
+          // Text('$pct%', style: GoogleFonts.figtree(fontSize: 14)),
+          if (r.outcome != 'read') Text('$pct%', style: GoogleFonts.figtree(fontSize: 14)),
         ],
       ),
     );

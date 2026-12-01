@@ -11,6 +11,7 @@ class PastBook {
   final bool cleaned;
   final double? avgRating;
   final int ratingCount;
+  final DateTime? startedOn;
 
   const PastBook({
     required this.book,
@@ -20,6 +21,7 @@ class PastBook {
     required this.cleaned,
     required this.avgRating,
     required this.ratingCount,
+    this.startedOn,
   });
 
   bool get canSaveCopy =>
@@ -107,8 +109,45 @@ class BookCompletionService {
         cleaned: r['cleaned_at'] != null,
         avgRating: n == 0 ? null : sums[id]! / n,
         ratingCount: n,
+        startedOn: _date(r['started_on']),
       );
     }).toList();
+  }
+
+  // ---- add past books ----
+
+  static Future<void> addPastBook({
+    required String bookclubId,
+    required String title,
+    required String author,
+    String? coverUrl,
+    String? externalSource,
+    String? externalId,
+    DateTime? started,
+    DateTime? finished,
+    int? pages,
+  }) async {
+    String? d(DateTime? x) => x?.toIso8601String().substring(0, 10);
+    await _db.rpc('add_past_book', params: {
+      'p_club': bookclubId,
+      'p_title': title,
+      'p_author': author,
+      'p_cover_url': coverUrl,
+      'p_external_source': externalSource,
+      'p_external_id': externalId,
+      'p_started': d(started),
+      'p_finished': d(finished),
+      'p_pages': pages,
+    });
+  }
+
+  /// Works for books read in the app and added ones (owner / admin only).
+  static Future<void> removePastBook(String bookId) async {
+    final res = await _db.functions
+        .invoke('delete-bookclub-book', body: {'bookId': bookId});
+    if (res.status != 200) {
+      throw Exception(res.data?['error'] ?? 'Could not remove the book');
+    }
   }
 
   // ---- ratings ----
@@ -171,7 +210,7 @@ class BookCompletionService {
   }
 
   static Future<List<MemberResult>> loadResults(
-      String bookId, String clubId) async {
+      String bookId, String clubId, {bool imported = false}) async {
     final progress = List<Map<String, dynamic>>.from(await _db
         .from('bookclub_book_progress')
         .select('user_id, progress, finished_at, dnf_at')
@@ -186,12 +225,17 @@ class BookCompletionService {
         .select('user_id, stars, review_text')
         .eq('book_id', bookId));
 
-    final ids = <String>{
-      for (final p in progress) p['user_id'] as String,
-      for (final m in members) m['user_id'] as String,
-      for (final r in ratings)
-        if (r['user_id'] != null) r['user_id'] as String,
-    };
+      final ids = imported
+        ? <String>{
+            for (final r in ratings)
+              if (r['user_id'] != null) r['user_id'] as String,
+          }
+        : <String>{
+            for (final p in progress) p['user_id'] as String,
+            for (final m in members) m['user_id'] as String,
+            for (final r in ratings)
+              if (r['user_id'] != null) r['user_id'] as String,
+          };
     if (ids.isEmpty) return [];
 
     final profiles = List<Map<String, dynamic>>.from(await _db
@@ -211,7 +255,10 @@ class BookCompletionService {
       final p = progressBy[id];
       final prog = (p?['progress'] as num?)?.toDouble() ?? 0.0;
       String outcome;
-      if (p?['finished_at'] != null) {
+      if (imported) {
+        outcome = 'read';
+      }
+      else if (p?['finished_at'] != null) {
         outcome = 'finished';
       } else if (p?['dnf_at'] != null) {
         outcome = 'dnf';

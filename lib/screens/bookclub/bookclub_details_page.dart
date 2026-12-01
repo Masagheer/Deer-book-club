@@ -36,6 +36,7 @@ import 'completion/book_completion_service.dart';
 import 'completion/completion_prompts.dart';
 import 'completion/past_book_page.dart';
 import 'completion/past_books_section.dart';
+import 'completion/add_past_book_page.dart';
 
 class BookclubDetailsPage extends StatefulWidget {
   final String bookclubId;
@@ -333,6 +334,24 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     }
   }
 
+  Future<void> _openPastBook(PastBook b) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => PastBookPage(past: b, canManage: canEdit)),
+    );
+    if (mounted) _loadPastBooks();
+  }
+
+  Future<void> _addPastBook() async {
+    final added = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddPastBookPage(bookclubId: widget.bookclubId),
+      ),
+    );
+    if (added == true && mounted) _loadPastBooks();
+  }
+
   Widget? _buildJoinButton() {
     if (_joinStatus == 'approved') {
       return null;
@@ -414,13 +433,13 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     }
   }
 
-  Future<void> _openPastBook(PastBook b) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => PastBookPage(past: b)),
-    );
-    if (mounted) _loadPastBooks();
-  }
+  // Future<void> _openPastBook(PastBook b) async {
+  //   await Navigator.push(
+  //     context,
+  //     MaterialPageRoute(builder: (_) => PastBookPage(past: b)),
+  //   );
+  //   if (mounted) _loadPastBooks();
+  // }
 
   void _watchClub() {
     PostgresChangeFilter filter() => PostgresChangeFilter(
@@ -1264,10 +1283,11 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
                               // const SizedBox(height: 10),
 
-                              if (isMember && pastBooks.isNotEmpty) ...[
+                              if (isMember && (pastBooks.isNotEmpty || canEdit)) ...[
                                 PastBooksSection(
                                   books: pastBooks,
                                   onOpen: _openPastBook,
+                                  onAdd: canEdit ? _addPastBook : null,
                                 ),
                                 const SizedBox(height: 15),
                                 Divider(color: Colors.black.withOpacity(0.1)),
