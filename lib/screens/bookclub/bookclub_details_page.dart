@@ -203,20 +203,27 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   }
 
   Future<void> requestToJoinBookclub(String bookclubId) async {
-    final user = Supabase.instance.client.auth.currentUser;
-
-    if (user == null) {
-      throw Exception('You must be logged in.');
-    }
-
-    await Supabase.instance.client
-        .from('bookclub_join_requests')
-        .insert({
-          'bookclub_id': bookclubId,
-          'requester_id': user.id,
-          'status': 'pending',
-        });
+    await Supabase.instance.client.rpc(
+      'request_to_join',
+      params: {'p_bookclub_id': bookclubId},
+    );
   }
+
+  // Future<void> requestToJoinBookclub(String bookclubId) async {
+  //   final user = Supabase.instance.client.auth.currentUser;
+
+  //   if (user == null) {
+  //     throw Exception('You must be logged in.');
+  //   }
+
+  //   await Supabase.instance.client
+  //       .from('bookclub_join_requests')
+  //       .insert({
+  //         'bookclub_id': bookclubId,
+  //         'requester_id': user.id,
+  //         'status': 'pending',
+  //       });
+  // }
 
   Future<String?> getJoinRequestStatus(String bookclubId) async {
     final user = Supabase.instance.client.auth.currentUser;
@@ -236,10 +243,19 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   }
 
   Future<void> _loadJoinStatus() async {
-    final status = await getJoinRequestStatus(widget.bookclubId);
+    var status = await getJoinRequestStatus(widget.bookclubId);
+    // this screen only runs for non-members, so a stale
+    // approved/denied row must not hide the button
+    if (status == 'approved' || status == 'denied') status = null;
     if (!mounted) return;
     setState(() => _joinStatus = status);
   }
+
+  // Future<void> _loadJoinStatus() async {
+  //   final status = await getJoinRequestStatus(widget.bookclubId);
+  //   if (!mounted) return;
+  //   setState(() => _joinStatus = status);
+  // }
 
   // Future<void> _loadJoinStatus() async {
   //   final user = Supabase.instance.client.auth.currentUser;
@@ -616,6 +632,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
           isMember = false;
           isLoading = false;
         });
+        await _localStorage.deleteBookclub(widget.bookclubId);
         await _loadJoinStatus();
         return;
       }

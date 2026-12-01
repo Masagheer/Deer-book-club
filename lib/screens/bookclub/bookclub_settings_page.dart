@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'create_new_bookclub.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 // import 'package:table_calendar/table_calendar.dart';
 import 'bookclubs_page.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
@@ -439,6 +440,81 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   //   );
   // }
 
+  Future<void> _showInviteSheet() async {
+    final emailController = TextEditingController();
+    bool sending = false;
+
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheet) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Invite members', style: GoogleFonts.breeSerif(fontSize: 24)),
+                const SizedBox(height: 20),
+                CustomInputField(label: "Email address", textController: emailController),
+                const SizedBox(height: 16),
+                GestureDetector(
+                  onTap: sending ? null : () async {
+                    final email = emailController.text.trim();
+                    if (!email.contains('@')) return;
+                    setSheet(() => sending = true);
+                    try {
+                      await Supabase.instance.client.rpc('invite_to_bookclub',
+                          params: {'p_bookclub_id': widget.bookclubId, 'p_email': email});
+                      if (!sheetContext.mounted) return;
+                      Navigator.pop(sheetContext);
+                      ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(
+                        content: Text('If that email has an account, they were invited.'),
+                      ));
+                    } catch (e) {
+                      debugPrint('INVITE ERROR: $e');
+                      setSheet(() => sending = false);
+                      ScaffoldMessenger.of(this.context).showSnackBar(
+                        const SnackBar(content: Text('Could not send the invitation.')),
+                      );
+                    }
+                  },
+                  child: Container(
+                    width: double.infinity, height: 54, alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFE74265), Color(0xFFEE8095)]),
+                    ),
+                    child: Text(sending ? 'Sending...' : 'Send invitation',
+                        style: GoogleFonts.figtree(
+                            color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => Share.share(
+                    'Join my bookclub on Deer Bookclub: deerbookclub://bookclub/${widget.bookclubId}',
+                  ),
+                  child: Text('Share invite link',
+                      style: GoogleFonts.figtree(
+                          color: const Color(0xFFE74265), fontSize: 16)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    emailController.dispose();
+  }
+
   @override
   void dispose() {
     nameController.removeListener(_checkForChanges);
@@ -619,6 +695,10 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                         ),
                       );
                     },
+                  ),
+                  SettingsListItem(
+                    title: "Invite Members",
+                    onPressed: () => _showInviteSheet(),
                   ),
                   // SettingsListItem(
                   //   title: "Invite Members via Link",

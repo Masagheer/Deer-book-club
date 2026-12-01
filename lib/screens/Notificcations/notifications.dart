@@ -368,6 +368,21 @@ class _NotificationState extends State<NotificationPage> {
       );
     }
 
+    if (n.type == 'bookclub_invite' && !n.isRead) {
+      final inviteId = (raw['${n.id}'] ?? {})['invite_id'] as String?;
+      if (inviteId != null) {
+        return NotificationCard(
+          title: n.title,
+          paragraph: n.body,
+          time: ago(n.createdAt),
+          approveLabel: 'Accept',
+          denyLabel: 'Decline',
+          onApprove: () => respondInvite(inviteId, true, n),
+          onDeny: () => respondInvite(inviteId, false, n),
+        );
+      }
+    }
+
     if (isRequest && !n.isRead) {
       final r = n.joinRequestId == null ? null : requestsById[n.joinRequestId!];
 
@@ -391,15 +406,48 @@ class _NotificationState extends State<NotificationPage> {
     }
 
     // everything else: plain text, no approve/deny buttons
+    // return NotificationCard(
+    //   title: n.title,
+    //   paragraph: n.body,
+    //   time: ago(n.createdAt),
+    //   firstAction: isApproved && n.bookclubId != null ? 'View Bookclub' : null,
+    //   onFirstAction: isApproved && n.bookclubId != null
+    //       ? () => openBookclub(n.bookclubId!)
+    //       : null,
+    // );
+
+    final canOpenClub = n.bookclubId != null &&
+      (isApproved || n.type == 'bookclub_invite' || n.type == 'bookclub_book_added');
+
     return NotificationCard(
       title: n.title,
       paragraph: n.body,
       time: ago(n.createdAt),
-      firstAction: isApproved && n.bookclubId != null ? 'View Bookclub' : null,
-      onFirstAction: isApproved && n.bookclubId != null
-          ? () => openBookclub(n.bookclubId!)
-          : null,
+      firstAction: canOpenClub ? 'View Bookclub' : null,
+      onFirstAction: canOpenClub ? () => openBookclub(n.bookclubId!) : null,
     );
+  }
+
+  Future<void> respondInvite(String inviteId, bool accept, AppNotification n) async {
+    if (busyRequestId != null) return;
+    final online = await NetworkGuard.ensureOnline(context);
+    if (!online || !mounted) return;
+
+    setState(() => busyRequestId = inviteId);
+    try {
+      await supabase_client.rpc('respond_to_bookclub_invite',
+          params: {'p_invite_id': inviteId, 'p_accept': accept});
+      await load();
+      if (accept && n.bookclubId != null && mounted) openBookclub(n.bookclubId!);
+    } catch (e) {
+      debugPrint('INVITE RESPONSE ERROR: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not answer the invitation.')),
+      );
+    } finally {
+      if (mounted) setState(() => busyRequestId = null);
+    }
   }
 
   // Widget cardFor(AppNotification n) {
@@ -473,6 +521,8 @@ class NotificationCard extends StatelessWidget {
   final VoidCallback? onFirstAction;
   final VoidCallback? onApprove;
   final VoidCallback? onDeny;
+  final String approveLabel;
+  final String denyLabel;
 
   const NotificationCard({
     super.key,
@@ -484,6 +534,8 @@ class NotificationCard extends StatelessWidget {
     this.onFirstAction,
     this.onApprove,
     this.onDeny,
+    this.approveLabel = 'Approve',
+    this.denyLabel = 'Deny',
   });
 
   @override

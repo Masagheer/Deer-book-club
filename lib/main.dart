@@ -10,6 +10,8 @@ import 'package:deer_bookclub_app/screens/account/other_account.dart';
 
 // lets us open pages from outside a widget (when a notification is tapped)
 final navigatorKey = GlobalKey<NavigatorState>();
+final _appLinks = AppLinks();
+StreamSubscription<Uri>? _linkSub;
 
 Future<void> main() async {
   // enable immersive mode - app takes full screen so no android navbar etc.
