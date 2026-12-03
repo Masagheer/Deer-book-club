@@ -7,6 +7,7 @@ import 'package:deer_bookclub_app/services/app_notifier.dart';
 import 'package:deer_bookclub_app/screens/Auth/onboarding_page.dart';
 import 'package:deer_bookclub_app/screens/Notificcations/notifications.dart';
 import 'package:deer_bookclub_app/screens/account/other_account.dart';
+import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 
 // lets us open pages from outside a widget (when a notification is tapped)
 final navigatorKey = GlobalKey<NavigatorState>();
@@ -36,6 +37,8 @@ Future<void> main() async {
   Supabase.instance.client.auth.onAuthStateChange.listen((data) {
     if (data.session != null) {
       AppNotifier.start();
+      // give your login flow a moment to land on the home page first
+      Future.delayed(const Duration(milliseconds: 800), DeepLinkService.openPending);
     } else {
       AppNotifier.stop();
     }
@@ -99,32 +102,39 @@ class DeepLinkService {
     );
   }
 
+  static String? _pendingBookclubId;
+
   static void _handleUri(Uri uri) {
     print('🔗 DEEP LINK: $uri');
+    if (uri.scheme != 'deerbookclub' || uri.pathSegments.isEmpty) return;
 
-    if (uri.scheme != 'deerbookclub') {
-      return;
+    final id = uri.pathSegments.first;
+
+    if (uri.host == 'user') {
+      navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => OtherAccountDetailsPage(userId: id)),
+      );
+    } else if (uri.host == 'bookclub') {
+      if (Supabase.instance.client.auth.currentUser == null) {
+        _pendingBookclubId = id; // not signed in yet, open it after login
+        return;
+      }
+      _openBookclub(id);
     }
+  }
 
-    if (uri.host != 'user') {
-      return;
-    }
-
-    if (uri.pathSegments.isEmpty) {
-      return;
-    }
-
-    final userId = uri.pathSegments.first;
-
-    print('👤 PROFILE USER ID: $userId');
-
+  static void _openBookclub(String id) {
     navigatorKey.currentState?.push(
-      MaterialPageRoute(
-        builder: (context) => OtherAccountDetailsPage(
-          userId: userId,
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => BookclubDetailsPage(bookclubId: id)),
     );
+  }
+
+  /// Call after a successful login
+  static void openPending() {
+    final id = _pendingBookclubId;
+    if (id == null) return;
+    _pendingBookclubId = null;
+    _openBookclub(id);
   }
 
   static void dispose() {

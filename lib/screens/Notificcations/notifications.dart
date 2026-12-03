@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -114,6 +115,84 @@ class _NotificationState extends State<NotificationPage> {
             callback: (_) => load(),
           )
           .subscribe();
+    }
+  }
+
+  Future<void> clearAll() async {
+    final uid = supabase_client.auth.currentUser?.id;
+    if (uid == null) return;
+
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Clear notifications?',
+                    style: GoogleFonts.breeSerif(fontSize: 24)),
+                const SizedBox(height: 8),
+                Text(
+                  'This deletes your notifications. Join requests and invitations you haven\'t answered yet are kept.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.figtree(
+                      fontSize: 16, color: const Color(0xFFA2A2A2)),
+                ),
+                const SizedBox(height: 24),
+                GestureDetector(
+                  onTap: () => Navigator.pop(sheetContext, true),
+                  child: Container(
+                    width: double.infinity,
+                    height: 54,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(
+                          colors: [Color(0xFFE74265), Color(0xFFEE8095)]),
+                    ),
+                    child: Text('Clear all',
+                        style: GoogleFonts.figtree(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(sheetContext, false),
+                  child: Text('Cancel',
+                      style: GoogleFonts.figtree(
+                          color: Colors.black54, fontSize: 16)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await supabase_client
+          .from('notifications')
+          .delete()
+          .eq('recipient_id', uid)
+          .or('is_read.eq.true,type.not.in.(bookclub_join_request,bookclub_invite)');
+      await load();
+    } catch (e) {
+      debugPrint('CLEAR NOTIFICATIONS ERROR: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not clear notifications.')),
+      );
     }
   }
 
@@ -501,11 +580,57 @@ class _NotificationState extends State<NotificationPage> {
                         ),
                       ),
           ),
-          GoBackHeaderTab(
-            pageName: "Notifications",
-            goBackLabel: "Go Back",
-            onPressed: () => Navigator.pop(context),
-          ),
+          if (!isLoading && items.isNotEmpty)
+            Positioned(
+              bottom: 40,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: GestureDetector(
+                  onTap: clearAll,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(30),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                      child: Container(
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.55),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: Colors.white.withOpacity(0.7)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.08),
+                              blurRadius: 16,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.delete_sweep_outlined,
+                                color: Color(0xFFE74265), size: 20),
+                            const SizedBox(width: 8),
+                            Text('Clean up',
+                                style: GoogleFonts.figtree(
+                                    color: const Color(0xFFE74265),
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          // GoBackHeaderTab(
+          //   pageName: "Notifications",
+          //   goBackLabel: "Go Back",
+          //   onPressed: () => Navigator.pop(context),
+          // ),
         ],
       ),
     );
