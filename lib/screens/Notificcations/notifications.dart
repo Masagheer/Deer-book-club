@@ -13,6 +13,7 @@ import 'package:deer_bookclub_app/screens/epub/reader/saved/save_copy_sheet.dart
 import 'package:deer_bookclub_app/services/join_request_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
+import 'package:deer_bookclub_app/screens/bookclub/bookclub_settings_page.dart'; // PendingRequestsPage
 
 class NotificationService {
   final SupabaseClient supabase = Supabase.instance.client;
@@ -207,8 +208,7 @@ class _NotificationState extends State<NotificationPage> {
   Future<void> load() async {
     try {
       final rows = await _service.fetchRows();
-      final result =
-          rows.map<AppNotification>((r) => AppNotification.fromMap(r)).toList();
+      var result = rows.map<AppNotification>((r) => AppNotification.fromMap(r)).toList();
       final bookIds = rows
           .map((r) => r['book_id'])
           .whereType<String>()
@@ -217,13 +217,28 @@ class _NotificationState extends State<NotificationPage> {
       final prog = await _service.myProgress(bookIds);
 
       final byId = <String, Map<String, dynamic>>{};
+      bool pendingLoaded = false;
       try {
         for (final r in await JoinRequestService.allMine()) {
           byId[r['request_id'] as String] = r;
         }
+        pendingLoaded = true;
       } catch (e) {
         debugPrint('PENDING REQUESTS ERROR: $e');
       }
+
+      // if (pendingLoaded) {
+      //   result = result.where((n) =>
+      //       n.type != 'bookclub_join_request' ||
+      //       (n.joinRequestId != null && byId.containsKey(n.joinRequestId))).toList();
+      // }
+      // try {
+      //   for (final r in await JoinRequestService.allMine()) {
+      //     byId[r['request_id'] as String] = r;
+      //   }
+      // } catch (e) {
+      //   debugPrint('PENDING REQUESTS ERROR: $e');
+      // }
 
       if (!mounted) return;
       setState(() {
@@ -405,6 +420,25 @@ class _NotificationState extends State<NotificationPage> {
     return '${diff.inDays} d';
   }
 
+  Future<void> deleteOne(AppNotification n) async {
+    setState(() => items.removeWhere((x) => x.id == n.id)); // Dismissible needs it gone now
+    try {
+      final deleted = await supabase_client
+          .from('notifications')
+          .delete()
+          .eq('id', n.id)
+          .select();
+      if (deleted.isEmpty) throw Exception('not deleted (policy?)');
+    } catch (e) {
+      debugPrint('DELETE NOTIFICATION ERROR: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not delete the notification.')),
+      );
+      load();
+    }
+  }
+
   Widget cardFor(AppNotification n) {
     final isRequest = n.type == 'bookclub_join_request';
     final isApproved = n.type == 'bookclub_join_approved';
@@ -480,6 +514,17 @@ class _NotificationState extends State<NotificationPage> {
               builder: (_) => PublicProfilePage(userId: r['requester_id']),
             ),
           ),
+          onViewPending: n.bookclubId == null
+          ? null
+          : () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PendingRequestsPage(bookclubId: n.bookclubId!),
+                ),
+              );
+              if (mounted) load();
+            },
         );
       }
     }
@@ -570,16 +615,38 @@ class _NotificationState extends State<NotificationPage> {
                     : RefreshIndicator(
                         onRefresh: load,
                         child: ListView(
-                          padding: const EdgeInsets.only(top: 90, bottom: 40),
+                          // bottom padding raised so the last card scrolls above the button
+                          padding: const EdgeInsets.only(top: 90, bottom: 120),
                           children: [
                             for (final n in items) ...[
-                              cardFor(n),
+                              // cardFor(n),
+                              Dismissible(
+                                key: ValueKey(n.id),
+                                direction: DismissDirection.endToStart,
+                                background: Container(
+                                  color: const Color(0xFFE74265),
+                                  alignment: Alignment.centerRight,
+                                  padding: const EdgeInsets.only(right: 30),
+                                  child: const Icon(Icons.delete_outline, color: Colors.white),
+                                ),
+                                onDismissed: (_) => deleteOne(n),
+                                child: cardFor(n),
+                              ),
                               const Divider(color: Color(0xFFE6E6E6)),
                             ],
                           ],
                         ),
                       ),
           ),
+
+          // HEADER (back button)
+          GoBackHeaderTab(
+            pageName: "Notifications",
+            goBackLabel: "Go Back",
+            onPressed: () => Navigator.pop(context),
+          ),
+
+          // floating glass "Clean up" button
           if (!isLoading && items.isNotEmpty)
             Positioned(
               bottom: 40,
@@ -593,12 +660,13 @@ class _NotificationState extends State<NotificationPage> {
                     child: BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                       child: Container(
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 22, vertical: 14),
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.55),
                           borderRadius: BorderRadius.circular(30),
-                          border: Border.all(color: Colors.white.withOpacity(0.7)),
+                          border:
+                              Border.all(color: Colors.white.withOpacity(0.7)),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withOpacity(0.08),
@@ -613,11 +681,14 @@ class _NotificationState extends State<NotificationPage> {
                             const Icon(Icons.delete_sweep_outlined,
                                 color: Color(0xFFE74265), size: 20),
                             const SizedBox(width: 8),
-                            Text('Clean up',
-                                style: GoogleFonts.figtree(
-                                    color: const Color(0xFFE74265),
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 15)),
+                            Text(
+                              'Clean up',
+                              style: GoogleFonts.figtree(
+                                color: const Color(0xFFE74265),
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -626,11 +697,6 @@ class _NotificationState extends State<NotificationPage> {
                 ),
               ),
             ),
-          // GoBackHeaderTab(
-          //   pageName: "Notifications",
-          //   goBackLabel: "Go Back",
-          //   onPressed: () => Navigator.pop(context),
-          // ),
         ],
       ),
     );

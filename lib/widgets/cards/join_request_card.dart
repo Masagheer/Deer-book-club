@@ -10,6 +10,7 @@ class JoinRequestCard extends StatelessWidget {
   final VoidCallback onApprove;
   final VoidCallback onDeny;
   final VoidCallback? onProfileTap;
+  final VoidCallback? onViewPending;
 
   const JoinRequestCard({
     super.key,
@@ -21,6 +22,7 @@ class JoinRequestCard extends StatelessWidget {
     required this.onApprove,
     required this.onDeny,
     this.onProfileTap,
+    this.onViewPending,
   });
 
   @override
@@ -69,29 +71,62 @@ class JoinRequestCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: busy
-                      ? const [
-                          SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        ]
-                      : [
-                          GestureDetector(
-                            onTap: onApprove,
-                            child: Text('Approve',
-                                style: pink.copyWith(
-                                    fontWeight: FontWeight.bold)),
-                          ),
-                          const SizedBox(width: 20),
-                          GestureDetector(
-                            onTap: onDeny,
-                            child: Text('Deny', style: pink),
-                          ),
-                        ],
-                ),
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  onViewPending != null
+                      ? GestureDetector(
+                          onTap: onViewPending,
+                          child: Text('View pending requests', style: pink),
+                        )
+                      : const SizedBox(),
+                  Row(
+                    children: busy
+                        ? const [
+                            SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ]
+                        : [
+                            GestureDetector(
+                              onTap: onApprove,
+                              child: Text('Approve',
+                                  style: pink.copyWith(fontWeight: FontWeight.bold)),
+                            ),
+                            const SizedBox(width: 20),
+                            GestureDetector(
+                              onTap: onDeny,
+                              child: Text('Deny', style: pink),
+                            ),
+                          ],
+                  ),
+                ],
+              ),
+                // Row(
+                //   mainAxisAlignment: MainAxisAlignment.end,
+                //   children: busy
+                //       ? const [
+                //           SizedBox(
+                //             width: 16,
+                //             height: 16,
+                //             child: CircularProgressIndicator(strokeWidth: 2),
+                //           ),
+                //         ]
+                //       : [
+                //           GestureDetector(
+                //             onTap: onApprove,
+                //             child: Text('Approve',
+                //                 style: pink.copyWith(
+                //                     fontWeight: FontWeight.bold)),
+                //           ),
+                //           const SizedBox(width: 20),
+                //           GestureDetector(
+                //             onTap: onDeny,
+                //             child: Text('Deny', style: pink),
+                //           ),
+                //         ],
+                // ),
               ],
             ),
           ),
