@@ -14,7 +14,10 @@ import 'package:deer_bookclub_app/services/join_request_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_settings_page.dart'; // PendingRequestsPage
+import 'package:deer_bookclub_app/widgets/cards/activity_card.dart';
 
+Map<String, Map<String, dynamic>> profilesById = {};
+Map<String, Map<String, dynamic>> clubsById = {};
 class NotificationService {
   final SupabaseClient supabase = Supabase.instance.client;
 
@@ -204,16 +207,13 @@ class _NotificationState extends State<NotificationPage> {
   }
   
   // final prog = await _service.myProgress(bookIds)
-
   Future<void> load() async {
     try {
       final rows = await _service.fetchRows();
-      var result = rows.map<AppNotification>((r) => AppNotification.fromMap(r)).toList();
-      final bookIds = rows
-          .map((r) => r['book_id'])
-          .whereType<String>()
-          .toSet()
-          .toList();
+      var result =
+          rows.map<AppNotification>((r) => AppNotification.fromMap(r)).toList();
+      final bookIds =
+          rows.map((r) => r['book_id']).whereType<String>().toSet().toList();
       final prog = await _service.myProgress(bookIds);
 
       final byId = <String, Map<String, dynamic>>{};
@@ -227,18 +227,42 @@ class _NotificationState extends State<NotificationPage> {
         debugPrint('PENDING REQUESTS ERROR: $e');
       }
 
-      // if (pendingLoaded) {
-      //   result = result.where((n) =>
-      //       n.type != 'bookclub_join_request' ||
-      //       (n.joinRequestId != null && byId.containsKey(n.joinRequestId))).toList();
-      // }
-      // try {
-      //   for (final r in await JoinRequestService.allMine()) {
-      //     byId[r['request_id'] as String] = r;
-      //   }
-      // } catch (e) {
-      //   debugPrint('PENDING REQUESTS ERROR: $e');
-      // }
+      // hide join-request notifications that are no longer pending
+      if (pendingLoaded) {
+        result = result
+            .where((n) =>
+                n.type != 'bookclub_join_request' ||
+                (n.joinRequestId != null && byId.containsKey(n.joinRequestId)))
+            .toList();
+      }
+
+      // pictures + names for the cards
+      final userIds =
+          rows.map((r) => r['sender_id']).whereType<String>().toSet().toList();
+      final clubIds =
+          rows.map((r) => r['bookclub_id']).whereType<String>().toSet().toList();
+      final profs = <String, Map<String, dynamic>>{};
+      final clubs = <String, Map<String, dynamic>>{};
+      try {
+        if (userIds.isNotEmpty) {
+          final res = await supabase_client
+              .rpc('get_profiles_basic', params: {'p_ids': userIds});
+          for (final p in res as List) {
+            profs[p['id'] as String] = Map<String, dynamic>.from(p as Map);
+          }
+        }
+        if (clubIds.isNotEmpty) {
+          final res = await supabase_client
+              .from('bookclubs')
+              .select('id, name, image_url')
+              .inFilter('id', clubIds);
+          for (final c in res) {
+            clubs[c['id'] as String] = Map<String, dynamic>.from(c);
+          }
+        }
+      } catch (e) {
+        debugPrint('NOTIFICATION ENTITIES ERROR: $e');
+      }
 
       if (!mounted) return;
       setState(() {
@@ -246,6 +270,8 @@ class _NotificationState extends State<NotificationPage> {
         raw = {for (final r in rows) '${r['id']}': r};
         progress = prog;
         requestsById = byId;
+        profilesById = profs;
+        clubsById = clubs;
         isLoading = false;
       });
     } catch (error) {
@@ -254,6 +280,55 @@ class _NotificationState extends State<NotificationPage> {
       setState(() => isLoading = false);
     }
   }
+  // Future<void> load() async {
+  //   try {
+  //     final rows = await _service.fetchRows();
+  //     var result = rows.map<AppNotification>((r) => AppNotification.fromMap(r)).toList();
+  //     final bookIds = rows
+  //         .map((r) => r['book_id'])
+  //         .whereType<String>()
+  //         .toSet()
+  //         .toList();
+  //     final prog = await _service.myProgress(bookIds);
+
+  //     final byId = <String, Map<String, dynamic>>{};
+  //     bool pendingLoaded = false;
+  //     try {
+  //       for (final r in await JoinRequestService.allMine()) {
+  //         byId[r['request_id'] as String] = r;
+  //       }
+  //       pendingLoaded = true;
+  //     } catch (e) {
+  //       debugPrint('PENDING REQUESTS ERROR: $e');
+  //     }
+
+  //     // if (pendingLoaded) {
+  //     //   result = result.where((n) =>
+  //     //       n.type != 'bookclub_join_request' ||
+  //     //       (n.joinRequestId != null && byId.containsKey(n.joinRequestId))).toList();
+  //     // }
+  //     // try {
+  //     //   for (final r in await JoinRequestService.allMine()) {
+  //     //     byId[r['request_id'] as String] = r;
+  //     //   }
+  //     // } catch (e) {
+  //     //   debugPrint('PENDING REQUESTS ERROR: $e');
+  //     // }
+
+  //     if (!mounted) return;
+  //     setState(() {
+  //       items = result;
+  //       raw = {for (final r in rows) '${r['id']}': r};
+  //       progress = prog;
+  //       requestsById = byId;
+  //       isLoading = false;
+  //     });
+  //   } catch (error) {
+  //     debugPrint('NOTIFICATIONS ERROR: $error');
+  //     if (!mounted) return;
+  //     setState(() => isLoading = false);
+  //   }
+  // }
 
   // Future<void> load() async {
   //   try {
@@ -421,7 +496,7 @@ class _NotificationState extends State<NotificationPage> {
   }
 
   Future<void> deleteOne(AppNotification n) async {
-    setState(() => items.removeWhere((x) => x.id == n.id)); // Dismissible needs it gone now
+    setState(() => items.removeWhere((x) => x.id == n.id));
     try {
       final deleted = await supabase_client
           .from('notifications')
@@ -438,6 +513,25 @@ class _NotificationState extends State<NotificationPage> {
       load();
     }
   }
+
+  // Future<void> deleteOne(AppNotification n) async {
+  //   setState(() => items.removeWhere((x) => x.id == n.id)); // Dismissible needs it gone now
+  //   try {
+  //     final deleted = await supabase_client
+  //         .from('notifications')
+  //         .delete()
+  //         .eq('id', n.id)
+  //         .select();
+  //     if (deleted.isEmpty) throw Exception('not deleted (policy?)');
+  //   } catch (e) {
+  //     debugPrint('DELETE NOTIFICATION ERROR: $e');
+  //     if (!mounted) return;
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       const SnackBar(content: Text('Could not delete the notification.')),
+  //     );
+  //     load();
+  //   }
+  // }
 
   Widget cardFor(AppNotification n) {
     final isRequest = n.type == 'bookclub_join_request';
@@ -515,16 +609,16 @@ class _NotificationState extends State<NotificationPage> {
             ),
           ),
           onViewPending: n.bookclubId == null
-          ? null
-          : () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => PendingRequestsPage(bookclubId: n.bookclubId!),
-                ),
-              );
-              if (mounted) load();
-            },
+            ? null
+            : () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => PendingRequestsPage(bookclubId: n.bookclubId!),
+                  ),
+                );
+                if (mounted) load();
+              },
         );
       }
     }
@@ -540,16 +634,56 @@ class _NotificationState extends State<NotificationPage> {
     //       : null,
     // );
 
-    final canOpenClub = n.bookclubId != null &&
-      (isApproved || n.type == 'bookclub_invite' || n.type == 'bookclub_book_added');
+    // final canOpenClub = n.bookclubId != null &&
+    //   (isApproved || n.type == 'bookclub_invite' || n.type == 'bookclub_book_added');
 
+    // notifications about a person (they left / were removed): their picture, opens their profile
+    const personTypes = {'bookclub_member_left', 'bookclub_member_removed'};
+    final senderId = (raw['${n.id}'] ?? {})['sender_id'] as String?;
+
+    if (personTypes.contains(n.type) && senderId != null) {
+      return ActivityCard(
+        title: n.title,
+        body: n.body,
+        time: ago(n.createdAt),
+        imageUrl: profilesById[senderId]?['avatar_url'] as String?,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => PublicProfilePage(userId: senderId)),
+        ),
+      );
+    }
+
+    // notifications about a bookclub: club picture, opens the club
+    if (n.bookclubId != null) {
+      final showAction = isApproved ||
+          n.type == 'bookclub_invite' ||
+          n.type == 'bookclub_book_added';
+      return ActivityCard(
+        title: n.title,
+        body: n.body,
+        time: ago(n.createdAt),
+        isClub: true,
+        imageUrl: clubsById[n.bookclubId!]?['image_url'] as String?,
+        actionLabel: showAction ? 'View Bookclub' : null,
+        onTap: () => openBookclub(n.bookclubId!),
+      );
+    }
+
+    // profile updates, app updates: plain card
     return NotificationCard(
       title: n.title,
       paragraph: n.body,
       time: ago(n.createdAt),
-      firstAction: canOpenClub ? 'View Bookclub' : null,
-      onFirstAction: canOpenClub ? () => openBookclub(n.bookclubId!) : null,
     );
+
+    // return NotificationCard(
+    //   title: n.title,
+    //   paragraph: n.body,
+    //   time: ago(n.createdAt),
+    //   firstAction: canOpenClub ? 'View Bookclub' : null,
+    //   onFirstAction: canOpenClub ? () => openBookclub(n.bookclubId!) : null,
+    // );
   }
 
   Future<void> respondInvite(String inviteId, bool accept, AppNotification n) async {

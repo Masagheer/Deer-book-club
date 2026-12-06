@@ -1012,6 +1012,9 @@ class _ManageMembersState extends State<ManageMembersPage> {
         params: {'p_bookclub_id': widget.bookclubId, 'p_user_id': userId},
       );
       await loadMembers();
+    } on PostgrestException catch (e) {
+      debugPrint('ERROR REMOVING MEMBER: ${e.message} | ${e.details} | ${e.hint}');
+      _showError(e.message);
     } catch (e) {
       debugPrint('ERROR REMOVING MEMBER: $e');
       _showError('Could not remove member.');

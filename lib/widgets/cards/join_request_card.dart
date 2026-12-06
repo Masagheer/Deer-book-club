@@ -31,7 +31,10 @@ class JoinRequestCard extends StatelessWidget {
         GoogleFonts.figtree(fontSize: 14, color: const Color(0xFFE74265));
     final hasAvatar = avatarUrl != null && avatarUrl!.isNotEmpty;
 
-    return Padding(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onViewPending,
+      child: Padding(
       padding: const EdgeInsets.only(top: 5, bottom: 5, right: 30, left: 30),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,6 +135,7 @@ class JoinRequestCard extends StatelessWidget {
           ),
         ],
       ),
-    );
+    )
+  );
   }
 }
