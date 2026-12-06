@@ -9,6 +9,7 @@ import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 
 import 'book_completion_service.dart';
 import 'rating_page.dart';
+import 'past_books_cache.dart';
 
 class PastBookPage extends StatefulWidget {
   final PastBook past;
@@ -131,6 +132,7 @@ class _PastBookPageState extends State<PastBookPage> {
     if (ok != true) return;
     try {
       await BookCompletionService.removePastBook(past.book.id!);
+      await PastBooksCache.remove(past.book.bookclubId!, past.book.id!);
       if (mounted) Navigator.pop(context);
     } catch (e) {
       debugPrint('REMOVE PAST BOOK ERROR: $e');

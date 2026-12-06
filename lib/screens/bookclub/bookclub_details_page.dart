@@ -37,7 +37,8 @@ import 'completion/completion_prompts.dart';
 import 'completion/past_book_page.dart';
 import 'completion/past_books_section.dart';
 import 'completion/add_past_book_page.dart';
-
+import 'completion/past_books_cache.dart';
+//I get an error: target of URI doesnt exist: package:deer_bookclub_app/screens/completion/past_book_cache.dart
 class BookclubDetailsPage extends StatefulWidget {
   final String bookclubId;
 
@@ -87,6 +88,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   Timer? _liveTimer;
   bool _liveBooks = false;
   bool _prompting = false;
+  bool _pastCacheShown = false;
 
   @override
   void initState() {
@@ -159,6 +161,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     }
 
     await _localStorage.deleteBookclub(bookclubId);
+    await PastBooksCache.clear(widget.bookclubId); // error: undefined PastBooksCache
 
     if (!mounted) return;
 
@@ -189,6 +192,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
       // forget the local copy of this club
       await _localStorage.deleteBookclub(widget.bookclubId);
+      await PastBooksCache.clear(widget.bookclubId); // error: undefined PastBooksCache
 
       if (!mounted) return;
 
@@ -403,16 +407,30 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   // COMPLETED BOOKS + LIVE UPDATES
   // ================================================================
 
-  Future<void> _loadPastBooks() async {
-    try {
-      final list = await BookCompletionService.loadPastBooks(widget.bookclubId);
-      if (!mounted) return;
-      setState(() => pastBooks = list);
-      _runPrompts();
-    } catch (e) {
-      debugPrint('PAST BOOKS ERROR: $e');
+    Future<void> _loadPastBooks() async {
+      // 1) the saved shelf, instantly
+      if (!_pastCacheShown) {
+        _pastCacheShown = true;
+        final cached = await PastBooksCache.load(widget.bookclubId); // error: undefined PastBooksCache
+        if (mounted && cached.isNotEmpty && pastBooks.isEmpty) {
+          setState(() => pastBooks = cached);
+        }
+      }
+
+      // 2) the real list, then save it
+      try {
+        final fresh = await BookCompletionService.loadPastBooks(widget.bookclubId);
+        if (!mounted) return;
+        // if (pastBooks.isEmpty) setState(() => pastBooks = fresh);
+
+        final withCovers = await PastBooksCache.sync(widget.bookclubId, fresh); // error: undefined PastBooksCache
+        if (!mounted) return;
+        setState(() => pastBooks = withCovers);
+        _runPrompts(); // only on fresh data, never on the cache
+      } catch (e) {
+        debugPrint('PAST BOOKS ERROR: $e'); // offline: the saved shelf stays
+      }
     }
-  }
 
   Future<void> _runPrompts() async {
     if (_prompting || pastBooks.isEmpty) return;
@@ -560,6 +578,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       if (clubResponse == null) {
         debugPrint('Bookclub not found.');
         await _localStorage.deleteBookclub(widget.bookclubId);
+        await PastBooksCache.clear(widget.bookclubId); // error: undefined PastBooksCache
 
         if (!mounted) return;
 
@@ -652,6 +671,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
           isLoading = false;
         });
         await _localStorage.deleteBookclub(widget.bookclubId);
+        await PastBooksCache.clear(widget.bookclubId); // error: undefined PastBooksCache
         await _loadJoinStatus();
         return;
       }
