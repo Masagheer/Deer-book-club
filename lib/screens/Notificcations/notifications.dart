@@ -18,6 +18,7 @@ import 'package:deer_bookclub_app/widgets/cards/activity_card.dart';
 
 Map<String, Map<String, dynamic>> profilesById = {};
 Map<String, Map<String, dynamic>> clubsById = {};
+
 class NotificationService {
   final SupabaseClient supabase = Supabase.instance.client;
 

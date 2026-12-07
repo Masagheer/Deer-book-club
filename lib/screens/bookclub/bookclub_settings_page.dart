@@ -903,6 +903,8 @@ class ManageMembersPage extends StatefulWidget {
 class _ManageMembersState extends State<ManageMembersPage> {
   List<Map<String, dynamic>> members = [];
   bool isLoading = true;
+  String? myRole;
+  String? myId;
 
   @override
   void initState() {
@@ -968,6 +970,16 @@ class _ManageMembersState extends State<ManageMembersPage> {
         members = combinedMembers;
         isLoading = false;
       });
+
+      final uid = Supabase.instance.client.auth.currentUser?.id;
+      final mine = combinedMembers.where((m) => m['user_id'] == uid).toList();
+
+      setState(() {
+        members = combinedMembers;
+        myId = uid;
+        myRole = mine.isEmpty ? null : mine.first['role'] as String?;
+        isLoading = false;
+      });
     } catch (e) {
       debugPrint('ERROR LOADING MEMBERS: $e');
       if (!mounted) return;
@@ -984,26 +996,43 @@ class _ManageMembersState extends State<ManageMembersPage> {
 
   Future<void> changeRole(String userId, String newRole) async {
     try {
-      // .select() returns the updated rows so we can detect silent RLS blocks
-      final updated = await Supabase.instance.client
-          .from('bookclub_members')
-          .update({'role': newRole})
-          .eq('bookclub_id', widget.bookclubId)
-          .eq('user_id', userId)
-          .eq('status', 'active')
-          .select();
-
-      if (updated.isEmpty) {
-        _showError('Could not change role (no permission?).');
-        return;
-      }
-
+      await Supabase.instance.client.rpc('set_member_role', params: {
+        'p_bookclub_id': widget.bookclubId,
+        'p_user_id': userId,
+        'p_role': newRole,
+      });
       await loadMembers();
+    } on PostgrestException catch (e) {
+      debugPrint('ERROR CHANGING ROLE: ${e.message}');
+      _showError(e.message);
     } catch (e) {
-      debugPrint('ERROR CHANGING MEMBER ROLE: $e');
+      debugPrint('ERROR CHANGING ROLE: $e');
       _showError('Could not change role.');
     }
   }
+
+  // Future<void> changeRole(String userId, String newRole) async {
+  //   try {
+  //     // .select() returns the updated rows so we can detect silent RLS blocks
+  //     final updated = await Supabase.instance.client
+  //         .from('bookclub_members')
+  //         .update({'role': newRole})
+  //         .eq('bookclub_id', widget.bookclubId)
+  //         .eq('user_id', userId)
+  //         .eq('status', 'active')
+  //         .select();
+
+  //     if (updated.isEmpty) {
+  //       _showError('Could not change role (no permission?).');
+  //       return;
+  //     }
+
+  //     await loadMembers();
+  //   } catch (e) {
+  //     debugPrint('ERROR CHANGING MEMBER ROLE: $e');
+  //     _showError('Could not change role.');
+  //   }
+  // }
 
   Future<void> removeMember(String userId) async {
     try {
@@ -1195,6 +1224,10 @@ class _ManageMembersState extends State<ManageMembersPage> {
                                     members[i]['user_id'],
                                     members[i]['username'] ?? 'this user',
                                   ),
+                                  canChangeRole: myRole == 'owner' && members[i]['role'] != 'owner',
+                                  canRemove: members[i]['user_id'] != myId &&
+                                      ((myRole == 'owner' && members[i]['role'] != 'owner') ||
+                                      (myRole == 'admin' && members[i]['role'] == 'member')),
                                 ),
                                 if (i != members.length - 1) ...[
                                   const SizedBox(height: 10),
@@ -1231,6 +1264,9 @@ class MemberManageCard extends StatelessWidget {
   final VoidCallback onMakeAdmin;
   final VoidCallback onDemoteAdmin;
   final VoidCallback onRemove;
+  final bool canChangeRole;
+  final bool canRemove;
+  // constructor: required this.canChangeRole, required this.canRemove,
 
   const MemberManageCard({
     super.key,
@@ -1241,6 +1277,8 @@ class MemberManageCard extends StatelessWidget {
     required this.onMakeAdmin,
     required this.onDemoteAdmin,
     required this.onRemove,
+    required this.canChangeRole,
+    required this.canRemove,
   });
 
   @override
@@ -1304,29 +1342,28 @@ class MemberManageCard extends StatelessWidget {
         ),
 
         // Actions (hidden for the owner)
-        if (!isOwner)
+        if (canChangeRole || canRemove)
           Row(
             children: [
-              GestureDetector(
-                onTap: isAdmin ? onDemoteAdmin : onMakeAdmin,
-                child: Text(
-                  isAdmin ? "Demote Admin" : "Make Admin",
-                  style: GoogleFonts.figtree(
-                    color: const Color(0xFFE74265),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+              if (canChangeRole)
+                GestureDetector(
+                  onTap: isAdmin ? onDemoteAdmin : onMakeAdmin,
+                  child: Text(
+                    isAdmin ? "Demote Admin" : "Make Admin",
+                    style: GoogleFonts.figtree(
+                      color: const Color(0xFFE74265),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              GestureDetector(
-                onTap: onRemove,
-                child: const Icon(
-                  Icons.delete_outline,
-                  color: Color(0xFFE74265),
-                  size: 20,
+              if (canChangeRole && canRemove) const SizedBox(width: 12),
+              if (canRemove)
+                GestureDetector(
+                  onTap: onRemove,
+                  child: const Icon(Icons.delete_outline,
+                      color: Color(0xFFE74265), size: 20),
                 ),
-              ),
             ],
           ),
       ],
