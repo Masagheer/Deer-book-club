@@ -92,29 +92,48 @@ class DeepLinkService {
   static StreamSubscription<Uri>? _subscription;
 
   static void init() {
+    _appLinks.getInitialLink().then((u) { if (u != null) _handleUri(u); });
     _subscription = _appLinks.uriLinkStream.listen(
-      (uri) {
-        _handleUri(uri);
-      },
-      onError: (error) {
-        print('❌ Deep link error: $error');
-      },
+      _handleUri,
+      onError: (error) => print('❌ Deep link error: $error'),
     );
   }
+
+  // static void init() {
+  //   _subscription = _appLinks.uriLinkStream.listen(
+  //     (uri) {
+  //       _handleUri(uri);
+  //     },
+  //     onError: (error) {
+  //       print('❌ Deep link error: $error');
+  //     },
+  //   );
+  // }
 
   static String? _pendingBookclubId;
 
   static void _handleUri(Uri uri) {
     print('🔗 DEEP LINK: $uri');
-    if (uri.scheme != 'deerbookclub' || uri.pathSegments.isEmpty) return;
 
-    final id = uri.pathSegments.first;
+    String? kind;
+    String? id;
 
-    if (uri.host == 'user') {
+    if (uri.scheme == 'deerbookclub') {
+      // deerbookclub://bookclub/<id>
+      kind = uri.host;
+      id = uri.pathSegments.isEmpty ? null : uri.pathSegments.first;
+    } else if (uri.host == 'deerbookclub.com' && uri.pathSegments.length >= 2) {
+      // https://deerbookclub.com/bookclub/<id>
+      kind = uri.pathSegments[0];
+      id = uri.pathSegments[1];
+    }
+    if (kind == null || id == null) return;
+
+    if (kind == 'user') {
       navigatorKey.currentState?.push(
-        MaterialPageRoute(builder: (_) => OtherAccountDetailsPage(userId: id)),
+        MaterialPageRoute(builder: (_) => OtherAccountDetailsPage(userId: id!)),
       );
-    } else if (uri.host == 'bookclub') {
+    } else if (kind == 'bookclub') {
       if (Supabase.instance.client.auth.currentUser == null) {
         _pendingBookclubId = id; // not signed in yet, open it after login
         return;

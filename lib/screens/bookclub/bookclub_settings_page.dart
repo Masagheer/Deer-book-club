@@ -512,8 +512,17 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         ),
       ),
     );
-    emailController.dispose();
+    // emailController.dispose();
   }
+
+  // Future<void> _showInviteSheet() async {
+  //   await showModalBottomSheet(
+  //     context: context,
+  //     backgroundColor: Colors.transparent,
+  //     isScrollControlled: true,
+  //     builder: (_) => _InviteSheet(bookclubId: widget.bookclubId),
+  //   );
+  // }
 
   @override
   void dispose() {
