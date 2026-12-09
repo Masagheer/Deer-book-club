@@ -22,6 +22,7 @@ import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
+import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
 import 'delete_bookclub_flow.dart';
 import 'package:deer_bookclub_app/services/join_request_service.dart';
@@ -1237,6 +1238,7 @@ class _ManageMembersState extends State<ManageMembersPage> {
                                   canRemove: members[i]['user_id'] != myId &&
                                       ((myRole == 'owner' && members[i]['role'] != 'owner') ||
                                       (myRole == 'admin' && members[i]['role'] == 'member')),
+                                  onProfileTap: () => openProfile(context, members[i]['user_id'] as String?),
                                 ),
                                 if (i != members.length - 1) ...[
                                   const SizedBox(height: 10),
@@ -1275,6 +1277,7 @@ class MemberManageCard extends StatelessWidget {
   final VoidCallback onRemove;
   final bool canChangeRole;
   final bool canRemove;
+  final VoidCallback? onProfileTap;
   // constructor: required this.canChangeRole, required this.canRemove,
 
   const MemberManageCard({
@@ -1288,6 +1291,7 @@ class MemberManageCard extends StatelessWidget {
     required this.onRemove,
     required this.canChangeRole,
     required this.canRemove,
+    this.onProfileTap,
   });
 
   @override
@@ -1304,11 +1308,15 @@ class MemberManageCard extends StatelessWidget {
         Expanded(
           child: Row(
             children: [
-              CircleAvatar(
+              GestureDetector(
+                onTap: onProfileTap,
+                child: 
+                CircleAvatar(
                 radius: 15,
                 backgroundImage: hasAvatar
                     ? NetworkImage(avatarImage!)
                     : const AssetImage('assets/pfp.png') as ImageProvider,
+                )
               ),
               const SizedBox(width: 7),
               Expanded(

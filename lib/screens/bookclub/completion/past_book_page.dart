@@ -5,6 +5,7 @@ import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/save_copy_sheet.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_copy_service.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
+import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 
 import 'book_completion_service.dart';
@@ -380,13 +381,21 @@ class _PastBookPageState extends State<PastBookPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(radius: 20, backgroundImage: image),
+          GestureDetector(
+            onTap: () => openProfile(context, r.userId),
+            child: CircleAvatar(radius: 20, backgroundImage: image),
+          ),
+          // CircleAvatar(radius: 20, backgroundImage: image),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(r.name, style: GoogleFonts.breeSerif(fontSize: 14)),
+                GestureDetector(
+                  onTap: () => openProfile(context, r.userId),
+                  child: Text(r.name, style: GoogleFonts.breeSerif(fontSize: 14)),
+                ),
+                // Text(r.name, style: GoogleFonts.breeSerif(fontSize: 14)),
                 Text(
                   label,
                   style: GoogleFonts.figtree(

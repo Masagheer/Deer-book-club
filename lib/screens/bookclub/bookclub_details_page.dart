@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
+import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 
 import 'bookclub_settings_page.dart';
@@ -1051,6 +1052,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                     ownerUsername,
                                 ownerAvatarUrl:
                                     ownerAvatarUrl,
+                                onOwnerTap: () => openProfile(context, bookclub!['owner_id'] as String?),
+                                
                               ),
 
                               // ------------------------------------------------
@@ -1782,6 +1785,7 @@ class BookclubBasicInfoCard extends StatelessWidget {
   final String? imageUrl;
   final String? ownerUsername;
   final String? ownerAvatarUrl;
+  final VoidCallback? onOwnerTap;
 
   const BookclubBasicInfoCard({
     super.key,
@@ -1790,6 +1794,7 @@ class BookclubBasicInfoCard extends StatelessWidget {
     required this.imageUrl,
     required this.ownerUsername,
     required this.ownerAvatarUrl,
+    this.onOwnerTap,
   });
 
   @override
@@ -1874,7 +1879,10 @@ class BookclubBasicInfoCard extends StatelessWidget {
         // OWNER
         // ------------------------------------------------
 
-        Row(
+        GestureDetector(
+          onTap: onOwnerTap,
+          behavior: HitTestBehavior.opaque,
+          child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CircleAvatar(
@@ -1903,7 +1911,8 @@ class BookclubBasicInfoCard extends StatelessWidget {
               width: 12,
             ),
           ],
-        ),
+        )
+      ),
 
         const SizedBox(height: 30),
 

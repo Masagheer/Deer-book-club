@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/widgets/cards/continue_reading_card.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/members_reading_card.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
+import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 import 'completion/book_completion_service.dart';
 
@@ -414,6 +415,7 @@ class _CurrentBookState extends State<CurrentBookPage> {
                           username: m['username'],
                           progress: m['progress'],
                           badge: m['role'] == 'owner',
+                          onProfileTap: () => openProfile(context, m['user_id'] as String?),
                         ),
                         const SizedBox(height: 10),
                         Divider(color: Colors.black.withOpacity(0.05)),

@@ -10,6 +10,7 @@ class MemberReadingCard extends StatelessWidget{
   final VoidCallback? onTap;
   final bool? badge;
   final int? stars;
+  final VoidCallback? onProfileTap;
 
   const MemberReadingCard({
     super.key,
@@ -19,15 +20,19 @@ class MemberReadingCard extends StatelessWidget{
     this.onTap,
     this.badge,
     this.stars,
+    this.onProfileTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        CircleAvatar(
-          radius: 15,
-          backgroundImage: avatarProvider(avatarImage),
+        GestureDetector(
+          onTap: onProfileTap,
+          child: CircleAvatar(
+            radius: 15,
+            backgroundImage: avatarProvider(avatarImage),
+          ),
         ),
 
         const SizedBox(width: 7),
