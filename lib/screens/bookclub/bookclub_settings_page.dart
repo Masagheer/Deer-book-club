@@ -500,9 +500,9 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: () => Share.share(
-                    'Join my bookclub on Deer Bookclub: deerbookclub://bookclub/${widget.bookclubId}',
+                    'Check out this bookclub on Deer Bookclub: https://deerbookclub.com/bookclub/${widget.bookclubId}?v=2',
                   ),
-                  child: Text('Share invite link',
+                  child: Text('Share bookclub',
                       style: GoogleFonts.figtree(
                           color: const Color(0xFFE74265), fontSize: 16)),
                 ),
