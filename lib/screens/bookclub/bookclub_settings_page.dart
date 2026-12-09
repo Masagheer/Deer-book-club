@@ -760,8 +760,8 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                         //   checked: true,
                         //   ),
                         CheckBox(
-                          title: "Mark current book as DNF",
-                          desc: "If not everyone has finished the book, mark it as DNF and will not be counted towards the bookclub’s reading history.",
+                          title: "Mark current book as DNF for yourself",
+                          desc: "Mark it as DNF and will not be counted towards the bookclub’s reading history.",
                         ),
                         CheckBox(
                           title: "Mark current book as Finished",

@@ -961,6 +961,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   }
 
   Future<void> selectBook() async {
+    if (!canEdit) return;
     try {
       final pickedPath = await _epubService.pickEpubFile();
 
@@ -1118,6 +1119,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                               CurrentBookSection(
                                 currentBook: currentBook,
                                 isUploadingBook: isUploadingBook,
+                                canUpload: canEdit,
 
                                 onSelectBook: selectBook,
 
@@ -1496,197 +1498,279 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 // CURRENT BOOK SECTION
 // ================================================================
 
-class CurrentBookSection extends StatelessWidget {
-  final Book? currentBook;
-  final VoidCallback onSelectBook;
-  final VoidCallback onViewMore;
-  final bool isUploadingBook;
+  class CurrentBookSection extends StatelessWidget {
+    final Book? currentBook;
+    final VoidCallback onSelectBook;
+    final VoidCallback onViewMore;
+    final bool isUploadingBook;
+    final bool canUpload; // owner / admin only
 
-  const CurrentBookSection({
-    super.key,
-    required this.currentBook,
-    required this.onSelectBook,
-    required this.onViewMore,
-    required this.isUploadingBook,
-  });
+    const CurrentBookSection({
+      super.key,
+      required this.currentBook,
+      required this.onSelectBook,
+      required this.onViewMore,
+      required this.isUploadingBook,
+      required this.canUpload,
+    });
 
-  void openCurrentBook() {
-    
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        SectionHeader(
-          title: "Current Book",
-          action: currentBook == null
-              ? "Upload Epub Book"
-              : "View More",
-          onTap: currentBook == null
-              ? onSelectBook
-              : onViewMore,
-        ),
-
-        const SizedBox(height: 20),
-
-        if (isUploadingBook)
-          Container(
-            height: 220,
-            width: 150,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade200,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Center(
-              child: CircularProgressIndicator(),
-            ),
-          )
-        else if (currentBook == null)
-          _EmptyBookCard(
-            onTap: onSelectBook,
-          )
-        else
-          BookThumbnail(
-            bookPath: currentBook!.path,
-            bookTitle: currentBook!.title,
-            bookAuthor: currentBook!.author,
-            bookCoverURL: currentBook!.coverPath ?? currentBook!.coverUrl ?? 'assets/bookplaceholder.png',
-            bookSize: "large",
-            progress: 0,
-            onClick: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => EpubReaderPage(book: currentBook!),
-                ),
-              );
-            },
-          ),
-
-        const SizedBox(height: 24),
-      ],
-    );
-  }
-}
-
-class _EmptyBookCard extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _EmptyBookCard({
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
+    @override
+    Widget build(BuildContext context) {
+      return Column(
         children: [
-          Container(
-            width: 132,
-            height: 200,
-            decoration: BoxDecoration(
-              color: const Color(0xFFFCC6C8),
-              borderRadius: BorderRadius.circular(6),
-              // image: Image.asset('assets/bookplaceholder.png'),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Image.asset('assets/book_icon.png',
-                width: 50,
-                height: 50,
-                ),
+          SectionHeader(
+            title: "Current Book",
+            // members only get "View More" when there is a book, otherwise no action
+            action: currentBook == null
+                ? (canUpload ? "Upload Epub Book" : "")
+                : "View More",
+            onTap: currentBook == null
+                ? (canUpload ? onSelectBook : () {})
+                : onViewMore,
+          ),
 
-                const SizedBox(height: 10),
+          const SizedBox(height: 20),
 
-                Text(
-                  "No Book Selected",
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.figtree(
-                    fontSize: 12,
-                    color: Colors.white,
+          if (isUploadingBook)
+            Container(
+              height: 220,
+              width: 150,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Center(child: CircularProgressIndicator()),
+            )
+          else if (currentBook == null)
+            _EmptyBookCard(
+              canUpload: canUpload,
+              onTap: canUpload ? onSelectBook : null,
+            )
+          else
+            BookThumbnail(
+              bookPath: currentBook!.path,
+              bookTitle: currentBook!.title,
+              bookAuthor: currentBook!.author,
+              bookCoverURL: currentBook!.coverPath ??
+                  currentBook!.coverUrl ??
+                  'assets/bookplaceholder.png',
+              bookSize: "large",
+              progress: 0,
+              onClick: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => EpubReaderPage(book: currentBook!),
                   ),
-                ),
-              ],
+                );
+              },
             ),
-          ),
 
-          const SizedBox(height: 6),
-
-          Text(
-            "Click to Upload Book",
-            style: GoogleFonts.figtree(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Colors.black,
-            ),
-          ),
-
-          const SizedBox(height: 2),
-
-          Text(
-            "Only epub allowed",
-            style: GoogleFonts.figtree(
-              fontSize: 10,
-              color: const Color(0xFFA2A2A2),
-            ),
-          ),
+          const SizedBox(height: 24),
         ],
-      ),
-    );
+      );
+    }
   }
-}
 
-// class CurrentBookSection extends StatefulWidget{
-//   final bool bookUploaded;
+// class CurrentBookSection extends StatelessWidget {
+//   final Book? currentBook;
+//   final VoidCallback onSelectBook;
+//   final VoidCallback onViewMore;
+//   final bool isUploadingBook;
 
 //   const CurrentBookSection({
 //     super.key,
-//     required this.bookUploaded,
+//     required this.currentBook,
+//     required this.onSelectBook,
+//     required this.onViewMore,
+//     required this.isUploadingBook,
+//   });
+
+//   void openCurrentBook() {
+    
+//   }
+
+//   @override
+//   Widget build(BuildContext context) {
+//     return Column(
+//       children: [
+//         SectionHeader(
+//           title: "Current Book",
+//           action: currentBook == null
+//               ? "Upload Epub Book"
+//               : "View More",
+//           onTap: currentBook == null
+//               ? onSelectBook
+//               : onViewMore,
+//         ),
+
+//         const SizedBox(height: 20),
+
+//         if (isUploadingBook)
+//           Container(
+//             height: 220,
+//             width: 150,
+//             decoration: BoxDecoration(
+//               color: Colors.grey.shade200,
+//               borderRadius: BorderRadius.circular(12),
+//             ),
+//             child: const Center(
+//               child: CircularProgressIndicator(),
+//             ),
+//           )
+//         else if (currentBook == null)
+//           _EmptyBookCard(
+//             onTap: onSelectBook,
+//           )
+//         else
+//           BookThumbnail(
+//             bookPath: currentBook!.path,
+//             bookTitle: currentBook!.title,
+//             bookAuthor: currentBook!.author,
+//             bookCoverURL: currentBook!.coverPath ?? currentBook!.coverUrl ?? 'assets/bookplaceholder.png',
+//             bookSize: "large",
+//             progress: 0,
+//             onClick: () {
+//               Navigator.push(
+//                 context,
+//                 MaterialPageRoute(
+//                   builder: (_) => EpubReaderPage(book: currentBook!),
+//                 ),
+//               );
+//             },
+//           ),
+
+//         const SizedBox(height: 24),
+//       ],
+//     );
+//   }
+// }
+
+  class _EmptyBookCard extends StatelessWidget {
+    final VoidCallback? onTap;
+    final bool canUpload;
+
+    const _EmptyBookCard({required this.onTap, required this.canUpload});
+
+    @override
+    Widget build(BuildContext context) {
+      return GestureDetector(
+        onTap: onTap,
+        child: Column(
+          children: [
+            Container(
+              width: 132,
+              height: 200,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFCC6C8),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Image.asset('assets/book_icon.png', width: 50, height: 50),
+                  const SizedBox(height: 10),
+                  Text(
+                    "No Book Selected",
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.figtree(fontSize: 12, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              canUpload ? "Click to Upload Book" : "No book yet",
+              style: GoogleFonts.figtree(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Colors.black,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              canUpload
+                  ? "Only epub allowed"
+                  : "An admin will choose the next book",
+              style: GoogleFonts.figtree(
+                fontSize: 10,
+                color: const Color(0xFFA2A2A2),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
+// class _EmptyBookCard extends StatelessWidget {
+//   final VoidCallback onTap;
+
+//   const _EmptyBookCard({
+//     required this.onTap,
 //   });
 
 //   @override
-//   State<CurrentBookSection> createState() => _CurrentBookSectionState();
-// }
-
-// class _CurrentBookSectionState extends State<CurrentBookSection>{
-//   @override
-//   Widget build(BuildContext context){
-//     return Column(children: [
-//       SectionHeader(
-//         title: "Current Book",
-//         action: "View More",
-//         onTap: () {
-//           Navigator.push(
-//             context,
-//             MaterialPageRoute(
-//               builder: (context) =>
-//                   CurrentBookPage(),
+//   Widget build(BuildContext context) {
+//     return GestureDetector(
+//       onTap: onTap,
+//       child: Column(
+//         children: [
+//           Container(
+//             width: 132,
+//             height: 200,
+//             decoration: BoxDecoration(
+//               color: const Color(0xFFFCC6C8),
+//               borderRadius: BorderRadius.circular(6),
+//               // image: Image.asset('assets/bookplaceholder.png'),
 //             ),
-//           );
-//         },
+//             child: Column(
+//               mainAxisAlignment: MainAxisAlignment.center,
+//               children: [
+//                 Image.asset('assets/book_icon.png',
+//                 width: 50,
+//                 height: 50,
+//                 ),
+
+//                 const SizedBox(height: 10),
+
+//                 Text(
+//                   "No Book Selected",
+//                   textAlign: TextAlign.center,
+//                   style: GoogleFonts.figtree(
+//                     fontSize: 12,
+//                     color: Colors.white,
+//                   ),
+//                 ),
+//               ],
+//             ),
+//           ),
+
+//           const SizedBox(height: 6),
+
+//           Text(
+//             "Click to Upload Book",
+//             style: GoogleFonts.figtree(
+//               fontSize: 12,
+//               fontWeight: FontWeight.w600,
+//               color: Colors.black,
+//             ),
+//           ),
+
+//           const SizedBox(height: 2),
+
+//           Text(
+//             "Only epub allowed",
+//             style: GoogleFonts.figtree(
+//               fontSize: 10,
+//               color: const Color(0xFFA2A2A2),
+//             ),
+//           ),
+//         ],
 //       ),
-
-//       const SizedBox(height: 20),
-
-//       BookThumbnail(
-//         bookPath: "",
-//         bookTitle: "One Dark Window",
-//         bookAuthor: "Rachel Gillig",
-//         bookCoverURL:
-//             "assets/bookcover.png",
-//         bookSize: "large",
-//         progress: 0.5,
-//         onClick: () {},
-//       ),
-
-//       const SizedBox(height: 24),
-//     ],
 //     );
 //   }
-// } 
+// }
 
 // ================================================================
 // BASIC BOOKCLUB INFO CARD
