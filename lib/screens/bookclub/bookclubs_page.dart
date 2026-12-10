@@ -13,6 +13,7 @@ import 'package:deer_bookclub_app/widgets/headers/main_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
 import 'package:deer_bookclub_app/widgets/cards/bookclub_card.dart';
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
+import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 
 class BookclubPage extends StatefulWidget {
   const BookclubPage({super.key});
@@ -422,15 +423,20 @@ class BookclubsListing extends StatelessWidget {
               currentBookx: 0, // books not implemented yet
               isCreator: canEdit,
               onTap: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => BookclubDetailsPage(bookclubId: bookclubId),
-                  ),
-                );
-                // came back (left the club, got approved, edited, etc.): reload
+                await openBookclub(context, bookclubId);
+                // came back (left the club, edited, etc.): reload
                 await onRefresh();
               },
+              // onTap: () async {
+              //   await Navigator.push(
+              //     context,
+              //     MaterialPageRoute(
+              //       builder: (context) => BookclubDetailsPage(bookclubId: bookclubId),
+              //     ),
+              //   );
+              //   // came back (left the club, got approved, edited, etc.): reload
+              //   await onRefresh();
+              // },
             ),
           );
         }),

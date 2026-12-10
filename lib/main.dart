@@ -8,6 +8,7 @@ import 'package:deer_bookclub_app/screens/Auth/onboarding_page.dart';
 import 'package:deer_bookclub_app/screens/Notificcations/notifications.dart';
 import 'package:deer_bookclub_app/screens/account/other_account.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
+import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 
 // lets us open pages from outside a widget (when a notification is tapped)
 final navigatorKey = GlobalKey<NavigatorState>();
@@ -142,10 +143,15 @@ class DeepLinkService {
     }
   }
 
+  // static void _openBookclub(String id) {
+  //   navigatorKey.currentState?.push(
+  //     MaterialPageRoute(builder: (_) => BookclubDetailsPage(bookclubId: id)),
+  //   );
+  // }
+
   static void _openBookclub(String id) {
-    navigatorKey.currentState?.push(
-      MaterialPageRoute(builder: (_) => BookclubDetailsPage(bookclubId: id)),
-    );
+    final ctx = navigatorKey.currentContext;
+    if (ctx != null) openBookclub(ctx, id);
   }
 
   /// Call after a successful login

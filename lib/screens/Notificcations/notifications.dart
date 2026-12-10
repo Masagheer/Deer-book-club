@@ -15,9 +15,10 @@ import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_settings_page.dart'; // PendingRequestsPage
 import 'package:deer_bookclub_app/widgets/cards/activity_card.dart';
+import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart'; // openBookclub(context, id)
 
-Map<String, Map<String, dynamic>> profilesById = {};
-Map<String, Map<String, dynamic>> clubsById = {};
+// Map<String, Map<String, dynamic>> profilesById = {};
+// Map<String, Map<String, dynamic>> clubsById = {};
 
 class NotificationService {
   final SupabaseClient supabase = Supabase.instance.client;
@@ -87,6 +88,8 @@ class NotificationPage extends StatefulWidget {
 
 class _NotificationState extends State<NotificationPage> {
   final _service = NotificationService();
+  Map<String, Map<String, dynamic>> profilesById = {};
+  Map<String, Map<String, dynamic>> clubsById = {};
 
   List<AppNotification> items = [];
   bool isLoading = true;
@@ -392,14 +395,18 @@ class _NotificationState extends State<NotificationPage> {
   //   }
   // }
 
-  void openBookclub(String bookclubId) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => BookclubDetailsPage(bookclubId: bookclubId),
-      ),
-    );
+  void openClub(String bookclubId) {
+    openBookclub(context, bookclubId); // the popup function, not this method
   }
+
+  // void openBookclub(String bookclubId) {
+  //   Navigator.push(
+  //     context,
+  //     MaterialPageRoute(
+  //       builder: (context) => BookclubDetailsPage(bookclubId: bookclubId),
+  //     ),
+  //   );
+  // }
 
   Future<void> openSaveCopy(AppNotification n) async {
     final online = await NetworkGuard.ensureOnline(context);
@@ -667,7 +674,7 @@ class _NotificationState extends State<NotificationPage> {
         isClub: true,
         imageUrl: clubsById[n.bookclubId!]?['image_url'] as String?,
         actionLabel: showAction ? 'View Bookclub' : null,
-        onTap: () => openBookclub(n.bookclubId!),
+        onTap: () => openClub(n.bookclubId!),
       );
     }
 
@@ -697,7 +704,8 @@ class _NotificationState extends State<NotificationPage> {
       await supabase_client.rpc('respond_to_bookclub_invite',
           params: {'p_invite_id': inviteId, 'p_accept': accept});
       await load();
-      if (accept && n.bookclubId != null && mounted) openBookclub(n.bookclubId!);
+      // if (accept && n.bookclubId != null && mounted) openBookclub(n.bookclubId!);
+      if (accept && n.bookclubId != null && mounted) openClub(n.bookclubId!);
     } catch (e) {
       debugPrint('INVITE RESPONSE ERROR: $e');
       if (!mounted) return;
@@ -937,13 +945,15 @@ class NotificationCard extends StatelessWidget {
                   children: [
                     GestureDetector(
                       onTap: onApprove,
-                      child: Text('Approve',
-                          style: pink.copyWith(fontWeight: FontWeight.bold)),
+                      child: Text(approveLabel, style: pink.copyWith(fontWeight: FontWeight.bold)),
+                      // child: Text('Approve',
+                      //     style: pink.copyWith(fontWeight: FontWeight.bold)),
                     ),
                     const SizedBox(width: 15),
                     GestureDetector(
                       onTap: onDeny,
-                      child: Text('Deny', style: pink),
+                      child: Text(denyLabel, style: pink),
+                      // child: Text('Deny', style: pink),
                     ),
                   ],
                 ),
