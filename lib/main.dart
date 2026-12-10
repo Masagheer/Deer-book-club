@@ -10,6 +10,7 @@ import 'package:deer_bookclub_app/screens/account/other_account.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 
+
 // lets us open pages from outside a widget (when a notification is tapped)
 final navigatorKey = GlobalKey<NavigatorState>();
 final _appLinks = AppLinks();
@@ -35,13 +36,22 @@ Future<void> main() async {
   );
 
   // start listening when logged in, stop when logged out
+  // Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+  //   if (data.session != null) {
+  //     AppNotifier.start();
+  //     // give your login flow a moment to land on the home page first
+  //     Future.delayed(const Duration(milliseconds: 800), DeepLinkService.openPending);
+  //   } else {
+  //     AppNotifier.stop();
+  //   }
+  // });
+
   Supabase.instance.client.auth.onAuthStateChange.listen((data) {
     if (data.session != null) {
       AppNotifier.start();
-      // give your login flow a moment to land on the home page first
-      Future.delayed(const Duration(milliseconds: 800), DeepLinkService.openPending);
     } else {
       AppNotifier.stop();
+      DeepLinkService.homeReady = false; // logged out: links wait for the next login
     }
   });
 
@@ -112,6 +122,7 @@ class DeepLinkService {
   // }
 
   static String? _pendingBookclubId;
+  static bool homeReady = false; // true once the user is past onboarding/login
 
   static void _handleUri(Uri uri) {
     print('🔗 DEEP LINK: $uri');
@@ -120,11 +131,9 @@ class DeepLinkService {
     String? id;
 
     if (uri.scheme == 'deerbookclub') {
-      // deerbookclub://bookclub/<id>
       kind = uri.host;
       id = uri.pathSegments.isEmpty ? null : uri.pathSegments.first;
     } else if (uri.host == 'deerbookclub.com' && uri.pathSegments.length >= 2) {
-      // https://deerbookclub.com/bookclub/<id>
       kind = uri.pathSegments[0];
       id = uri.pathSegments[1];
     }
@@ -135,19 +144,23 @@ class DeepLinkService {
         MaterialPageRoute(builder: (_) => OtherAccountDetailsPage(userId: id!)),
       );
     } else if (kind == 'bookclub') {
-      if (Supabase.instance.client.auth.currentUser == null) {
-        _pendingBookclubId = id; // not signed in yet, open it after login
-        return;
+      _pendingBookclubId = id; // only remember it
+      // already on the main page? open it now. Otherwise the main page will.
+      if (homeReady && Supabase.instance.client.auth.currentUser != null) {
+        final ctx = navigatorKey.currentContext;
+        if (ctx != null) openPending(ctx);
       }
-      _openBookclub(id);
     }
   }
 
-  // static void _openBookclub(String id) {
-  //   navigatorKey.currentState?.push(
-  //     MaterialPageRoute(builder: (_) => BookclubDetailsPage(bookclubId: id)),
-  //   );
-  // }
+  /// Called by the main page, and by the handler above
+  static void openPending(BuildContext context) {
+    final id = _pendingBookclubId;
+    if (id == null) return;
+    if (Supabase.instance.client.auth.currentUser == null) return; // not logged in: keep it
+    _pendingBookclubId = null;
+    openBookclub(context, id); // the popup function
+  }
 
   static void _openBookclub(String id) {
     final ctx = navigatorKey.currentContext;
@@ -155,12 +168,12 @@ class DeepLinkService {
   }
 
   /// Call after a successful login
-  static void openPending() {
-    final id = _pendingBookclubId;
-    if (id == null) return;
-    _pendingBookclubId = null;
-    _openBookclub(id);
-  }
+  // static void openPending() {
+  //   final id = _pendingBookclubId;
+  //   if (id == null) return;
+  //   _pendingBookclubId = null;
+  //   _openBookclub(id);
+  // }
 
   static void dispose() {
     _subscription?.cancel();
