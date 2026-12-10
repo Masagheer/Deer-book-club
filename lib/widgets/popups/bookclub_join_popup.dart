@@ -96,28 +96,37 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
     final bio = (c['bio'] as String?)?.trim() ?? '';
     final pending = status == 'pending';
 
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.topCenter,
+    final screenWidth = MediaQuery.of(context).size.width;
+    final headerHeight = screenWidth * (66 / 402);
+
+    return Stack(
+      children: [
+        // body
+        Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // white card
-            Container(
-              margin: const EdgeInsets.only(top: 50),
-              padding: const EdgeInsets.fromLTRB(24, 66, 24, 28),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+            // curved header (same image as the delete popup)
+            SizedBox(
+              height: headerHeight,
+              child: Image.asset(
+                'assets/popup-curved-top.png',
+                fit: BoxFit.fill,
+                width: double.infinity,
               ),
+            ),
+
+            // white content
+            Container(
+              width: double.infinity,
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(28, 40, 28, 40),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     (c['name'] as String?) ?? '',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.breeSerif(fontSize: 24),
+                    style: GoogleFonts.breeSerif(fontSize: 26),
                   ),
                   const SizedBox(height: 8),
 
@@ -129,7 +138,7 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         CircleAvatar(
-                          radius: 12,
+                          radius: 14,
                           backgroundImage:
                               (ownerAvatar != null && ownerAvatar.isNotEmpty)
                                   ? NetworkImage(ownerAvatar)
@@ -138,21 +147,21 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
                         ),
                         const SizedBox(width: 8),
                         Text((c['owner_username'] as String?) ?? 'Unknown',
-                            style: GoogleFonts.breeSerif(fontSize: 14)),
+                            style: GoogleFonts.breeSerif(fontSize: 15)),
                         const SizedBox(width: 6),
-                        SvgPicture.asset('assets/svgs/badge.svg', width: 13),
+                        SvgPicture.asset('assets/svgs/badge.svg', width: 14),
                       ],
                     ),
                   ),
 
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 26),
                   Text(
                     bio.isEmpty ? 'No bio yet.' : bio,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.breeSerif(fontSize: 14),
+                    style: GoogleFonts.breeSerif(fontSize: 15),
                   ),
 
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 34),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
@@ -162,7 +171,7 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
                     ],
                   ),
 
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 30),
                   pending
                       ? IgnorePointer(
                           child: Opacity(
@@ -180,48 +189,56 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
                 ],
               ),
             ),
-
-            // club picture in a white ring that overlaps the top edge
-            Positioned(
-              top: 0,
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: CircleAvatar(
-                  radius: 42,
-                  backgroundColor: const Color(0xFFF7D7DE),
-                  backgroundImage: (image != null && image.isNotEmpty)
-                      ? NetworkImage(image)
-                      : const AssetImage('assets/default_bookclub.png')
-                          as ImageProvider,
-                ),
-              ),
-            ),
-
-            // close button
-            Positioned(
-              top: 66,
-              right: 20,
-              child: GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFEDEFF2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.close,
-                      size: 22, color: Color(0xFF8A8F98)),
-                ),
-              ),
-            ),
           ],
         ),
-      ),
+
+        // club picture (same placement as the delete popup, a bit bigger)
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 3),
+              ),
+              child: ClipOval(
+                child: (image != null && image.isNotEmpty)
+                    ? Image.network(
+                        image,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Image.asset(
+                            'assets/default_bookclub.png',
+                            fit: BoxFit.cover),
+                      )
+                    : Image.asset('assets/default_bookclub.png',
+                        fit: BoxFit.cover),
+              ),
+            ),
+          ),
+        ),
+
+        // close button (same spot as the delete popup)
+        Positioned(
+          top: 52,
+          right: 22,
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF2F2F2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.close, size: 18, color: Color(0xFFA2A2A2)),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
