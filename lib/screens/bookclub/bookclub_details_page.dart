@@ -603,17 +603,22 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       final freshBookclub = Map<String, dynamic>.from(clubResponse);
 
       final membershipResponse = await supabase
-          .from('bookclub_members')
-          .select('role')
-          .eq('bookclub_id', widget.bookclubId)
-          .eq('user_id', user.id)
-          .eq('status', 'active')
-          .maybeSingle();
+        .from('bookclub_members')
+        .select('role, rules_seen')
+        .eq('bookclub_id', widget.bookclubId)
+        .eq('user_id', user.id)
+        .eq('status', 'active')
+        .maybeSingle();
 
       final String? role = membershipResponse?['role'] as String?;
       final bool userCanEdit = role == 'owner' || role == 'admin';
       final bool userIsMember = role != null;
-      debugPrint('MEMBERSHIP ROLE: $role');
+
+      _showRulesOnOpen = userIsMember &&
+          role != 'owner' &&
+          ((membershipResponse?['rules_seen'] as bool?) == false);
+
+      debugPrint('MEMBERSHIP ROLE: $role, rules_seen: ${membershipResponse?['rules_seen']}');
 
       if (mounted) {
         setState(() {
@@ -732,6 +737,21 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         isMember = true;
         rules_enabled = bookclub!['rules_enabled'] as bool? ?? false;
       });
+
+      if (_showRulesOnOpen) {
+        _showRulesOnOpen = false;
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          if (!mounted || bookclub == null || !_hasRules) return;
+          showBookclubRulesPopup(context);
+          try {
+            await supabase.rpc('mark_rules_seen',
+                params: {'p_bookclub_id': widget.bookclubId});
+          } catch (e) {
+            debugPrint('MARK RULES SEEN ERROR: $e');
+          }
+        });
+      }
+   
     } on PostgrestException catch (error) {
       debugPrint('Failed to fetch bookclub: ${error.message}');
 
@@ -750,19 +770,19 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       });
     }
     
-    if (_showRulesOnOpen) {
-      _showRulesOnOpen = false;
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!mounted || bookclub == null || !_hasRules) return;
-        showBookclubRulesPopup(context);
-        try {
-          await supabase.rpc('mark_rules_seen',
-              params: {'p_bookclub_id': widget.bookclubId});
-        } catch (e) {
-          debugPrint('MARK RULES SEEN ERROR: $e');
-        }
-      });
-    }
+    // if (_showRulesOnOpen) {
+    //   _showRulesOnOpen = false;
+    //   WidgetsBinding.instance.addPostFrameCallback((_) async {
+    //     if (!mounted || bookclub == null || !_hasRules) return;
+    //     showBookclubRulesPopup(context);
+    //     try {
+    //       await supabase.rpc('mark_rules_seen',
+    //           params: {'p_bookclub_id': widget.bookclubId});
+    //     } catch (e) {
+    //       debugPrint('MARK RULES SEEN ERROR: $e');
+    //     }
+    //   });
+    // }
 
     // WidgetsBinding.instance.addPostFrameCallback((_) {
     //   if (mounted && bookclub != null && rules_enabled == true) {
