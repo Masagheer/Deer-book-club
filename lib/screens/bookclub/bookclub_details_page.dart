@@ -78,6 +78,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   bool bookclubWasUpdated = false;
 
   bool rules_enabled = false;
+  bool _showRulesOnOpen = false;
+
+  bool get _hasRules =>
+      rules_enabled && List.from(bookclub?['rules'] ?? []).isNotEmpty;
 
   // join
   String? _joinStatus;
@@ -119,23 +123,27 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     }
 
     final membershipResponse = await supabase
-        .from('bookclub_members')
-        .select('role')
-        .eq('bookclub_id', widget.bookclubId)
-        .eq('user_id', user.id)
-        .eq('status', 'active')
-        .maybeSingle();
+      .from('bookclub_members')
+      .select('role, rules_seen')
+      .eq('bookclub_id', widget.bookclubId)
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .maybeSingle();
 
     final String? role = membershipResponse?['role'] as String?;
     final bool userIsMember = role != null;
 
-    if (role == "owner" || role == "member"){
-      setState(() {
-        isMember = true;
-      });
-    }else{
-      isMember = false;
-    }
+    _showRulesOnOpen = userIsMember &&
+      role != 'owner' &&
+      !((membershipResponse?['rules_seen'] as bool?) ?? true);
+
+    // if (role == "owner" || role == "member"){
+    //   setState(() {
+    //     isMember = true;
+    //   });
+    // }else{
+    //   isMember = false;
+    // }
 
     return userIsMember;
   }
@@ -709,6 +717,20 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
           refreshedOwner['avatar_url'] = localOwnerAvatarPath;
           await _localStorage.saveOwner(widget.bookclubId, refreshedOwner);
         }
+      }
+
+      if (_showRulesOnOpen) {
+        _showRulesOnOpen = false;
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          if (!mounted || bookclub == null || !_hasRules) return;
+          showBookclubRulesPopup(context);
+          try {
+            await supabase.rpc('mark_rules_seen',
+                params: {'p_bookclub_id': widget.bookclubId});
+          } catch (e) {
+            debugPrint('MARK RULES SEEN ERROR: $e');
+          }
+        });
       }
 
       if (!mounted) return;
@@ -1322,7 +1344,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                               // ------------------------------------------------
                               // RULES
                               // ------------------------------------------------
-                              rules_enabled ?
+                              _hasRules ?
                               GestureDetector(
                                 onTap: () {
                                   showBookclubRulesPopup(

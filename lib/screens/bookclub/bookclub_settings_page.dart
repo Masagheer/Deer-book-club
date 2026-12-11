@@ -45,6 +45,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   final LocalStorageService _localStorage = LocalStorageService();
 
   bool isSaving = false;
+  bool rulesMissing = false; // rules are on but there's no real rule
   int ruleCount = 1;
   static const int maxRules = 7;
   int pendingRequestCount = 0;
@@ -105,22 +106,23 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   }
 
   void _checkForChanges() {
-    if (isLoadingBookclub) {
-      return;
-    }
+    if (isLoadingBookclub) return;
 
     final currentName = nameController.text.trim();
     final currentBio = bioController.text.trim();
     final error = _validateName(currentName);
 
     final currentRules = rules
-      .map((rule) => rule.trim())
-      .where((rule) => rule.isNotEmpty)
-      .toList();
-    
+        .map((r) => r.trim())
+        .where((r) => r.isNotEmpty)
+        .toList();
+
     final rulesChanged = !listEquals(currentRules, originalRules);
 
-    final hasRuleValidationError = ruleValidation.contains(false);
+    // only care about rule problems while rules are switched on
+    final missing = rulesEnabled == true && currentRules.isEmpty;
+    final hasRuleValidationError =
+        rulesEnabled == true && ruleValidation.contains(false);
 
     final newChangesDetected =
         currentName != originalName ||
@@ -130,39 +132,17 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         selectedBookclubImage != null;
 
     final finalChangesDetected =
-        newChangesDetected && !hasRuleValidationError && error == null;
+        newChangesDetected && !hasRuleValidationError && !missing && error == null;
 
-    if (changesDetected != finalChangesDetected || nameError != error) {
+    if (changesDetected != finalChangesDetected ||
+        nameError != error ||
+        rulesMissing != missing) {
       setState(() {
         changesDetected = finalChangesDetected;
         nameError = error;
+        rulesMissing = missing;
       });
     }
-
-    // setState(() {
-    //   changesDetected =
-    //       currentName != originalName ||
-    //       currentBio != originalBio ||
-    //       rulesChanged ||
-    //       rulesEnabled != originalRulesEnabled ||
-    //       !listEquals(rules, originalRules) ||
-    //       selectedBookclubImage != null;
-
-    //       // If there is a validation error,
-    //       // don't allow the checkmark to appear.
-    //       if (hasRuleValidationError) {
-    //         changesDetected = false;
-    //       }
-    // });
-
-    print(
-      'BOOKCLUB CHANGES: '
-      'name=${currentName != originalName}, '
-      'bio=${currentBio != originalBio},'
-      'rulesChanged=${rulesEnabled != originalRulesEnabled}, '
-      'rulesEnabled=$rulesEnabled, '
-      'originalRulesEnabled=$originalRulesEnabled',
-    );
   }
 
   Future<void> loadBookclub() async {
@@ -282,11 +262,14 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       final oldImageUrl = bookclubImageUrl;      // raw url from the database
       final oldDisplayedUrl = originalImageUrl;  // same image with ?v=...
 
+      final cleanRules = rules.map((r) => r.trim()).where((r) => r.isNotEmpty).toList();
+      if (rulesEnabled == true && cleanRules.isEmpty) return; // safety net
+
       final updates = {
         'name': nameController.text.trim(),
         'bio': bioController.text.trim(),
         'rules_enabled': rulesEnabled,
-        'rules': rules,
+        'rules': cleanRules,
       };
 
       String? imageUrl;
@@ -333,7 +316,8 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         'owner_id': '',
         'created_at': DateTime.now().toIso8601String(),
         'rules_enabled': rulesEnabled ?? false,
-        'rules': rules,
+        // 'rules': rules,
+        'rules': cleanRules,
         'member_count': 0,
         'can_edit': true,
       };
@@ -363,6 +347,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         originalRulesEnabled = rulesEnabled;
         selectedBookclubImage = null;
         changesDetected = false;
+        originalRules = cleanRules;
       });
 
       Navigator.pop(context, 'updated');
@@ -594,16 +579,14 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                     type: "Toggle",
                     toggleState: originalRulesEnabled,
                     onToggleChanged: (value) {
-                      rulesEnabled = value;
-                      // _checkForChanges();
                       setState(() {
                         rulesEnabled = value;
-
-                        if (value && rules.isEmpty){
+                        if (value && rules.isEmpty) {
                           rules.add('');
+                          ruleControllers.add(TextEditingController());
+                          ruleValidation.add(true);
                         }
                       });
-
                       _checkForChanges();
                     },
                     child: Column(
