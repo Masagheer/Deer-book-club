@@ -23,6 +23,7 @@ import 'package:deer_bookclub_app/widgets/cards/book_card.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
+import 'package:deer_bookclub_app/widgets/cards/streak_card.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -407,6 +408,9 @@ class _HomePageState extends State<HomePage> {
                             });
                           },
                         ),
+                        const SizedBox(height: 14),
+                        const StreakCard(),
+                        const SizedBox(height: 6),
                         // add username to the page
                         // Text("Hello, ${username ?? 'Reader'}"),
                         if (isLoadingBooks)

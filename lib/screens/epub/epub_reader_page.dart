@@ -34,6 +34,8 @@ import 'reader/progress/progress_service.dart';
 import 'reader/saved/saved_copy_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/rating_page.dart';
+import 'package:deer_bookclub_app/screens/streak/streak_flow.dart';
+import 'reader/saved/save_copy_sheet.dart';
 
 int totalChars = 0;
 
@@ -97,6 +99,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   String? _pendingThreadId;
   bool _threadsLoaded = false;
   bool _peeking = false;
+  bool _finishedPending = false;
+  bool _exiting = false;
   bool get _saved => widget.savedCopy;
   SavedCopyData? _savedData;
   int? _peekReturnPage;
@@ -403,6 +407,39 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     }
   }
 
+    /// Leaving the reader: ad, streak, rating, then "save a copy".
+  Future<void> _exitReader() async {
+    if (_exiting) return;
+    _exiting = true;
+    try {
+      if (!_saved) {
+        await _flushProgress();
+        if (mounted) await StreakFlow.afterReading(context);
+        if (mounted && _finishedPending) {
+          _finishedPending = false;
+          await _promptRating();
+          if (mounted) await _offerSaveCopy();
+        }
+      }
+    } catch (e) {
+      debugPrint('EXIT FLOW ERROR: $e');
+    }
+    _exiting = false;
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// Only when everyone has finished; otherwise the bookclub page asks later.
+  Future<void> _offerSaveCopy() async {
+    final status = await BookCompletionService.bookStatus(_bookId);
+    if (status != 'completed' || !mounted) return;
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'save_asked_$_bookId';
+    if (prefs.getBool(key) ?? false) return;
+    await prefs.setBool(key, true);
+    if (await SavedCopyService.isSaved(_bookId) || !mounted) return;
+    await showSaveCopySheet(context, widget.book);
+  }
+
   // ----------------------------------------------------------------
   // SEARCH
   // ----------------------------------------------------------------
@@ -494,7 +531,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
           progress: value,
         );
         _uploaded = value;
-        if (value >= 0.999) _promptRating();
+        if (value >= 0.999) _finishedPending = true; // rating waits until you leave
+        // if (value >= 0.999) _promptRating();
       } catch (e) {
         debugPrint('PROGRESS SAVE ERROR: $e'); // tries again on the next page turn
       }
@@ -827,135 +865,142 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     final bool showBar = _barsVisible || _pages.isEmpty;
     final bool bookmarked = _isPageBookmarked(_currentPage);
 
-    return Scaffold(
-      key: _scaffoldKey,
-      resizeToAvoidBottomInset: false, // keyboard must not resize the page
-      backgroundColor: p.background,
-      endDrawer: _pages.isEmpty
-          ? null
-          : ReaderDrawer(
-              palette: p,
-              toc: _toc,
-              pages: _pages,
-              currentPage: _currentPage,
-              bookmarks: _bookmarks,
-              highlights: _highlights,
-              sectionOf: _sectionTitle,
-              onDeleteBookmark: _deleteBookmark,
-              onDeleteHighlight: _deleteHighlight,
-              onOpenPage: (page) {
-                Navigator.pop(context);
-                _pageController?.jumpToPage(page);
-              },
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _exitReader();
+      },
+      child: Scaffold(
+        key: _scaffoldKey,
+        resizeToAvoidBottomInset: false, // keyboard must not resize the page
+        backgroundColor: p.background,
+        endDrawer: _pages.isEmpty
+            ? null
+            : ReaderDrawer(
+                palette: p,
+                toc: _toc,
+                pages: _pages,
+                currentPage: _currentPage,
+                bookmarks: _bookmarks,
+                highlights: _highlights,
+                sectionOf: _sectionTitle,
+                onDeleteBookmark: _deleteBookmark,
+                onDeleteHighlight: _deleteHighlight,
+                onOpenPage: (page) {
+                  Navigator.pop(context);
+                  _pageController?.jumpToPage(page);
+                },
+              ),
+        endDrawerEnableOpenDragGesture: false, // never fights page swipes
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: SafeArea(
+                child: !_parsed
+                    ? _buildLoader('Opening book…', p)
+                    : _buildReader(p),
+              ),
             ),
-      endDrawerEnableOpenDragGesture: false, // never fights page swipes
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: SafeArea(
-              child: !_parsed
-                  ? _buildLoader('Opening book…', p)
-                  : _buildReader(p),
-            ),
-          ),
 
-          if (_peeking && _peekReturnPage != null)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: MediaQuery.of(context).padding.bottom + 84,
-              child: Center(
-                child: GestureDetector(
-                  onTap: _backFromPeek,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: ReaderConfig.accent,
-                      borderRadius: BorderRadius.circular(24),
-                      boxShadow: const [
-                        BoxShadow(color: Colors.black38, blurRadius: 8),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.undo_rounded,
-                            color: Colors.white, size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Back to page ${_peekReturnPage! + 1}',
-                          style: GoogleFonts.figtree(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
+            if (_peeking && _peekReturnPage != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: MediaQuery.of(context).padding.bottom + 84,
+                child: Center(
+                  child: GestureDetector(
+                    onTap: _backFromPeek,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: ReaderConfig.accent,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: const [
+                          BoxShadow(color: Colors.black38, blurRadius: 8),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.undo_rounded,
+                              color: Colors.white, size: 18),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Back to page ${_peekReturnPage! + 1}',
+                            style: GoogleFonts.figtree(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
+
+            // the little ribbon in the corner of a bookmarked page
+            if (bookmarked)
+              Positioned(
+                top: MediaQuery.of(context).padding.top + 4,
+                right: 5,
+                child: const IgnorePointer(
+                  child: Icon(
+                    Icons.bookmark,
+                    color: ReaderConfig.accent,
+                    size: 22,
+                  ),
+                ),
+              ),
+
+            AnimatedBar(
+              visible: showBar,
+              fromTop: true,
+              child: ReaderTopBar(
+                title: widget.book.title,
+                palette: p,
+                bookmarked: bookmarked,
+                // onBack: () => Navigator.pop(context),
+                onBack: _exitReader,
+                onBookmark: _pages.isEmpty ? null : _toggleBookmark,
+                onSearch: _pages.isEmpty ? null : _openSearch,
+                onSettings: _pages.isEmpty ? null : _openSettings,
+                onChapters: _pages.isEmpty
+                    ? null
+                    : () {
+                        _hideTimer?.cancel();
+                        _scaffoldKey.currentState?.openEndDrawer();
+                      },
+              ),
             ),
 
-          // the little ribbon in the corner of a bookmarked page
-          if (bookmarked)
-            Positioned(
-              top: MediaQuery.of(context).padding.top + 4,
-              right: 5,
-              child: const IgnorePointer(
-                child: Icon(
-                  Icons.bookmark,
-                  color: ReaderConfig.accent,
-                  size: 22,
+            if (_pages.isNotEmpty)
+              AnimatedBar(
+                visible: showBar,
+                fromTop: false,
+                child: ReaderBottomBar(
+                  palette: p,
+                  currentPage: _currentPage,
+                  totalPages: _pages.length,
+                  onScrub: _scrubTo,
+                  onScrubStart: () => _hideTimer?.cancel(),
+                  onScrubEnd: _restartHideTimer,
+                ),
+              ),
+
+            // brightness: a black layer over everything, you can still tap through
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ColoredBox(
+                  color: Colors.black.withOpacity(1 - _settings.brightness),
                 ),
               ),
             ),
-
-          AnimatedBar(
-            visible: showBar,
-            fromTop: true,
-            child: ReaderTopBar(
-              title: widget.book.title,
-              palette: p,
-              bookmarked: bookmarked,
-              onBack: () => Navigator.pop(context),
-              onBookmark: _pages.isEmpty ? null : _toggleBookmark,
-              onSearch: _pages.isEmpty ? null : _openSearch,
-              onSettings: _pages.isEmpty ? null : _openSettings,
-              onChapters: _pages.isEmpty
-                  ? null
-                  : () {
-                      _hideTimer?.cancel();
-                      _scaffoldKey.currentState?.openEndDrawer();
-                    },
-            ),
-          ),
-
-          if (_pages.isNotEmpty)
-            AnimatedBar(
-              visible: showBar,
-              fromTop: false,
-              child: ReaderBottomBar(
-                palette: p,
-                currentPage: _currentPage,
-                totalPages: _pages.length,
-                onScrub: _scrubTo,
-                onScrubStart: () => _hideTimer?.cancel(),
-                onScrubEnd: _restartHideTimer,
-              ),
-            ),
-
-          // brightness: a black layer over everything, you can still tap through
-          Positioned.fill(
-            child: IgnorePointer(
-              child: ColoredBox(
-                color: Colors.black.withOpacity(1 - _settings.brightness),
-              ),
-            ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      )
     );
   }
 

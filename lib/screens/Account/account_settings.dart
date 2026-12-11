@@ -22,6 +22,7 @@ import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'connect_goodreads.dart';
+import 'package:deer_bookclub_app/widgets/cards/streak_card.dart';
 import 'package:flutter/services.dart';
 
 class AccountSettingsPage extends StatefulWidget{
@@ -519,6 +520,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                           (context) => ConnectGoodreads()));
                     },
                   ),
+                  // const AcornsTile(),
                   // SettingsListItem(
                   //   title: "Share Account Link",
                   //   onPressed: (){
