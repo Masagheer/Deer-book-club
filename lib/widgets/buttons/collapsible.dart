@@ -46,6 +46,13 @@ class _CollapsibleState extends State<CollapsibleField>{
     }
   }
 
+  void _setExpanded(bool value) {
+    setState(() => expanded = value);
+    if (widget.type == "Toggle") {
+      widget.onToggleChanged?.call(value);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
@@ -55,11 +62,12 @@ class _CollapsibleState extends State<CollapsibleField>{
           // Top
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: (){
-              setState(() {
-                expanded = !expanded;
-              });
-            },
+            onTap: () => _setExpanded(!expanded),
+            // onTap: (){
+            //   setState(() {
+            //     expanded = !expanded;
+            //   });
+            // },
             child: SizedBox(
               height: 40,
               child: Padding(
@@ -91,18 +99,26 @@ class _CollapsibleState extends State<CollapsibleField>{
                         scale: 0.8,
                         child: Switch(
                           value: expanded,
-                          onChanged: (value) {
-                            setState(() {
-                              expanded = value;
-                            });
-                            // onChange, call onToggleChanged
-                            widget.onToggleChanged?.call(value);
-                          },
+                          onChanged: _setExpanded,
                           activeColor: Colors.white,
                           activeTrackColor: const Color(0xFFE74265),
                           inactiveThumbColor: Colors.white,
                           inactiveTrackColor: Colors.grey.shade300,
                         ),
+                        // child: Switch(
+                        //   value: expanded,
+                        //   onChanged: (value) {
+                        //     setState(() {
+                        //       expanded = value;
+                        //     });
+                        //     // onChange, call onToggleChanged
+                        //     widget.onToggleChanged?.call(value);
+                        //   },
+                        //   activeColor: Colors.white,
+                        //   activeTrackColor: const Color(0xFFE74265),
+                        //   inactiveThumbColor: Colors.white,
+                        //   inactiveTrackColor: Colors.grey.shade300,
+                        // ),
                       ),
                   ],
                 ),

@@ -115,38 +115,39 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   // count members
   // dont view some sections for non-members
 
-  Future<bool> areYouAMember() async{
-    final user = supabase.auth.currentUser;
+  // Future<bool> areYouAMember() async{
+  //   final user = supabase.auth.currentUser;
 
-    if (user == null) {
-      return false;
-    }
+  //   if (user == null) {
+  //     return false;
+  //   }
 
-    final membershipResponse = await supabase
-      .from('bookclub_members')
-      .select('role, rules_seen')
-      .eq('bookclub_id', widget.bookclubId)
-      .eq('user_id', user.id)
-      .eq('status', 'active')
-      .maybeSingle();
+  //   final membershipResponse = await supabase
+  //     .from('bookclub_members')
+  //     .select('role, rules_seen')
+  //     .eq('bookclub_id', widget.bookclubId)
+  //     .eq('user_id', user.id)
+  //     .eq('status', 'active')
+  //     .maybeSingle();
 
-    final String? role = membershipResponse?['role'] as String?;
-    final bool userIsMember = role != null;
+  //   final String? role = membershipResponse?['role'] as String?;
+  //   final bool userCanEdit = role == 'owner' || role == 'admin';
+  //   final bool userIsMember = role != null;
 
-    _showRulesOnOpen = userIsMember &&
-      role != 'owner' &&
-      !((membershipResponse?['rules_seen'] as bool?) ?? true);
+  //   _showRulesOnOpen = userIsMember &&
+  //       role != 'owner' &&
+  //       !((membershipResponse?['rules_seen'] as bool?) ?? true);
 
-    // if (role == "owner" || role == "member"){
-    //   setState(() {
-    //     isMember = true;
-    //   });
-    // }else{
-    //   isMember = false;
-    // }
+  //   // if (role == "owner" || role == "member"){
+  //   //   setState(() {
+  //   //     isMember = true;
+  //   //   });
+  //   // }else{
+  //   //   isMember = false;
+  //   // }
 
-    return userIsMember;
-  }
+  //   return userIsMember;
+  // }
 
 
   Future<void> deleteBookclub(String bookclubId) async {
@@ -719,20 +720,6 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         }
       }
 
-      if (_showRulesOnOpen) {
-        _showRulesOnOpen = false;
-        WidgetsBinding.instance.addPostFrameCallback((_) async {
-          if (!mounted || bookclub == null || !_hasRules) return;
-          showBookclubRulesPopup(context);
-          try {
-            await supabase.rpc('mark_rules_seen',
-                params: {'p_bookclub_id': widget.bookclubId});
-          } catch (e) {
-            debugPrint('MARK RULES SEEN ERROR: $e');
-          }
-        });
-      }
-
       if (!mounted) return;
 
       setState(() {
@@ -762,12 +749,26 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         isLoading = false;
       });
     }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && bookclub != null && rules_enabled == true) {
+    
+    if (_showRulesOnOpen) {
+      _showRulesOnOpen = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted || bookclub == null || !_hasRules) return;
         showBookclubRulesPopup(context);
-      }
-    });
+        try {
+          await supabase.rpc('mark_rules_seen',
+              params: {'p_bookclub_id': widget.bookclubId});
+        } catch (e) {
+          debugPrint('MARK RULES SEEN ERROR: $e');
+        }
+      });
+    }
+
+    // WidgetsBinding.instance.addPostFrameCallback((_) {
+    //   if (mounted && bookclub != null && rules_enabled == true) {
+    //     showBookclubRulesPopup(context);
+    //   }
+    // });
   }
 
   // upload book to 
