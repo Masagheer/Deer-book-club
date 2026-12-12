@@ -2,66 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
+import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/animations/reveal.dart';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Shared colours for the auth screen
-// ─────────────────────────────────────────────────────────────────────────────
-const kBrandPink = Color(0xFFE74265);
-const kErrorRed = Color(0xFFE53935);
-const kSuccessGreen = Color(0xFF3C9A52);
-const kFieldBorder = Color(0xFFE6E6E6);
-const kSoftGrey = Color(0xFFEDF0F3);
-const kHintGrey = Color(0xFF8A8A8A);
+// Shared pieces live in widgets/ now; re-exported so auth_page.dart keeps working.
+export 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+export 'package:deer_bookclub_app/widgets/animations/reveal.dart';
+export 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
+export 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 
-/// AnimatedSwitcher layout that keeps children pinned to the top-left, so
-/// cross-fades between different heights don't jump around.
-Widget authTopLeftLayout(Widget? current, List<Widget> previous) {
-  return Stack(
-    alignment: Alignment.topLeft,
-    children: <Widget>[...previous, if (current != null) current],
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Reveal: smoothly shows/hides a block (fade + slide + size animation)
-// ─────────────────────────────────────────────────────────────────────────────
-class Reveal extends StatelessWidget {
-  final bool show;
-  final Widget child;
-
-  const Reveal({super.key, required this.show, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topCenter,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeIn,
-        layoutBuilder: authTopLeftLayout,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, -0.12),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          ),
-        ),
-        child: show
-            ? KeyedSubtree(key: const ValueKey('shown'), child: child)
-            : const SizedBox(
-                key: ValueKey('hidden'),
-                width: double.infinity,
-              ),
-      ),
-    );
-  }
-}
+/// Kept for existing callers; see topLeftStackLayout in reveal.dart.
+Widget authTopLeftLayout(Widget? current, List<Widget> previous) =>
+    topLeftStackLayout(current, previous);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AuthTextField
@@ -356,108 +308,6 @@ class AuthTabSelector extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Primary gradient button: press scale + gradient shift + loading spinner
-// ─────────────────────────────────────────────────────────────────────────────
-class AnimatedGradientButton extends StatefulWidget {
-  final String label;
-  final bool loading;
-  final VoidCallback onPressed;
-  final double height;
-
-  const AnimatedGradientButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.loading = false,
-    this.height = 50,
-  });
-
-  @override
-  State<AnimatedGradientButton> createState() => _AnimatedGradientButtonState();
-}
-
-class _AnimatedGradientButtonState extends State<AnimatedGradientButton> {
-  bool _pressed = false;
-
-  static const _idle = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFFE74265), Color(0xFFE74265), Color(0xFFFDD1D1)],
-  );
-
-  static const _down = LinearGradient(
-    begin: Alignment(-1.0, 0),
-    end: Alignment(1.5, 0),
-    colors: [Color(0xFFC9294E), Color(0xFFE74265), Color(0xFFF9B3BF)],
-  );
-
-  void _set(bool v) {
-    if (_pressed != v && mounted) setState(() => _pressed = v);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => _set(true),
-      onTapUp: (_) => _set(false),
-      onTapCancel: () => _set(false),
-      // ignore taps while loading → no duplicate submissions
-      onTap: widget.loading ? null : widget.onPressed,
-      child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOut,
-          height: widget.height,
-          width: double.infinity,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            gradient: _pressed ? _down : _idle,
-            boxShadow: [
-              BoxShadow(
-                color: kBrandPink.withValues(alpha: _pressed ? 0.10 : 0.25),
-                blurRadius: _pressed ? 6 : 14,
-                offset: Offset(0, _pressed ? 2 : 6),
-              ),
-            ],
-          ),
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            transitionBuilder: (child, anim) => FadeTransition(
-              opacity: anim,
-              child: ScaleTransition(scale: anim, child: child),
-            ),
-            child: widget.loading
-                ? const SizedBox(
-                    key: ValueKey('loading'),
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: Colors.white,
-                    ),
-                  )
-                : Text(
-                    widget.label,
-                    key: ValueKey(widget.label),
-                    style: GoogleFonts.figtree(
-                      fontSize: 15,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Light grey social button (Google / Apple) with press animation
 // ─────────────────────────────────────────────────────────────────────────────
 class SocialAuthButton extends StatefulWidget {
@@ -683,57 +533,6 @@ class _SuggestionChipState extends State<SuggestionChip>
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Entrance animation: fades + slides a child up while [parent] runs between
-// [start] and [end] (0..1). Use one controller for the whole page.
-// ─────────────────────────────────────────────────────────────────────────────
-class StaggeredEntrance extends StatefulWidget {
-  final Animation<double> parent;
-  final double start;
-  final double end;
-  final double dy;
-  final Widget child;
-
-  const StaggeredEntrance({
-    super.key,
-    required this.parent,
-    required this.start,
-    required this.end,
-    required this.child,
-    this.dy = 0.10,
-  });
-
-  @override
-  State<StaggeredEntrance> createState() => _StaggeredEntranceState();
-}
-
-class _StaggeredEntranceState extends State<StaggeredEntrance> {
-  late final CurvedAnimation _curved = CurvedAnimation(
-    parent: widget.parent,
-    curve: Interval(widget.start, widget.end, curve: Curves.easeOutCubic),
-  );
-
-  @override
-  void dispose() {
-    _curved.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _curved,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: Offset(0, widget.dy),
-          end: Offset.zero,
-        ).animate(_curved),
-        child: widget.child,
       ),
     );
   }

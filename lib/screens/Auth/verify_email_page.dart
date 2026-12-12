@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../homepage.dart';
 import 'set_new_password_page.dart';
+import 'package:deer_bookclub_app/screens/Onboarding/profile_setup_page.dart';
+import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
 import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/go_back_button.dart';
@@ -32,6 +33,8 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
 
   String _code = '';
   bool _loading = false;
+  bool _verified = false; // true once OTP succeeded: no second verify / popup
+  bool _navigated = false; // popup actions navigate exactly once
   int _secondsLeft = 60;
   Timer? _timer;
 
@@ -71,8 +74,34 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
+  // Shown ONLY after verifyOTP succeeded. Done, the X and tapping outside all
+  // call _goToProfileSetup (the popup also guarantees it runs once).
+  void _showVerifiedPopup() {
+    SuccessBottomSheetPopup(
+      context,
+      title: 'Successful!',
+      paragraph: 'Your email has been verified successfully',
+      buttonText: 'Done',
+      showCloseButton: true,
+      dismissOnOutsideTap: true,
+      onPressed: _goToProfileSetup,
+    );
+  }
+
+  void _goToProfileSetup() {
+    if (_navigated || !mounted) return;
+    _navigated = true;
+
+    // Removes this page AND the popup route, so back can't return to the OTP.
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const ProfileSetupPage()),
+      (route) => false,
+    );
+  }
+
   Future<void> _verify(String code) async {
-    if (_loading) return;
+    if (_loading || _verified) return;
     if (code.length < 6) {
       _showMessage('Enter the 6-digit code from your email.');
       return;
@@ -87,14 +116,11 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
       );
 
       if (!mounted) return;
+      _verified = true;
 
       if (widget.type == OtpType.signup) {
-        // Email confirmed and signed in -> go to the app
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => const HomePage()),
-          (route) => false,
-        );
+        // Email confirmed and signed in -> success popup -> profile setup
+        _showVerifiedPopup();
       } else {
         // Recovery: a session now exists, so they can set a new password
         Navigator.pushReplacement(

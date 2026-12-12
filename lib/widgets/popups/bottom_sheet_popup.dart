@@ -1,123 +1,258 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
+import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
+import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
-void SuccessBottomSheetPopup(
+/// Success popup that slides up from the bottom.
+///
+/// Existing callers keep working unchanged (same name + required params).
+/// New optional behaviour:
+///  - [showCloseButton]: small round X in the top-right corner.
+///  - [dismissOnOutsideTap]: tapping the dimmed area behaves exactly like Done.
+///
+/// Done, the X and an outside tap all run [onPressed] — and only ONCE, so a
+/// double tap can never navigate twice. Swipe-down and the Android back button
+/// are blocked on purpose; the only way out is [onPressed].
+Future<void> SuccessBottomSheetPopup(
   BuildContext context, {
   required String title,
   required String paragraph,
   required String buttonText,
   required VoidCallback onPressed,
+  bool showCloseButton = false,
+  bool dismissOnOutsideTap = false,
 }) {
-  showModalBottomSheet(
+  var handled = false;
+  void handleOnce() {
+    if (handled) return;
+    handled = true;
+    onPressed();
+  }
+
+  return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    isDismissible: false, // tapping the empty area does nothing
-    enableDrag: false, // swiping down does nothing
+    isDismissible: false, // we handle outside taps ourselves (see below)
+    enableDrag: false,
     backgroundColor: Colors.transparent,
-    builder: (context) {
-      return PopScope(
-        canPop: false, // blocks the Android back button / back gesture
-        child: SafeArea(
+    barrierColor: Colors.black.withValues(alpha: 0.45),
+    builder: (_) => PopScope(
+      canPop: false,
+      child: _SuccessSheet(
+        title: title,
+        paragraph: paragraph,
+        buttonText: buttonText,
+        onDone: handleOnce,
+        showCloseButton: showCloseButton,
+        dismissOnOutsideTap: dismissOnOutsideTap,
+      ),
+    ),
+  );
+}
+
+class _SuccessSheet extends StatefulWidget {
+  final String title;
+  final String paragraph;
+  final String buttonText;
+  final VoidCallback onDone;
+  final bool showCloseButton;
+  final bool dismissOnOutsideTap;
+
+  const _SuccessSheet({
+    required this.title,
+    required this.paragraph,
+    required this.buttonText,
+    required this.onDone,
+    required this.showCloseButton,
+    required this.dismissOnOutsideTap,
+  });
+
+  @override
+  State<_SuccessSheet> createState() => _SuccessSheetState();
+}
+
+class _SuccessSheetState extends State<_SuccessSheet>
+    with SingleTickerProviderStateMixin {
+  // One controller drives everything inside the sheet.
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  );
+
+  late final CurvedAnimation _circle = CurvedAnimation(
+    parent: _c,
+    curve: const Interval(0.0, 0.40, curve: Curves.easeOutBack),
+  );
+  late final CurvedAnimation _check = CurvedAnimation(
+    parent: _c,
+    curve: const Interval(0.30, 0.65, curve: Curves.easeOut),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // Let the sheet finish sliding up first.
+    Future.delayed(const Duration(milliseconds: 250), () {
+      if (mounted) _c.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _circle.dispose();
+    _check.dispose();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = MediaQuery.sizeOf(context).height;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final sheetH = (h * 0.45).clamp(340.0, 460.0).toDouble();
+
+    return Stack(
+      children: [
+        // The transparent area above the sheet = "outside".
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.dismissOnOutsideTap ? widget.onDone : null,
+          ),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
           child: Container(
-            height: MediaQuery.of(context).size.height * 0.45,
             width: double.infinity,
+            height: sheetH + bottom,
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + bottom),
             decoration: const BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             ),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-            child: Column(
+            child: Stack(
               children: [
-                const Spacer(),
-
-                const _AnimatedCheck(),
-                const SizedBox(height: 20),
-
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.breeSerif(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w500,
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AnimatedBuilder(
+                      animation: _c,
+                      builder: (context, _) => Transform.scale(
+                        scale: _circle.value,
+                        child: Container(
+                          width: 76,
+                          height: 76,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: kBrandPink,
+                            boxShadow: [
+                              BoxShadow(
+                                color: kBrandPink.withValues(alpha: 0.32),
+                                blurRadius: 18,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          // The checkmark draws itself with a stroke animation.
+                          child: CustomPaint(
+                            painter: _CheckPainter(_check.value),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    StaggeredEntrance(
+                      parent: _c,
+                      start: 0.45,
+                      end: 0.72,
+                      child: Text(
+                        widget.title,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.breeSerif(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    StaggeredEntrance(
+                      parent: _c,
+                      start: 0.52,
+                      end: 0.80,
+                      child: Text(
+                        widget.paragraph,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.figtree(
+                          fontSize: 16,
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 30),
+                    StaggeredEntrance(
+                      parent: _c,
+                      start: 0.62,
+                      end: 0.95,
+                      child: AnimatedGradientButton(
+                        label: widget.buttonText,
+                        onPressed: widget.onDone,
+                      ),
+                    ),
+                  ],
+                ),
+                if (widget.showCloseButton)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: StaggeredEntrance(
+                      parent: _c,
+                      start: 0.10,
+                      end: 0.40,
+                      dy: 0,
+                      child: TapTarget(
+                        minSize: 48,
+                        onTap: widget.onDone,
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: const BoxDecoration(
+                            color: kSoftGrey,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.close_rounded,
+                              size: 19, color: kHintGrey),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  paragraph,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.figtree(
-                    fontSize: 16,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-
-                const SizedBox(height: 30),
-
-                GradientButton(
-                  label: buttonText,
-                  onPressed: onPressed,
-                ),
-
-                const SizedBox(height: 14),
               ],
             ),
           ),
         ),
-      );
-    },
-  );
-}
-
-// Circle pops in with a bounce, then the checkmark draws itself
-class _AnimatedCheck extends StatelessWidget {
-  const _AnimatedCheck();
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 1000),
-      builder: (context, t, _) {
-        final circleT = Curves.elasticOut.transform((t / 0.5).clamp(0.0, 1.0));
-        final checkT =
-            Curves.easeOut.transform(((t - 0.4) / 0.6).clamp(0.0, 1.0));
-
-        return Transform.scale(
-          scale: circleT,
-          child: SizedBox(
-            width: 76,
-            height: 76,
-            child: CustomPaint(painter: _CheckPainter(checkT)),
-          ),
-        );
-      },
+      ],
     );
   }
 }
 
+/// Draws the white checkmark progressively (0 → 1).
 class _CheckPainter extends CustomPainter {
   final double progress;
   _CheckPainter(this.progress);
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Filled circle
-    canvas.drawCircle(
-      size.center(Offset.zero),
-      size.width / 2,
-      Paint()..color = const Color(0xFFEC3E60),
-    );
+    if (progress <= 0) return;
 
-    // Checkmark path
     final path = Path()
       ..moveTo(size.width * 0.28, size.height * 0.52)
       ..lineTo(size.width * 0.44, size.height * 0.67)
       ..lineTo(size.width * 0.72, size.height * 0.36);
 
     final metric = path.computeMetrics().first;
-    final partial = metric.extractPath(0, metric.length * progress);
+    final partial = metric.extractPath(0, metric.length * progress.clamp(0.0, 1.0));
 
     canvas.drawPath(
       partial,
