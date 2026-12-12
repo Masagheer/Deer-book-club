@@ -8,7 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'auth_widgets.dart';
+import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'forget_password_page.dart';
+import 'privacy_policy_sheet.dart';
 import 'verify_email_page.dart';
 import '../homepage.dart';
 
@@ -72,8 +74,6 @@ class _AuthPageState extends State<AuthPage>
     duration: const Duration(milliseconds: 1100),
   );
 
-  // Rough height of the Register layout; used to place the content nicely.
-  static const _contentEstimate = 620.0;
 
   // ───────────────────────── lifecycle ─────────────────────────
 
@@ -479,14 +479,14 @@ class _AuthPageState extends State<AuthPage>
 
   // ───────────────────────── UI pieces ─────────────────────────
 
-  Widget _heading() {
+  Widget _heading(double titleSize) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Welcome to\nDeer Bookclub',
           style: GoogleFonts.breeSerif(
-            fontSize: 30,
+            fontSize: titleSize,
             height: 1.18,
             color: Colors.black,
           ),
@@ -617,8 +617,17 @@ class _AuthPageState extends State<AuthPage>
   Widget _enter(double start, double end, Widget child) =>
       StaggeredEntrance(parent: _intro, start: start, end: end, child: child);
 
+  void _openPrivacy() {
+    FocusScope.of(context).unfocus();
+    showPrivacyPolicySheet(context);
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Read the keyboard here: this context sits ABOVE the Scaffold, so the
+    // insets are still intact (the Scaffold strips them for its body).
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+
     final usernameErrorText = _usernameError ??
         (_usernameStatus == UsernameStatus.taken
             ? 'Username already taken'
@@ -629,24 +638,38 @@ class _AuthPageState extends State<AuthPage>
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, c) {
-            // Tall screens get a bit more breathing room at the top instead of
-            // one huge gap in the middle. Depends only on screen size, so the
-            // heading and tabs never move when switching tabs.
-            final topGap = ((c.maxHeight - _contentEstimate) * 0.45)
-                .clamp(16.0, 72.0)
-                .toDouble();
+            // ── Responsive sizing ─────────────────────────────────────────
+            // c.maxHeight is the usable height (like 100vh minus system bars).
+            // 730 is the height where everything fits at full size; shorter
+            // screens shrink gaps and controls proportionally, taller screens
+            // put the spare room at the top and above the button.
+            final h = c.maxHeight;
+            final k = (h / 730).clamp(0.74, 1.0).toDouble();
+            double g(double v) => v * k;
+
+            final fieldPad = (15 * k).clamp(11.0, 15.0).toDouble();
+            final controlH = (50 * k).clamp(44.0, 50.0).toDouble();
+            final tabsH = (52 * k).clamp(44.0, 52.0).toDouble();
+            final titleSize = (30 * k).clamp(24.0, 30.0).toDouble();
+            final topGap = g(24) + ((h - 730).clamp(0.0, 80.0)) * 0.5;
+
+            // Social buttons + terms are hidden while typing or while the
+            // username suggestions need the room.
+            final showExtras = !keyboardOpen && _suggestions.isEmpty;
 
             return GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: () => FocusScope.of(context).unfocus(),
-              // Only scrolls when it truly doesn't fit (small phone + keyboard).
               child: CustomScrollView(
-                physics: const ClampingScrollPhysics(),
+                // No scrolling at all unless the keyboard / chips need room.
+                physics: (keyboardOpen || _suggestions.isNotEmpty)
+                    ? const ClampingScrollPhysics()
+                    : const NeverScrollableScrollPhysics(),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 slivers: [
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+                    padding: EdgeInsets.fromLTRB(22, 0, 22, g(36).clamp(26.0, 36.0).toDouble()),
                     sliver: SliverFillRemaining(
                       hasScrollBody: false,
                       child: AutofillGroup(
@@ -655,8 +678,8 @@ class _AuthPageState extends State<AuthPage>
                           children: [
                             SizedBox(height: topGap),
 
-                            _enter(0.00, 0.40, _heading()),
-                            const SizedBox(height: 26),
+                            _enter(0.00, 0.40, _heading(titleSize)),
+                            SizedBox(height: g(26)),
 
                             _enter(
                               0.12,
@@ -664,9 +687,10 @@ class _AuthPageState extends State<AuthPage>
                               AuthTabSelector(
                                 isLogin: _isLogin,
                                 onChanged: _setMode,
+                                height: tabsH,
                               ),
                             ),
-                            const SizedBox(height: 18),
+                            SizedBox(height: g(18)),
 
                             // Username (Register only)
                             _enter(
@@ -675,7 +699,7 @@ class _AuthPageState extends State<AuthPage>
                               Reveal(
                                 show: !_isLogin,
                                 child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 14),
+                                  padding: EdgeInsets.only(bottom: g(14)),
                                   child: Column(
                                     children: [
                                       AuthTextField(
@@ -683,6 +707,7 @@ class _AuthPageState extends State<AuthPage>
                                         hint: '@username',
                                         controller: _usernameCtrl,
                                         focusNode: _usernameFocus,
+                                        verticalPadding: fieldPad,
                                         keyboardType: TextInputType.text,
                                         textInputAction:
                                             TextInputAction.next,
@@ -719,6 +744,7 @@ class _AuthPageState extends State<AuthPage>
                                 hint: 'Email address',
                                 controller: _emailCtrl,
                                 focusNode: _emailFocus,
+                                verticalPadding: fieldPad,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 autofillHints: _isLogin
@@ -733,7 +759,7 @@ class _AuthPageState extends State<AuthPage>
                                     _passwordFocus.requestFocus(),
                               ),
                             ),
-                            const SizedBox(height: 14),
+                            SizedBox(height: g(14)),
 
                             _enter(
                               0.34,
@@ -743,6 +769,7 @@ class _AuthPageState extends State<AuthPage>
                                 hint: 'Enter your password',
                                 controller: _passwordCtrl,
                                 focusNode: _passwordFocus,
+                                verticalPadding: fieldPad,
                                 isPassword: true,
                                 keyboardType: TextInputType.visiblePassword,
                                 textInputAction: TextInputAction.done,
@@ -802,7 +829,7 @@ class _AuthPageState extends State<AuthPage>
                             ),
 
                             const Spacer(),
-                            const SizedBox(height: 20),
+                            SizedBox(height: g(16)),
 
                             _enter(
                               0.50,
@@ -810,57 +837,81 @@ class _AuthPageState extends State<AuthPage>
                               AnimatedGradientButton(
                                 label: _isLogin ? 'Login' : 'Register',
                                 loading: _loading,
+                                height: controlH,
                                 onPressed: _submit,
                               ),
                             ),
-                            const SizedBox(height: 18),
 
                             _enter(
                               0.58,
-                              0.96,
-                              Column(
-                                children: [
-                                  _orDivider(),
-                                  const SizedBox(height: 14),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: SocialAuthButton(
-                                          icon: const GoogleGMark(),
-                                          label: 'Google',
-                                          onPressed: () =>
-                                              _comingSoon('Google'),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: SocialAuthButton(
-                                          icon: const Icon(Icons.apple,
-                                              size: 24, color: Colors.black),
-                                          label: 'Apple',
-                                          onPressed: () =>
-                                              _comingSoon('Apple'),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-
-                            _enter(
-                              0.66,
                               1.00,
-                              SizedBox(
-                                width: double.infinity,
-                                child: Text(
-                                  'By continuing you agree to our Terms and Privacy Policy',
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.figtree(
-                                    fontSize: 12,
-                                    color: kHintGrey,
-                                  ),
+                              Reveal(
+                                show: showExtras,
+                                child: Column(
+                                  children: [
+                                    SizedBox(height: g(18)),
+                                    _orDivider(),
+                                    SizedBox(height: g(14)),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: SocialAuthButton(
+                                            icon: const GoogleGMark(),
+                                            label: 'Google',
+                                            height: controlH,
+                                            onPressed: () =>
+                                                _comingSoon('Google'),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: SocialAuthButton(
+                                            icon: const Icon(Icons.apple,
+                                                size: 24,
+                                                color: Colors.black),
+                                            label: 'Apple',
+                                            height: controlH,
+                                            onPressed: () =>
+                                                _comingSoon('Apple'),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: g(6)),
+                                    // Whole line is a 44px-high tap target.
+                                    Center(
+                                      child: TapTarget(
+                                        minSize: 44,
+                                        onTap: _openPrivacy,
+                                        child: Text.rich(
+                                          TextSpan(
+                                            style: GoogleFonts.figtree(
+                                              fontSize: 12.5,
+                                              color: kHintGrey,
+                                            ),
+                                            children: [
+                                              const TextSpan(
+                                                text:
+                                                    'By continuing you agree to our ',
+                                              ),
+                                              TextSpan(
+                                                text: 'Privacy Policy',
+                                                style: GoogleFonts.figtree(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: kBrandPink,
+                                                  decoration: TextDecoration
+                                                      .underline,
+                                                  decorationColor: kBrandPink,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),

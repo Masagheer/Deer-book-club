@@ -85,6 +85,7 @@ class AuthTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final List<TextInputFormatter>? inputFormatters;
+  final double verticalPadding;
 
   const AuthTextField({
     super.key,
@@ -102,6 +103,7 @@ class AuthTextField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.inputFormatters,
+    this.verticalPadding = 15,
   });
 
   @override
@@ -229,7 +231,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
               filled: true,
               fillColor: Colors.white,
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                  EdgeInsets.symmetric(horizontal: 18, vertical: widget.verticalPadding),
               enabledBorder: _border(idleColor, 1.2),
               focusedBorder: _border(accent, 1.4),
               suffixIcon: widget.isPassword
@@ -276,11 +278,13 @@ class _AuthTextFieldState extends State<AuthTextField> {
 class AuthTabSelector extends StatelessWidget {
   final bool isLogin;
   final ValueChanged<bool> onChanged;
+  final double height;
 
   const AuthTabSelector({
     super.key,
     required this.isLogin,
     required this.onChanged,
+    this.height = 52,
   });
 
   Widget _tab(String label, bool selected, VoidCallback onTap) {
@@ -304,7 +308,7 @@ class AuthTabSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 52,
+      height: height,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: kSoftGrey,
@@ -358,12 +362,14 @@ class AnimatedGradientButton extends StatefulWidget {
   final String label;
   final bool loading;
   final VoidCallback onPressed;
+  final double height;
 
   const AnimatedGradientButton({
     super.key,
     required this.label,
     required this.onPressed,
     this.loading = false,
+    this.height = 50,
   });
 
   @override
@@ -405,7 +411,7 @@ class _AnimatedGradientButtonState extends State<AnimatedGradientButton> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 240),
           curve: Curves.easeOut,
-          height: 50,
+          height: widget.height,
           width: double.infinity,
           alignment: Alignment.center,
           decoration: BoxDecoration(
@@ -458,12 +464,14 @@ class SocialAuthButton extends StatefulWidget {
   final Widget icon;
   final String label;
   final VoidCallback onPressed;
+  final double height;
 
   const SocialAuthButton({
     super.key,
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.height = 50,
   });
 
   @override
@@ -491,7 +499,7 @@ class _SocialAuthButtonState extends State<SocialAuthButton> {
         curve: Curves.easeOut,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          height: 50,
+          height: widget.height,
           decoration: BoxDecoration(
             color: _pressed ? const Color(0xFFE0E5EA) : kSoftGrey,
             borderRadius: BorderRadius.circular(12),
