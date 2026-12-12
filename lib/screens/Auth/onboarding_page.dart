@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'login_page.dart';
+import 'auth_page.dart';
 import 'package:deer_bookclub_app/widgets/backgrounds/cozy_background.dart';
 
 class _Slide {
@@ -58,7 +59,8 @@ class _OnBoardingPageState extends State<OnBoardingPage> {
   void _finish() {
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => const LoginPage()),
+      MaterialPageRoute(builder: (context) => const AuthPage()),
+      // MaterialPageRoute(builder: (context) => const LoginPage()),
     );
   }
 

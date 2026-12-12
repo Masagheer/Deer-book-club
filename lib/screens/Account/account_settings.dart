@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:deer_bookclub_app/screens/Auth/login_page.dart';
+import 'package:deer_bookclub_app/screens/Auth/auth_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -291,7 +292,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
         // 👇 FIX: Use MaterialPageRoute instead of '/login'
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(builder: (context) => LoginPage()),
+          MaterialPageRoute(builder: (context) => AuthPage()),
           (route) => false,
         );
       }
@@ -367,7 +368,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     if (mounted){
       Navigator.pushAndRemoveUntil(
         context, 
-        MaterialPageRoute(builder: (context) => LoginPage()), 
+        MaterialPageRoute(builder: (context) => AuthPage()), 
         (route) => false,
       );
     }
