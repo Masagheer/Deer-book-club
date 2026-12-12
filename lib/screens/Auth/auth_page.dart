@@ -11,7 +11,6 @@ import 'auth_widgets.dart';
 import 'forget_password_page.dart';
 import 'verify_email_page.dart';
 import '../homepage.dart';
-import 'package:deer_bookclub_app/widgets/animations/fade_slide_in.dart';
 
 const _kRememberMeKey = 'remember_me';
 
@@ -38,7 +37,8 @@ class AuthPage extends StatefulWidget {
   State<AuthPage> createState() => _AuthPageState();
 }
 
-class _AuthPageState extends State<AuthPage> {
+class _AuthPageState extends State<AuthPage>
+    with SingleTickerProviderStateMixin {
   static final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
   static final _usernameRe = RegExp(r'^[A-Za-z0-9_.]+$');
   static const _credentialsError = 'Incorrect email or password';
@@ -66,12 +66,26 @@ class _AuthPageState extends State<AuthPage> {
   int _checkId = 0; // invalidates stale availability responses
   final _rand = Random();
 
+  // One controller drives the whole entrance animation.
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  // Rough height of the Register layout; used to place the content nicely.
+  static const _contentEstimate = 620.0;
+
   // ───────────────────────── lifecycle ─────────────────────────
 
   @override
   void initState() {
     super.initState();
     _loadRememberPref();
+
+    // Start after the route transition has begun so the entrance is visible.
+    Future.delayed(const Duration(milliseconds: 150), () {
+      if (mounted) _intro.forward();
+    });
 
     // Existing session → straight to the homepage (same as old LoginPage)
     if (_db.auth.currentSession != null) {
@@ -89,6 +103,7 @@ class _AuthPageState extends State<AuthPage> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _intro.dispose();
     _usernameCtrl.dispose();
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
@@ -465,59 +480,26 @@ class _AuthPageState extends State<AuthPage> {
   // ───────────────────────── UI pieces ─────────────────────────
 
   Widget _heading() {
-    Widget block(bool login) => Column(
-          key: ValueKey(login),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              login ? 'Welcome to\nDeer Bookclub' : 'Join\nDeer Bookclub',
-              style: GoogleFonts.breeSerif(
-                fontSize: 30,
-                height: 1.18,
-                color: Colors.black,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              login
-                  ? 'Your next favourite story is better shared.'
-                  : 'Create your account and start reading together.',
-              style: GoogleFonts.figtree(
-                fontSize: 15,
-                color: const Color(0xFF7C7C7C),
-              ),
-            ),
-          ],
-        );
-
-    return SizedBox(
-      width: double.infinity,
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topLeft,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 320),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeIn,
-          layoutBuilder: authTopLeftLayout,
-          transitionBuilder: (child, anim) {
-            // Login block lives "on the left", register block "on the right"
-            final fromLeft = child.key == const ValueKey(true);
-            return FadeTransition(
-              opacity: anim,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: Offset(fromLeft ? -0.06 : 0.06, 0),
-                  end: Offset.zero,
-                ).animate(anim),
-                child: child,
-              ),
-            );
-          },
-          child: block(_isLogin),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Welcome to\nDeer Bookclub',
+          style: GoogleFonts.breeSerif(
+            fontSize: 30,
+            height: 1.18,
+            color: Colors.black,
+          ),
         ),
-      ),
+        const SizedBox(height: 8),
+        Text(
+          'Your next favourite story is better shared.',
+          style: GoogleFonts.figtree(
+            fontSize: 15,
+            color: const Color(0xFF7C7C7C),
+          ),
+        ),
+      ],
     );
   }
 
@@ -632,6 +614,9 @@ class _AuthPageState extends State<AuthPage> {
 
   // ───────────────────────── build ─────────────────────────
 
+  Widget _enter(double start, double end, Widget child) =>
+      StaggeredEntrance(parent: _intro, start: start, end: end, child: child);
+
   @override
   Widget build(BuildContext context) {
     final usernameErrorText = _usernameError ??
@@ -642,113 +627,140 @@ class _AuthPageState extends State<AuthPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: CustomScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
-              sliver: SliverFillRemaining(
-                hasScrollBody: false,
-                child: AutofillGroup(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 44),
+        child: LayoutBuilder(
+          builder: (context, c) {
+            // Tall screens get a bit more breathing room at the top instead of
+            // one huge gap in the middle. Depends only on screen size, so the
+            // heading and tabs never move when switching tabs.
+            final topGap = ((c.maxHeight - _contentEstimate) * 0.45)
+                .clamp(16.0, 72.0)
+                .toDouble();
 
-                      FadeSlideIn(child: _heading()),
-                      const SizedBox(height: 26),
-
-                      FadeSlideIn(
-                        delayMs: 90,
-                        child: AuthTabSelector(
-                          isLogin: _isLogin,
-                          onChanged: _setMode,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-
-                      FadeSlideIn(
-                        delayMs: 160,
+            return GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () => FocusScope.of(context).unfocus(),
+              // Only scrolls when it truly doesn't fit (small phone + keyboard).
+              child: CustomScrollView(
+                physics: const ClampingScrollPhysics(),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+                    sliver: SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: AutofillGroup(
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            SizedBox(height: topGap),
+
+                            _enter(0.00, 0.40, _heading()),
+                            const SizedBox(height: 26),
+
+                            _enter(
+                              0.12,
+                              0.50,
+                              AuthTabSelector(
+                                isLogin: _isLogin,
+                                onChanged: _setMode,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+
                             // Username (Register only)
-                            Reveal(
-                              show: !_isLogin,
-                              child: Padding(
-                                padding: const EdgeInsets.only(bottom: 14),
-                                child: Column(
-                                  children: [
-                                    AuthTextField(
-                                      label: 'Username',
-                                      hint: '@username',
-                                      controller: _usernameCtrl,
-                                      focusNode: _usernameFocus,
-                                      keyboardType: TextInputType.text,
-                                      textInputAction: TextInputAction.next,
-                                      autofillHints: const [
-                                        AutofillHints.newUsername
-                                      ],
-                                      errorText: usernameErrorText,
-                                      success: usernameErrorText == null &&
-                                          _usernameStatus ==
-                                              UsernameStatus.available,
-                                      footer: _usernameFooter(),
-                                      onChanged: _onUsernameChanged,
-                                      onSubmitted: (_) => _emailFocus
-                                          .requestFocus(),
-                                      inputFormatters: [
-                                        LengthLimitingTextInputFormatter(32),
-                                        FilteringTextInputFormatter.deny(
-                                            RegExp(r'\s')),
-                                      ],
-                                    ),
-                                    _suggestionBlock(),
-                                  ],
+                            _enter(
+                              0.20,
+                              0.58,
+                              Reveal(
+                                show: !_isLogin,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 14),
+                                  child: Column(
+                                    children: [
+                                      AuthTextField(
+                                        label: 'Username',
+                                        hint: '@username',
+                                        controller: _usernameCtrl,
+                                        focusNode: _usernameFocus,
+                                        keyboardType: TextInputType.text,
+                                        textInputAction:
+                                            TextInputAction.next,
+                                        autofillHints: const [
+                                          AutofillHints.newUsername
+                                        ],
+                                        errorText: usernameErrorText,
+                                        success: usernameErrorText == null &&
+                                            _usernameStatus ==
+                                                UsernameStatus.available,
+                                        footer: _usernameFooter(),
+                                        onChanged: _onUsernameChanged,
+                                        onSubmitted: (_) =>
+                                            _emailFocus.requestFocus(),
+                                        inputFormatters: [
+                                          LengthLimitingTextInputFormatter(
+                                              32),
+                                          FilteringTextInputFormatter.deny(
+                                              RegExp(r'\s')),
+                                        ],
+                                      ),
+                                      _suggestionBlock(),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
 
-                            AuthTextField(
-                              label: 'Email',
-                              hint: 'Email address',
-                              controller: _emailCtrl,
-                              focusNode: _emailFocus,
-                              keyboardType: TextInputType.emailAddress,
-                              textInputAction: TextInputAction.next,
-                              autofillHints: _isLogin
-                                  ? const [
-                                      AutofillHints.username,
-                                      AutofillHints.email
-                                    ]
-                                  : const [AutofillHints.email],
-                              errorText: _emailError,
-                              onChanged: _onEmailChanged,
-                              onSubmitted: (_) =>
-                                  _passwordFocus.requestFocus(),
+                            _enter(
+                              0.26,
+                              0.64,
+                              AuthTextField(
+                                label: 'Email',
+                                hint: 'Email address',
+                                controller: _emailCtrl,
+                                focusNode: _emailFocus,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                autofillHints: _isLogin
+                                    ? const [
+                                        AutofillHints.username,
+                                        AutofillHints.email
+                                      ]
+                                    : const [AutofillHints.email],
+                                errorText: _emailError,
+                                onChanged: _onEmailChanged,
+                                onSubmitted: (_) =>
+                                    _passwordFocus.requestFocus(),
+                              ),
                             ),
                             const SizedBox(height: 14),
 
-                            AuthTextField(
-                              label: 'Password',
-                              hint: 'Enter your password',
-                              controller: _passwordCtrl,
-                              focusNode: _passwordFocus,
-                              isPassword: true,
-                              keyboardType: TextInputType.visiblePassword,
-                              textInputAction: TextInputAction.done,
-                              autofillHints: _isLogin
-                                  ? const [AutofillHints.password]
-                                  : const [AutofillHints.newPassword],
-                              errorText: _passwordError,
-                              onChanged: _onPasswordChanged,
-                              onSubmitted: (_) => _submit(),
+                            _enter(
+                              0.34,
+                              0.72,
+                              AuthTextField(
+                                label: 'Password',
+                                hint: 'Enter your password',
+                                controller: _passwordCtrl,
+                                focusNode: _passwordFocus,
+                                isPassword: true,
+                                keyboardType: TextInputType.visiblePassword,
+                                textInputAction: TextInputAction.done,
+                                autofillHints: _isLogin
+                                    ? const [AutofillHints.password]
+                                    : const [AutofillHints.newPassword],
+                                errorText: _passwordError,
+                                onChanged: _onPasswordChanged,
+                                onSubmitted: (_) => _submit(),
+                              ),
                             ),
 
                             // Remember me + Forgot password (Login only)
-                            Reveal(
-                              show: _isLogin,
-                              child: Padding(
-                                padding: const EdgeInsets.only(top: 6),
+                            _enter(
+                              0.42,
+                              0.80,
+                              Reveal(
+                                show: _isLogin,
                                 child: Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
@@ -770,11 +782,11 @@ class _AuthPageState extends State<AuthPage> {
                                         );
                                       },
                                       style: TextButton.styleFrom(
+                                        minimumSize: const Size(48, 48),
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 4, vertical: 8),
-                                        minimumSize: Size.zero,
+                                            horizontal: 4),
                                         tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
+                                            MaterialTapTargetSize.padded,
                                       ),
                                       child: Text(
                                         'Forgot password?',
@@ -788,63 +800,79 @@ class _AuthPageState extends State<AuthPage> {
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
 
-                      const Spacer(),
-                      const SizedBox(height: 28),
+                            const Spacer(),
+                            const SizedBox(height: 20),
 
-                      FadeSlideIn(
-                        delayMs: 230,
-                        child: Column(
-                          children: [
-                            AnimatedGradientButton(
-                              label: _isLogin ? 'Login' : 'Register',
-                              loading: _loading,
-                              onPressed: _submit,
+                            _enter(
+                              0.50,
+                              0.88,
+                              AnimatedGradientButton(
+                                label: _isLogin ? 'Login' : 'Register',
+                                loading: _loading,
+                                onPressed: _submit,
+                              ),
                             ),
                             const SizedBox(height: 18),
-                            _orDivider(),
-                            const SizedBox(height: 14),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: SocialAuthButton(
-                                    icon: const GoogleGMark(),
-                                    label: 'Google',
-                                    onPressed: () => _comingSoon('Google'),
+
+                            _enter(
+                              0.58,
+                              0.96,
+                              Column(
+                                children: [
+                                  _orDivider(),
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: SocialAuthButton(
+                                          icon: const GoogleGMark(),
+                                          label: 'Google',
+                                          onPressed: () =>
+                                              _comingSoon('Google'),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: SocialAuthButton(
+                                          icon: const Icon(Icons.apple,
+                                              size: 24, color: Colors.black),
+                                          label: 'Apple',
+                                          onPressed: () =>
+                                              _comingSoon('Apple'),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: SocialAuthButton(
-                                    icon: const Icon(Icons.apple,
-                                        size: 24, color: Colors.black),
-                                    label: 'Apple',
-                                    onPressed: () => _comingSoon('Apple'),
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                             const SizedBox(height: 16),
-                            Text(
-                              'By continuing you agree to our Terms and Privacy Policy',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.figtree(
-                                fontSize: 12,
-                                color: kHintGrey,
+
+                            _enter(
+                              0.66,
+                              1.00,
+                              SizedBox(
+                                width: double.infinity,
+                                child: Text(
+                                  'By continuing you agree to our Terms and Privacy Policy',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.figtree(
+                                    fontSize: 12,
+                                    color: kHintGrey,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared colours for the auth screen
@@ -563,11 +564,13 @@ class AnimatedCheckRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    // The whole row (box + label + padding) is one 48px-high tap target.
+    return TapTarget(
+      minSize: 48,
+      alignment: Alignment.centerLeft,
       onTap: () => onChanged(!value),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.only(right: 12),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -660,7 +663,7 @@ class _SuggestionChipState extends State<SuggestionChip>
             customBorder: const StadiumBorder(),
             onTap: widget.onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Text(
                 widget.label,
                 style: GoogleFonts.figtree(
@@ -672,6 +675,57 @@ class _SuggestionChipState extends State<SuggestionChip>
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Entrance animation: fades + slides a child up while [parent] runs between
+// [start] and [end] (0..1). Use one controller for the whole page.
+// ─────────────────────────────────────────────────────────────────────────────
+class StaggeredEntrance extends StatefulWidget {
+  final Animation<double> parent;
+  final double start;
+  final double end;
+  final double dy;
+  final Widget child;
+
+  const StaggeredEntrance({
+    super.key,
+    required this.parent,
+    required this.start,
+    required this.end,
+    required this.child,
+    this.dy = 0.10,
+  });
+
+  @override
+  State<StaggeredEntrance> createState() => _StaggeredEntranceState();
+}
+
+class _StaggeredEntranceState extends State<StaggeredEntrance> {
+  late final CurvedAnimation _curved = CurvedAnimation(
+    parent: widget.parent,
+    curve: Interval(widget.start, widget.end, curve: Curves.easeOutCubic),
+  );
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: Offset(0, widget.dy),
+          end: Offset.zero,
+        ).animate(_curved),
+        child: widget.child,
       ),
     );
   }
