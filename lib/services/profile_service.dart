@@ -78,6 +78,11 @@ class ProfileService {
     return applyUpdates(updates, avatarFile: avatarFile);
   }
 
+  /// Onboarding step 2: stable ids like 'cozy-mystery', 'enemies-to-lovers'.
+  /// Needs profiles.interests (text[]) — see profile_interests.sql.
+  static Future<void> saveInterests(List<String> ids) =>
+      applyUpdates({'interests': ids});
+
   /// Trims, turns blank into null and caps at [bioMaxLength] code points
   /// (the same way Postgres char_length counts, so emojis are safe).
   static String? cleanBio(String? raw) {

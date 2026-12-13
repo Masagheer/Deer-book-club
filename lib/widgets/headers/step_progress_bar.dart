@@ -8,11 +8,16 @@ class StepProgressBar extends StatefulWidget {
   final int total;
   final double segmentWidth;
 
+  /// Segments before this index start already filled (coming from the
+  /// previous step), so only the NEW segment animates.
+  final int previousStep;
+
   const StepProgressBar({
     super.key,
     required this.step,
     this.total = 4,
     this.segmentWidth = 22,
+    this.previousStep = 0,
   });
 
   @override
@@ -39,7 +44,8 @@ class _StepProgressBarState extends State<StepProgressBar> {
           if (i > 0) const SizedBox(width: 5),
           _Segment(
             width: widget.segmentWidth,
-            filled: _filled && i < widget.step,
+            filled: i < widget.previousStep || (_filled && i < widget.step),
+            startFilled: i < widget.previousStep,
             delayMs: i * 90,
           ),
         ],
@@ -51,9 +57,14 @@ class _StepProgressBarState extends State<StepProgressBar> {
 class _Segment extends StatelessWidget {
   final double width;
   final bool filled;
+  final bool startFilled;
   final int delayMs;
-  const _Segment(
-      {required this.width, required this.filled, required this.delayMs});
+  const _Segment({
+    required this.width,
+    required this.filled,
+    required this.delayMs,
+    this.startFilled = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +77,7 @@ class _Segment extends StatelessWidget {
       ),
       alignment: Alignment.centerLeft,
       child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: 0, end: filled ? 1 : 0),
+        tween: Tween<double>(begin: startFilled ? 1 : 0, end: filled ? 1 : 0),
         duration: Duration(milliseconds: 450 + delayMs),
         curve: Curves.easeOutCubic,
         builder: (context, t, _) => Container(

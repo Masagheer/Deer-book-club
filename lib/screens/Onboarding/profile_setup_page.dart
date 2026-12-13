@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../homepage.dart';
+import 'interests_page.dart';
 import '../Auth/auth_page.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_service.dart';
@@ -15,6 +15,7 @@ import 'package:deer_bookclub_app/widgets/buttons/gender_selector.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/step_progress_bar.dart';
+import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 
 /// Onboarding — Step 1 of 4: profile picture, gender, bio.
 class ProfileSetupPage extends StatefulWidget {
@@ -129,13 +130,10 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
     _goToNextStep();
   }
 
-  /// TODO: replace HomePage with Onboarding Step 2 once it exists.
+  /// Slides Step 2 in from the right (carousel). Step 1 stays underneath so
+  /// "Go Back" on Step 2 slides back to here.
   void _goToNextStep() {
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const HomePage()),
-      (route) => false,
-    );
+    Navigator.push(context, SlideRoute(page: const InterestsPage()));
   }
 
   // ───────────────────────── UI ─────────────────────────

@@ -8,6 +8,10 @@ class SelectableChip extends StatefulWidget {
   final bool selected;
   final VoidCallback onTap;
   final double height;
+  final double horizontalPadding;
+
+  /// Outlined pink style for "More +"-type chips (when not selected).
+  final bool accent;
 
   const SelectableChip({
     super.key,
@@ -15,6 +19,8 @@ class SelectableChip extends StatefulWidget {
     required this.selected,
     required this.onTap,
     this.height = 44,
+    this.horizontalPadding = 18,
+    this.accent = false,
   });
 
   @override
@@ -45,12 +51,16 @@ class _SelectableChipState extends State<SelectableChip> {
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
           height: widget.height,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          padding: EdgeInsets.symmetric(horizontal: widget.horizontalPadding),
           decoration: BoxDecoration(
             color: sel ? kBrandPink : kPaleGrey,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: sel ? kBrandPink : kFieldBorder,
+              color: sel
+                  ? kBrandPink
+                  : (widget.accent
+                      ? kBrandPink.withValues(alpha: 0.5)
+                      : kFieldBorder),
               width: 1.1,
             ),
           ),
@@ -62,7 +72,9 @@ class _SelectableChipState extends State<SelectableChip> {
             style: GoogleFonts.figtree(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: sel ? Colors.white : Colors.black87,
+              color: sel
+                  ? Colors.white
+                  : (widget.accent ? kBrandPink : Colors.black87),
             ),
               child: Text(widget.label),
             ),

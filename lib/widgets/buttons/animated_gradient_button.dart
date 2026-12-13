@@ -9,12 +9,16 @@ class AnimatedGradientButton extends StatefulWidget {
   final VoidCallback onPressed;
   final double height;
 
+  /// false => dimmed and ignores taps (e.g. "pick at least 3").
+  final bool enabled;
+
   const AnimatedGradientButton({
     super.key,
     required this.label,
     required this.onPressed,
     this.loading = false,
     this.height = 50,
+    this.enabled = true,
   });
 
   @override
@@ -48,8 +52,11 @@ class _AnimatedGradientButtonState extends State<AnimatedGradientButton> {
       onTapUp: (_) => _set(false),
       onTapCancel: () => _set(false),
       // ignore taps while loading → no duplicate submissions
-      onTap: widget.loading ? null : widget.onPressed,
-      child: AnimatedScale(
+      onTap: (widget.loading || !widget.enabled) ? null : widget.onPressed,
+      child: AnimatedOpacity(
+        opacity: widget.enabled ? 1 : 0.45,
+        duration: const Duration(milliseconds: 200),
+        child: AnimatedScale(
         scale: _pressed ? 0.97 : 1,
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOut,
@@ -97,6 +104,7 @@ class _AnimatedGradientButtonState extends State<AnimatedGradientButton> {
                   ),
           ),
         ),
+      ),
       ),
     );
   }
