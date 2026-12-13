@@ -4,14 +4,24 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../buttons/go_back_button.dart';
 
+/// The ONE header used everywhere. Turn parts on/off with the parameters:
+///
+///  - left:   always "Go Back" (label + onPressed)
+///  - middle: [pageName] text, OR any [center] widget (e.g. StepProgressBar)
+///  - right:  [actionLabel] text button (e.g. "Skip"), OR [icon] / [isLoading]
+///
+/// Must be a direct child of a Stack (it is a Positioned).
 class GoBackHeaderTab extends StatelessWidget {
-  final String pageName;
+  final String? pageName;
+  final Widget? center;
   final String goBackLabel;
   final VoidCallback onPressed;
   final String? icon;
   final VoidCallback? onIconPressed;
   final double? iconOpacity;
   final bool? isLoading;
+  final String? actionLabel;
+  final VoidCallback? onActionPressed;
 
   // Extra tappable space around the left/right controls.
   // The outer padding is reduced by the same amount, so nothing moves visually.
@@ -20,14 +30,75 @@ class GoBackHeaderTab extends StatelessWidget {
 
   const GoBackHeaderTab({
     super.key,
-    required this.pageName,
+    this.pageName,
+    this.center,
     required this.goBackLabel,
     required this.onPressed,
     this.icon,
     this.onIconPressed,
     this.iconOpacity,
     this.isLoading,
+    this.actionLabel,
+    this.onActionPressed,
   });
+
+  // With a centre widget (progress bar) the row is tight, so use less extra
+  // hit area on the inner sides to avoid overflow on narrow phones.
+  double get _sideHit => center != null ? 8 : _hitPadH;
+
+  Widget _right() {
+    if (actionLabel != null) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onActionPressed,
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: _sideHit,
+            right: 30,
+            top: _hitPadV + 8,
+            bottom: _hitPadV + 8 + 10,
+          ),
+          child: Text(
+            actionLabel!,
+            style: GoogleFonts.figtree(
+              color: onActionPressed == null ? Colors.black38 : Colors.black,
+              fontSize: 14,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (icon != null || isLoading == true) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: isLoading == true ? null : onIconPressed,
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: _sideHit,
+            right: 30, // original side padding
+            top: _hitPadV + 12,
+            bottom: _hitPadV + 12 + 10,
+          ),
+          child: isLoading == true
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: Color(0xFFE74265),
+                  ),
+                )
+              : Opacity(
+                  opacity: iconOpacity ?? 1.0,
+                  child: SvgPicture.asset(icon!, width: 20),
+                ),
+        ),
+      );
+    }
+
+    return const SizedBox();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,9 +110,8 @@ class GoBackHeaderTab extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
           child: Container(
-            // Original padding minus the hit padding we add back inside.
-            // left/right: 30 - 30 = 0, top: 40 - 14 = 26, bottom: 10 - 14 -> see below
-            padding: const EdgeInsets.only(left: 0, right: 0, top: 40 - _hitPadV, bottom: 0),
+            padding: const EdgeInsets.only(
+                left: 0, right: 0, top: 40 - _hitPadV, bottom: 0),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -53,11 +123,9 @@ class GoBackHeaderTab extends StatelessWidget {
                       behavior: HitTestBehavior.opaque,
                       onTap: onPressed,
                       child: Padding(
-                        // 30 (original side padding) + extra hit area on the left,
-                        // extra on the right/top/bottom
-                        padding: const EdgeInsets.only(
+                        padding: EdgeInsets.only(
                           left: 30,
-                          right: _hitPadH,
+                          right: _sideHit,
                           top: _hitPadV,
                           bottom: _hitPadV + 10,
                         ),
@@ -70,76 +138,29 @@ class GoBackHeaderTab extends StatelessWidget {
                   ),
                 ),
 
-                // CENTER TITLE
+                // CENTER: custom widget (progress bar) or the page title
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 10 - 0),
-                  child: Text(
-                    pageName,
-                    style: GoogleFonts.figtree(
-                      color: Colors.black,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: center ??
+                      (pageName != null
+                          ? Text(
+                              pageName!,
+                              style: GoogleFonts.figtree(
+                                color: Colors.black,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            )
+                          : const SizedBox.shrink()),
                 ),
 
-                // RIGHT ICON
-                // RIGHT ICON
+                // RIGHT
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: (icon != null || isLoading == true)
-                        ? GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: isLoading == true ? null : onIconPressed,
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                left: _hitPadH,
-                                right: 30, // original side padding
-                                top: _hitPadV + 12,
-                                bottom: _hitPadV + 12 + 10,
-                              ),
-                              child: isLoading == true
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                        color: Color(0xFFE74265),
-                                      ),
-                                    )
-                                  : Opacity(
-                                      opacity: iconOpacity ?? 1.0,
-                                      child: SvgPicture.asset(icon!, width: 20),
-                                    ),
-                            ),
-                          )
-                        : const SizedBox(),
+                    child: _right(),
                   ),
                 ),
-                // Expanded(
-                //   child: Align(
-                //     alignment: Alignment.centerRight,
-                //     child: icon != null
-                //         ? GestureDetector(
-                //             behavior: HitTestBehavior.opaque,
-                //             onTap: onIconPressed,
-                //             child: Padding(
-                //               padding: const EdgeInsets.only(
-                //                 left: _hitPadH,
-                //                 right: 30, // original side padding
-                //                 top: _hitPadV + 12,
-                //                 bottom: _hitPadV + 12 + 10,
-                //               ),
-                //               child: Opacity(
-                //                 opacity: iconOpacity ?? 1.0,
-                //                 child: SvgPicture.asset(icon!, width: 20),
-                //               ),
-                //             ),
-                //           )
-                //         : const SizedBox(),
-                //   ),
-                // ),
               ],
             ),
           ),

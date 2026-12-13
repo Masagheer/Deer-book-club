@@ -1,20 +1,20 @@
-import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../homepage.dart';
+import '../Auth/auth_page.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_service.dart';
-import 'package:deer_bookclub_app/widgets/Fields/image_picker.dart'; // existing pick + crop
 import 'package:deer_bookclub_app/widgets/Fields/animated_text_area.dart';
+import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
 import 'package:deer_bookclub_app/widgets/animations/reveal.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
-import 'package:deer_bookclub_app/widgets/avatars/avatar_preview.dart';
-import 'package:deer_bookclub_app/widgets/avatars/default_avatar_picker.dart';
-import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/widgets/avatars/profile_avatar_editor.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gender_selector.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
-import 'package:deer_bookclub_app/widgets/buttons/selectable_chip.dart';
-import 'package:deer_bookclub_app/widgets/headers/onboarding_header.dart';
+import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
+import 'package:deer_bookclub_app/widgets/headers/step_progress_bar.dart';
 
 /// Onboarding — Step 1 of 4: profile picture, gender, bio.
 class ProfileSetupPage extends StatefulWidget {
@@ -26,22 +26,15 @@ class ProfileSetupPage extends StatefulWidget {
 
 class _ProfileSetupPageState extends State<ProfileSetupPage>
     with SingleTickerProviderStateMixin {
-  static const _genders = <List<String>>[
-    ['female', 'Female'],
-    ['male', 'Male'],
-    ['prefer_not_to_say', 'Prefer not to say'],
-  ];
+  /// Space the shared header takes below the status bar. Tweak if needed.
+  static const _headerClear = 52.0;
 
   final _bioCtrl = TextEditingController();
   final _bioFocus = FocusNode();
 
-  // Avatar: either a bundled default id, or a custom cropped file.
-  String? _defaultId = AvatarRef.fallbackId;
-  File? _customFile;
-  int _avatarVersion = 0;
-
+  AvatarSelection _avatar = const AvatarSelection(defaultId: 'pfp1');
   String? _gender; // optional
-  bool _busy = false; // blocks double taps on Continue / Skip
+  bool _busy = false; // blocks double taps on Continue / Skip / Back
 
   late final AnimationController _intro = AnimationController(
     vsync: this,
@@ -66,29 +59,32 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
 
   // ───────────────────────── actions ─────────────────────────
 
-  void _pickDefault(String id) {
-    if (_defaultId == id) return;
-    setState(() {
-      _defaultId = id;
-      _avatarVersion++;
-    });
-  }
-
-  void _onCustomImage(File? image) {
-    if (image == null) return;
-    FileImage(image).evict(); // drop any stale cached copy of this path
-    setState(() {
-      _customFile = image;
-      _defaultId = null; // custom wins, no default highlighted
-      _avatarVersion++;
-    });
-  }
-
   void _snack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Back to the login / register page. The user is already signed in after
+  /// verifying, and AuthPage redirects signed-in users to the homepage, so we
+  /// sign out first.
+  Future<void> _goBackToAuth() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await Supabase.instance.client.auth.signOut();
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const AuthPage()),
+        (route) => false,
+      );
+    } catch (e) {
+      debugPrint('GO BACK ERROR: $e');
+      _snack('Something went wrong. Please try again.');
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _continue() async {
@@ -104,18 +100,14 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
       if (!online || !mounted) return;
 
       // Default avatar -> just the id. Custom -> upload, then store the URL.
-      String avatar;
-      File? uploaded;
-      if (_defaultId != null) {
-        avatar = _defaultId!;
-      } else {
-        uploaded = _customFile;
-        avatar = await ProfileService.uploadAvatar(uploaded!);
-      }
+      final file = _avatar.file;
+      final String avatar = file != null
+          ? await ProfileService.uploadAvatar(file)
+          : (_avatar.defaultId ?? 'pfp1');
 
       await ProfileService.updateProfile(
         avatar: avatar,
-        avatarFile: uploaded,
+        avatarFile: file,
         gender: _gender,
         bio: _bioCtrl.text,
       );
@@ -130,6 +122,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
     }
   }
 
+  /// Header "Skip": saves nothing, just moves on.
   void _skip() {
     if (_busy) return;
     FocusScope.of(context).unfocus();
@@ -150,15 +143,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
   Widget _enter(double start, double end, Widget child) =>
       StaggeredEntrance(parent: _intro, start: start, end: end, child: child);
 
-  Widget _label(String text) => Text(
-        text,
-        style: GoogleFonts.figtree(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-          color: Colors.black.withValues(alpha: 0.7),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     // Read here: this context is above the Scaffold, so insets are intact.
@@ -166,174 +150,140 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, c) {
-            // Everything scales with the usable height (760 = full size).
-            final h = c.maxHeight;
-            final k = (h / 760).clamp(0.72, 1.0).toDouble();
-            double g(double v) => v * k;
+      body: Stack(
+        children: [
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                // Everything scales with the usable height (760 = full size).
+                final h = c.maxHeight;
+                final k = (h / 760).clamp(0.72, 1.0).toDouble();
+                double g(double v) => v * k;
 
-            final avatarSize = (150 * k).clamp(96.0, 150.0).toDouble();
-            final chipH = (44 * k).clamp(40.0, 44.0).toDouble();
-            final bioH = (96 * k).clamp(72.0, 100.0).toDouble();
-            final btnH = (50 * k).clamp(44.0, 50.0).toDouble();
+                final avatarSize = (150 * k).clamp(96.0, 150.0).toDouble();
+                final chipH = (44 * k).clamp(40.0, 44.0).toDouble();
+                final bioH = (96 * k).clamp(72.0, 100.0).toDouble();
+                final btnH = (50 * k).clamp(44.0, 50.0).toDouble();
 
-            return GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: () => FocusScope.of(context).unfocus(),
-              child: CustomScrollView(
-                physics: keyboardOpen
-                    ? const ClampingScrollPhysics()
-                    : const NeverScrollableScrollPhysics(),
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                        22, 0, 22, g(28).clamp(20.0, 28.0).toDouble()),
-                    sliver: SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(height: g(8)),
+                // Fixed-height column (= screen height) so Spacer works and the
+                // bottom buttons keep their breathing room. It only scrolls
+                // when the keyboard is open.
+                final contentH = keyboardOpen ? math.max(h, 430.0) : h;
+                final bottomPad = (32 * k).clamp(24.0, 32.0).toDouble();
 
-                          // Step 1 of 4. No back button: the email is verified
-                          // and the OTP page was removed from the stack.
-                          _enter(
-                            0.0,
-                            0.35,
-                            const OnboardingHeader(step: 1, total: 4),
-                          ),
+                return GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => FocusScope.of(context).unfocus(),
+                  child: SingleChildScrollView(
+                    physics: keyboardOpen
+                        ? const ClampingScrollPhysics()
+                        : const NeverScrollableScrollPhysics(),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    child: SizedBox(
+                      height: contentH,
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(22, 0, 22, bottomPad),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // room for the shared header overlay
+                            const SizedBox(height: _headerClear),
 
-                          // Avatar section collapses while typing the bio.
-                          Reveal(
-                            show: !keyboardOpen,
-                            child: Column(
-                              children: [
-                                SizedBox(height: g(14)),
-                                _enter(
+                            // Avatar section collapses while typing the bio.
+                            Reveal(
+                              show: !keyboardOpen,
+                              child: Padding(
+                                padding: EdgeInsets.only(top: g(8)),
+                                child: _enter(
                                   0.06,
-                                  0.45,
-                                  Center(
-                                    child: AvatarPreview(
-                                      size: avatarSize,
-                                      defaultId: _defaultId,
-                                      file: _defaultId == null
-                                          ? _customFile
-                                          : null,
-                                      version: _avatarVersion,
-                                      // Existing pick + crop flow, invisible,
-                                      // sitting on top of the big avatar.
-                                      tapLayer: Opacity(
-                                        opacity: 0,
-                                        child: CustomImagePicker(
-                                          imageWidth: avatarSize,
-                                          editIconWidth: 30,
-                                          onImageSelected: (image) =>
-                                              _onCustomImage(image),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(height: g(18)),
-                                _enter(
-                                  0.16,
                                   0.55,
-                                  DefaultAvatarPicker(
-                                    selectedId: _defaultId,
-                                    onSelected: _pickDefault,
+                                  ProfileAvatarEditor(
+                                    selection: _avatar,
+                                    onChanged: (v) =>
+                                        setState(() => _avatar = v),
+                                    avatarSize: avatarSize,
                                     availableWidth: c.maxWidth - 44,
+                                    gap: g(18),
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Center(
-                                  child: Text(
-                                    'Pick one of ours or upload your own',
-                                    style: GoogleFonts.figtree(
-                                      fontSize: 13,
-                                      color: Colors.black
-                                          .withValues(alpha: 0.6),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          SizedBox(height: g(22)),
-                          _enter(0.28, 0.65, _label('Gender (optional)')),
-                          const SizedBox(height: 8),
-                          _enter(
-                            0.30,
-                            0.67,
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: [
-                                for (final gd in _genders)
-                                  SelectableChip(
-                                    label: gd[1],
-                                    height: chipH,
-                                    selected: _gender == gd[0],
-                                    // tap again to un-select: never forced
-                                    onTap: () => setState(() => _gender =
-                                        _gender == gd[0] ? null : gd[0]),
-                                  ),
-                              ],
-                            ),
-                          ),
-
-                          SizedBox(height: g(18)),
-                          _enter(0.38, 0.72, _label('Bio (optional)')),
-                          const SizedBox(height: 8),
-                          _enter(
-                            0.40,
-                            0.76,
-                            AnimatedTextArea(
-                              controller: _bioCtrl,
-                              focusNode: _bioFocus,
-                              hint: 'Tell the club a little about your reading life',
-                              maxLength: ProfileService.bioMaxLength,
-                              height: bioH,
-                            ),
-                          ),
-
-                          const Spacer(),
-                          SizedBox(height: g(14)),
-
-                          _enter(
-                            0.50,
-                            0.90,
-                            AnimatedGradientButton(
-                              label: 'Continue',
-                              loading: _busy,
-                              height: btnH,
-                              onPressed: _continue,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          _enter(
-                            0.58,
-                            1.0,
-                            Center(
-                              child: PressableTextButton(
-                                label: 'Skip for now',
-                                onPressed: _busy ? null : _skip,
                               ),
                             ),
-                          ),
-                        ],
+
+                            SizedBox(height: g(22)),
+                            _enter(0.28, 0.65,
+                                const FieldLabel('Gender (optional)')),
+                            const SizedBox(height: 8),
+                            _enter(
+                              0.30,
+                              0.67,
+                              GenderSelector(
+                                value: _gender,
+                                chipHeight: chipH,
+                                onChanged: (v) => setState(() => _gender = v),
+                              ),
+                            ),
+
+                            SizedBox(height: g(18)),
+                            _enter(0.38, 0.72,
+                                const FieldLabel('Bio (optional)')),
+                            const SizedBox(height: 8),
+                            _enter(
+                              0.40,
+                              0.76,
+                              AnimatedTextArea(
+                                controller: _bioCtrl,
+                                focusNode: _bioFocus,
+                                hint:
+                                    'Tell the club a little about your reading life',
+                                maxLength: ProfileService.bioMaxLength,
+                                height: bioH,
+                              ),
+                            ),
+
+                            const Spacer(),
+                            SizedBox(height: g(14)),
+
+                            _enter(
+                              0.50,
+                              0.90,
+                              AnimatedGradientButton(
+                                label: 'Continue',
+                                loading: _busy,
+                                height: btnH,
+                                onPressed: _continue,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            _enter(
+                              0.58,
+                              1.0,
+                              Center(
+                                child: PressableTextButton(
+                                  label: 'Skip for now',
+                                  onPressed: _busy ? null : _skip,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ],
-              ),
-            );
-          },
-        ),
+                );
+              },
+            ),
+          ),
+
+          // The one shared header: Go Back | progress bar | Skip
+          GoBackHeaderTab(
+            goBackLabel: 'Go Back',
+            onPressed: _goBackToAuth,
+            center: const StepProgressBar(step: 1, total: 4),
+            actionLabel: 'Skip',
+            onActionPressed: _busy ? null : _skip,
+          ),
+        ],
       ),
     );
   }

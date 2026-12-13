@@ -8,7 +8,7 @@ import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 /// the existing CustomImagePicker there so we reuse its pick + crop flow).
 class AvatarPreview extends StatelessWidget {
   final double size;
-  final String? defaultId;
+  final String? avatarUrl; // 'pfpN' or an https URL
   final File? file;
   final int version; // bump to force a fresh cross-fade for a new image
   final Widget? tapLayer;
@@ -16,7 +16,7 @@ class AvatarPreview extends StatelessWidget {
   const AvatarPreview({
     super.key,
     required this.size,
-    this.defaultId,
+    this.avatarUrl,
     this.file,
     this.version = 0,
     this.tapLayer,
@@ -42,9 +42,9 @@ class AvatarPreview extends StatelessWidget {
                 ),
               ),
               child: UserAvatar(
-                key: ValueKey('${file?.path ?? defaultId}#$version'),
+                key: ValueKey('${file?.path ?? avatarUrl}#$version'),
                 size: size,
-                avatarUrl: defaultId,
+                avatarUrl: avatarUrl,
                 file: file,
               ),
             ),

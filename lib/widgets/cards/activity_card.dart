@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 class ActivityCard extends StatelessWidget {
   final String title;
@@ -27,6 +28,13 @@ class ActivityCard extends StatelessWidget {
         GoogleFonts.figtree(fontSize: 14, color: const Color(0xFFE74265));
     final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
 
+    // Clubs use their own picture; people can be a URL OR a bundled 'pfpN'.
+    final ImageProvider avatar = isClub
+        ? (hasImage
+            ? NetworkImage(imageUrl!)
+            : const AssetImage('assets/default_bookclub.png') as ImageProvider)
+        : avatarProvider(imageUrl);
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -35,14 +43,7 @@ class ActivityCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CircleAvatar(
-              radius: 12,
-              backgroundImage: hasImage
-                  ? NetworkImage(imageUrl!)
-                  : AssetImage(isClub
-                      ? 'assets/default_bookclub.png'
-                      : 'assets/pfp.png') as ImageProvider,
-            ),
+            CircleAvatar(radius: 12, backgroundImage: avatar),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

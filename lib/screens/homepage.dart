@@ -24,6 +24,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/streak_card.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -89,11 +90,12 @@ class _HomePageState extends State<HomePage> {
 
       final loadedProfile = profile ?? await ProfileCacheService.load(user.id);
       final loadedAvatarUrl = loadedProfile?['avatar_url'] as String?;
-      final loadedAvatarFilePath = loadedAvatarUrl == null || loadedAvatarUrl.isEmpty
+      // bundled defaults ('pfp3') have nothing to download
+      final loadedAvatarFilePath = !AvatarRef.isCustom(loadedAvatarUrl)
           ? null
           : await ProfileCacheService.cacheAvatarFromUrl(
               user.id,
-              loadedAvatarUrl,
+              loadedAvatarUrl!,
             );
 
       if (!mounted) return;

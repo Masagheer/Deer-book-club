@@ -46,7 +46,6 @@ class _SelectableChipState extends State<SelectableChip> {
           curve: Curves.easeOut,
           height: widget.height,
           padding: const EdgeInsets.symmetric(horizontal: 18),
-          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: sel ? kBrandPink : kPaleGrey,
             borderRadius: BorderRadius.circular(12),
@@ -55,14 +54,18 @@ class _SelectableChipState extends State<SelectableChip> {
               width: 1.1,
             ),
           ),
-          child: AnimatedDefaultTextStyle(
+          // widthFactor: 1 => as wide as the text, but still centred vertically
+          child: Center(
+            widthFactor: 1,
+            child: AnimatedDefaultTextStyle(
             duration: const Duration(milliseconds: 220),
             style: GoogleFonts.figtree(
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: sel ? Colors.white : Colors.black87,
             ),
-            child: Text(widget.label),
+              child: Text(widget.label),
+            ),
           ),
         ),
       ),

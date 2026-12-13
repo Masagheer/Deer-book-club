@@ -15,6 +15,7 @@ import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 import 'completion/book_completion_service.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 class CurrentBookPage extends StatefulWidget {
   final String bookclubId;
@@ -395,7 +396,8 @@ class _CurrentBookState extends State<CurrentBookPage> {
                     if (myRow != null)
                       ContinueReadingCard(
                         username: myRow['username'],
-                        avatarImage: myRow['avatar_url'] ?? "assets/pfp.png",
+                        avatarImage:
+                            AvatarRef.displayValue(myRow['avatar_url'] as String?) ?? "assets/pfp.png",
                         progress: myRow['progress'],
                       ),
 
@@ -411,7 +413,8 @@ class _CurrentBookState extends State<CurrentBookPage> {
                       for (final m in otherMembers) ...[
                         const SizedBox(height: 10),
                         MemberReadingCard(
-                          avatarImage: m['avatar_url'] ?? "assets/pfp.png",
+                          avatarImage:
+                              AvatarRef.displayValue(m['avatar_url'] as String?) ?? "assets/pfp.png",
                           username: m['username'],
                           progress: m['progress'],
                           badge: m['role'] == 'owner',

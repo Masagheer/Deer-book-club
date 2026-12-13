@@ -9,6 +9,7 @@ import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 import 'bookclub_settings_page.dart';
 import 'current_book_page.dart';
@@ -712,7 +713,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       }
 
       final ownerAvatarUrlValue = refreshedOwner['avatar_url'] as String?;
-      if (ownerAvatarUrlValue != null && ownerAvatarUrlValue.isNotEmpty) {
+      if (ownerAvatarUrlValue != null && AvatarRef.isCustom(ownerAvatarUrlValue)) {
         final localOwnerAvatarPath = await _localStorage.saveRemoteImageToFile(
           '${(await _localStorage.getBookclubDirectory(widget.bookclubId)).path}/owner_avatar.jpg',
           ownerAvatarUrlValue,
@@ -1930,12 +1931,7 @@ class BookclubBasicInfoCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 12,
-              backgroundImage: hasOwnerAvatar
-                  ? (ownerAvatarUrl!.startsWith('http://') || ownerAvatarUrl!.startsWith('https://'))
-                      ? NetworkImage(ownerAvatarUrl!)
-                      : FileImage(File(ownerAvatarUrl!))
-                  : const AssetImage('assets/pfp.png')
-                      as ImageProvider,
+              backgroundImage: avatarProvider(ownerAvatarUrl),
             ),
 
             const SizedBox(width: 8),

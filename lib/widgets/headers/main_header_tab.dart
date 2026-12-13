@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'dart:io';
 import 'package:deer_bookclub_app/screens/Notificcations/notifications.dart';
 import 'package:deer_bookclub_app/screens/Account/account.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 class MainHeaderTab extends StatelessWidget{
   final String pageName;
@@ -92,36 +93,21 @@ class MainHeaderTab extends StatelessWidget{
                           )
                         ]
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadiusGeometry.circular(999),
-                        child: avatarFilePath != null
-                            ? Image.file(
+                      // cached uploaded picture first; otherwise the URL or
+                      // bundled default ('pfp3') through UserAvatar
+                      child: avatarFilePath != null &&
+                              File(avatarFilePath!).existsSync()
+                          ? ClipOval(
+                              child: Image.file(
                                 File(avatarFilePath!),
                                 width: 43,
                                 height: 43,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => _networkAvatar(),
-                              )
-                            : avatarUrl != null && avatarUrl!.isNotEmpty
-                            ? Image.network(
-                                avatarUrl!,
-                                width: 43,
-                                height: 43,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Image.asset(
-                                  'assets/pfp.png',
-                                  width: 43,
-                                  height: 43,
-                                  fit: BoxFit.cover,
-                                ),
-                              )
-                            : Image.asset(
-                                'assets/pfp.png',
-                                width: 43,
-                                height: 43,
-                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    UserAvatar(avatarUrl: avatarUrl, size: 43),
                               ),
-                      )
+                            )
+                          : UserAvatar(avatarUrl: avatarUrl, size: 43),
                     ),
                   ),
                 ],
@@ -132,26 +118,4 @@ class MainHeaderTab extends StatelessWidget{
       ),
     );
   }
-
-  Widget _networkAvatar() {
-    return avatarUrl != null && avatarUrl!.isNotEmpty
-        ? Image.network(
-            avatarUrl!,
-            width: 43,
-            height: 43,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => _defaultAvatar(),
-          )
-        : _defaultAvatar();
-  }
-
-  Widget _defaultAvatar() {
-    return Image.asset(
-      'assets/pfp.png',
-      width: 43,
-      height: 43,
-      fit: BoxFit.cover,
-    );
-  }
-
 }

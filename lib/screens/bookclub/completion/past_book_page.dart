@@ -7,6 +7,7 @@ import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_copy_service.d
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 import 'book_completion_service.dart';
 import 'rating_page.dart';
@@ -367,10 +368,7 @@ class _PastBookPageState extends State<PastBookPage> {
       'unfinished' => 'Stopped reading',
       _ => "Didn't start",
     };
-    final av = r.avatar;
-    final ImageProvider image = (av != null && av.startsWith('http'))
-        ? NetworkImage(av)
-        : const AssetImage('assets/pfp.png');
+    final ImageProvider image = avatarProvider(r.avatar);
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),

@@ -28,6 +28,7 @@ import 'delete_bookclub_flow.dart';
 import 'package:deer_bookclub_app/services/join_request_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
   final String bookclubId;
@@ -1295,10 +1296,8 @@ class MemberManageCard extends StatelessWidget {
                 onTap: onProfileTap,
                 child: 
                 CircleAvatar(
-                radius: 15,
-                backgroundImage: hasAvatar
-                    ? NetworkImage(avatarImage!)
-                    : const AssetImage('assets/pfp.png') as ImageProvider,
+                  radius: 15,
+                  backgroundImage: avatarProvider(avatarImage),
                 )
               ),
               const SizedBox(width: 7),
@@ -1542,9 +1541,7 @@ class PendingRequestCard extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 12,
-            backgroundImage: hasAvatar
-                ? NetworkImage(avatarUrl!)
-                : const AssetImage('assets/pfp.png') as ImageProvider,
+            backgroundImage: avatarProvider(avatarUrl),
           ),
           const SizedBox(width: 12),
           Expanded(

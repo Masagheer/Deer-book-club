@@ -5,12 +5,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 import '../models/reader_settings.dart';
 import '../reader_config.dart';
 import 'comment_media_picker.dart';
 import 'comment_models.dart';
 import 'comment_service.dart';
+
 
 /// Opens the comments for a passage. Pass an existing [thread], or a
 /// [draft] for a passage nobody has commented on yet.
@@ -574,12 +576,13 @@ class _CommentSheetState extends State<_CommentSheet> {
   }
 
   Widget _tile(ReaderPalette p, ReaderComment c, bool isReply) {
-    final String? av = c.avatar;
-    final ImageProvider image = (av != null && av.startsWith('http'))
-    ? NetworkImage(av)
-    : (av != null && File(av).existsSync())
-        ? FileImage(File(av))
-        : const AssetImage('assets/pfp.png');
+    final ImageProvider image = avatarProvider(c.avatar);
+    // final String? av = c.avatar;
+    // final ImageProvider image = (av != null && av.startsWith('http'))
+    // ? NetworkImage(av)
+    // : (av != null && File(av).existsSync())
+    //     ? FileImage(File(av))
+    //     : const AssetImage('assets/pfp.png');
     // final ImageProvider image = (av != null && av.startsWith('http'))
     //     ? NetworkImage(av)
     //     : const AssetImage('assets/pfp.png');

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:deer_bookclub_app/screens/Auth/login_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/auth_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
@@ -9,12 +8,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'contact_us_page.dart';
 import 'report_an_issue.dart';
 // import 'package:table_calendar/table_calendar.dart';
-import 'package:deer_bookclub_app/widgets/Fields/image_picker.dart';
-import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
-import 'package:deer_bookclub_app/widgets/buttons/custom_radio.dart';
 // import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
 import 'package:deer_bookclub_app/widgets/tiles/settings_list_item.dart';
 import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
@@ -25,6 +21,13 @@ import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'connect_goodreads.dart';
 import 'package:deer_bookclub_app/widgets/cards/streak_card.dart';
 import 'package:flutter/services.dart';
+// shared profile components (same ones onboarding uses)
+import 'package:deer_bookclub_app/services/profile_service.dart';
+import 'package:deer_bookclub_app/widgets/avatars/profile_avatar_editor.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gender_selector.dart';
+import 'package:deer_bookclub_app/widgets/Fields/animated_text_area.dart';
+import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
 
 class AccountSettingsPage extends StatefulWidget{
   const AccountSettingsPage({
@@ -35,24 +38,26 @@ class AccountSettingsPage extends StatefulWidget{
   State<AccountSettingsPage> createState() => _AccountSettingsPage();
 }
 
-  enum Gender{
-    male,
-    female,
-  }
 class _AccountSettingsPage extends State<AccountSettingsPage>{
   int ruleCount = 1;
   var changesDetected = false;
   bool isSaving = false;
   bool isLoadingProfile = true;
   final bioController = TextEditingController();
+  final bioFocus = FocusNode();
   final usernameController = TextEditingController();
-  Gender? selectedGender;
-  File? selectedProfileImage;
+
+  // 'female' | 'male' | 'prefer_not_to_say' | null
+  String? selectedGender;
+
+  // Current avatar choice (default id, new cropped file, or existing URL)
+  AvatarSelection _avatar = const AvatarSelection();
 
   String? originalBio;
   String? originalUsername;
   String? originalGender;
-  String? originalAvatarUrl;
+  String? originalAvatarUrl; // existing uploaded picture (https URL)
+  String? originalDefaultId; // existing bundled default ('pfp1'..)
 
   String? usernameError;
 
@@ -62,6 +67,11 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     if (t.length > 20) return 'Username must be 20 characters or less';
     return null;
   }
+
+  // Did the user pick a different picture than the one saved?
+  bool get _avatarChanged =>
+      _avatar.file != null ||
+      (_avatar.defaultId != null && _avatar.defaultId != originalDefaultId);
 
   // how to get session
   // final currentSession = Supabase.instance.client.auth.currentSession;
@@ -89,18 +99,14 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
       changesDetected = error == null &&
           (currentBio != originalBio ||
               currentUsername != originalUsername ||
-              selectedGender?.name != originalGender ||
-              selectedProfileImage != null);
-      // changesDetected = currentBio != originalBio ||
-      //     currentUsername != originalUsername ||
-      //     selectedGender?.name != originalGender ||
-      //     selectedProfileImage != null;
+              selectedGender != originalGender ||
+              _avatarChanged);
     });
 
     print('PROFILE CHANGES: username=${currentUsername != originalUsername}, '
         'bio=${currentBio != originalBio}, '
-        'gender=${selectedGender?.name != originalGender}, '
-        'newImage=${selectedProfileImage != null}');
+        'gender=${selectedGender != originalGender}, '
+        'avatar=$_avatarChanged');
   }
 
     // prev bio from profiles
@@ -130,22 +136,27 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
       final loadedUsername = profile['username'] as String? ?? '';
       final loadedBio = profile['bio'] as String? ?? '';
       final loadedGender = profile['gender'] as String?;
-      final loadedAvatarUrl = profile['avatar_url'] as String?;
+      final loadedAvatar = profile['avatar_url'] as String?;
 
       print('PROFILE LOADED: $profile');
       print('PROFILE ORIGINALS: username="$loadedUsername", '
           'bio="$loadedBio", gender="$loadedGender", '
-          'avatarUrl="$loadedAvatarUrl"');
+          'avatar="$loadedAvatar"');
 
       originalUsername = loadedUsername;
       originalBio = loadedBio;
       originalGender = loadedGender;
-      originalAvatarUrl = _cacheBust(loadedAvatarUrl);
-      selectedProfileImage = null;
-      selectedGender = Gender.values.cast<Gender?>().firstWhere(
-        (value) => value?.name == loadedGender,
-        orElse: () => null,
+
+      // avatar_url is either a bundled default id ('pfp3') or an https URL
+      originalDefaultId = AvatarRef.isDefault(loadedAvatar) ? loadedAvatar : null;
+      originalAvatarUrl =
+          AvatarRef.isCustom(loadedAvatar) ? _cacheBust(loadedAvatar) : null;
+      _avatar = AvatarSelection(
+        defaultId: originalDefaultId,
+        remoteUrl: originalAvatarUrl,
       );
+
+      selectedGender = loadedGender;
 
       isLoadingProfile = true;
       usernameController.text = loadedUsername;
@@ -189,64 +200,33 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
         return;
       }
 
-      String? avatarUrl;
-
-      // 1. Upload PFP ONLY if the user selected a new one
-      if (selectedProfileImage != null) {
-        final path = '${user.id}.jpg';
-
-        await Supabase.instance.client.storage.from('avatars').upload(
-              path,
-              selectedProfileImage!,
-              fileOptions: const FileOptions(
-                upsert: true,
-                contentType: 'image/jpeg',
-                cacheControl: '60',
-              ),
-            );
-
-        // the version number makes everyone's cache fetch the new picture
-        avatarUrl =
-            '${Supabase.instance.client.storage.from('avatars').getPublicUrl(path)}'
-            '?v=${DateTime.now().millisecondsSinceEpoch}';
+      // 1. Avatar: upload ONLY a newly cropped picture; a bundled default
+      //    is saved as its id (e.g. 'pfp3') and never touches Storage.
+      String? avatarValue;
+      final newFile = _avatar.file;
+      if (newFile != null) {
+        avatarValue = await ProfileService.uploadAvatar(newFile);
+      } else if (_avatar.defaultId != null &&
+          _avatar.defaultId != originalDefaultId) {
+        avatarValue = _avatar.defaultId;
       }
 
-      // 2. Update the profile
+      // 2. Update the profile (null clears bio / gender, like before)
       final newUsername = usernameController.text.trim();
-      final newBio = bioController.text.trim();
+      final newBio = ProfileService.cleanBio(bioController.text);
 
-      final updates = {
+      final updates = <String, dynamic>{
         'username': newUsername,
-        'bio': newBio.isEmpty ? null : newBio,
-        'gender': selectedGender?.name,
+        'bio': newBio,
+        'gender': selectedGender,
       };
-
-      if (avatarUrl != null) {
-        updates['avatar_url'] = avatarUrl;
+      if (avatarValue != null) {
+        updates['avatar_url'] = avatarValue;
       }
 
       print("SAVING PROFILE: $updates");
 
-      await Supabase.instance.client
-          .from('profiles')
-          .update(updates)
-          .eq('id', user.id);
-
-      if (avatarUrl != null && selectedProfileImage != null) {
-        await ProfileCacheService.cacheAvatarFromFile(
-          user.id,
-          avatarUrl,
-          selectedProfileImage!,
-        );
-      }
-
-      final cachedProfile = await ProfileCacheService.load(user.id) ?? {};
-      cachedProfile.addAll(updates);
-      if (avatarUrl != null) {
-        cachedProfile['avatar_url'] = _cacheBust(avatarUrl);
-      }
-      cachedProfile['email'] = cachedProfile['email'] ?? user.email;
-      await ProfileCacheService.save(user.id, cachedProfile);
+      await ProfileService.applyUpdates(updates, avatarFile: newFile);
 
       print("PROFILE SAVED");
 
@@ -254,17 +234,21 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
 
       setState(() {
         originalUsername = newUsername;
-        originalBio = newBio;
-        originalGender = selectedGender?.name;
+        originalBio = newBio ?? '';
+        originalGender = selectedGender;
         changesDetected = false;
-        selectedProfileImage = null;
-        originalAvatarUrl = avatarUrl == null
-            ? originalAvatarUrl
-            : _cacheBust(avatarUrl);
       });
 
-      // Reload the saved profile so the picker uses the persisted avatar URL.
+      // Reload the saved profile so everything uses the persisted values.
       await loadProfile();
+    } on PostgrestException catch (error) {
+      print("ERROR SAVING PROFILE: $error");
+      // 23505 = unique violation (username is unique, case-insensitive)
+      if (error.code == '23505' && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('That username is already taken.')),
+        );
+      }
     } catch (error) {
       print("ERROR SAVING PROFILE: $error");
     } finally {
@@ -340,9 +324,11 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     );
   }
 
+  @override
   void dispose(){
     bioController.removeListener(_checkForChanges);
     bioController.dispose();
+    bioFocus.dispose();
     usernameController.removeListener(_checkForChanges);
     usernameController.dispose();
     super.dispose();
@@ -354,12 +340,6 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     final separator = url.contains('?') ? '&' : '?';
     return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
   }
-
-  // String _cacheBust(String? url) {
-  //   if (url == null || url.isEmpty) return url ?? '';
-  //   final separator = url.contains('?') ? '&' : '?';
-  //   return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
-  // }
 
   // use supabase signout function
   Future<void> SignOut() async{
@@ -385,131 +365,60 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  SizedBox(height: 53,),
-                  CustomImagePicker(
-                    imageWidth: 130, 
-                    editIconWidth: 30,
-                    initialImageUrl: originalAvatarUrl,
-                    onImageSelected: (image) {
-                      setState(() => selectedProfileImage = image);
-                      _checkForChanges();
-                    },
-                    // onImageSelected: (image) {
-                    //   setState((){
-                    //     selectedProfileImage = image;
-                    //     changesDetected = true;
-                    //   });
-                    // },
+                  const SizedBox(height: 53),
+
+                  // Same avatar editor as onboarding (design + behaviour)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 22),
+                    child: ProfileAvatarEditor(
+                      selection: _avatar,
+                      avatarSize: 130,
+                      gap: 18,
+                      availableWidth: MediaQuery.sizeOf(context).width - 44,
+                      onChanged: (v) {
+                        setState(() => _avatar = v);
+                        _checkForChanges();
+                      },
                     ),
-                  SizedBox(height: 40,),
+                  ),
+                  const SizedBox(height: 30),
+
                   CollapsibleField(
                     title: "Account Info",
                     type: "Arrow",
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // CustomInputField(
-                        //   label: "Account Name",
-                        //   textController: usernameController,
-                        // ),
                         CustomInputField(
                           label: "Account Name",
                           textController: usernameController,
                           enableError: usernameError != null,
                           errorMessage: usernameError,
                         ),
-                        SizedBox(height: 20,),
-                        CustomTextareaField(
-                          label: "Bio(optional)", 
-                          maxLength: 60,
-                          height: 100,
+                        const SizedBox(height: 20),
+
+                        // Same bio box + gender buttons as onboarding
+                        const FieldLabel('Bio (optional)'),
+                        const SizedBox(height: 8),
+                        AnimatedTextArea(
                           controller: bioController,
+                          focusNode: bioFocus,
+                          hint: 'Tell the club a little about your reading life',
+                          maxLength: ProfileService.bioMaxLength,
+                          height: 100,
                         ),
-                        // custom radius
-                          const SizedBox(height: 10),
+                        const SizedBox(height: 20),
 
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-
-                              GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    selectedGender = Gender.female;
-                                  });
-                                  _checkForChanges();
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                    horizontal: 40,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Text(
-                                        "Female",
-                                        style: GoogleFonts.breeSerif(
-                                          fontSize: 13,
-                                        ),
-                                      ),
-
-                                      const SizedBox(width: 10),
-
-                                      CustomRadio(
-                                        selected: selectedGender == Gender.female,
-                                        size: 20,
-                                        onTap: () {
-                                          setState(() {
-                                            selectedGender = Gender.female;
-                                          });
-                                          _checkForChanges();
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-
-                              GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    selectedGender = Gender.male;
-                                  });
-                                  _checkForChanges();
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                    horizontal: 40,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Text(
-                                        "Male",
-                                        style: GoogleFonts.breeSerif(
-                                          fontSize: 13,
-                                        ),
-                                      ),
-
-                                      const SizedBox(width: 10),
-
-                                      CustomRadio(
-                                        selected: selectedGender == Gender.male,
-                                        size: 20,
-                                        onTap: () {
-                                          setState(() {
-                                            selectedGender = Gender.male;
-                                          });
-                                          _checkForChanges();
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-
-
-                            ],
-                          ),
+                        const FieldLabel('Gender (optional)'),
+                        const SizedBox(height: 8),
+                        GenderSelector(
+                          value: selectedGender,
+                          onChanged: (g) {
+                            setState(() => selectedGender = g);
+                            _checkForChanges();
+                          },
+                        ),
+                        const SizedBox(height: 10),
                       ],
                     ),
                   ),
@@ -521,23 +430,6 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                           (context) => ConnectGoodreads()));
                     },
                   ),
-                  // const AcornsTile(),
-                  // SettingsListItem(
-                  //   title: "Share Account Link",
-                  //   onPressed: (){
-                  //     shareAccountLink();
-                  //     ScaffoldMessenger.of(context).showSnackBar(
-                  //       SnackBar(
-                  //         content: Text("Copied",
-                  //         style: GoogleFonts.figtree(
-                  //           color: Colors.white,
-                  //         ),
-                  //         ),
-                  //         backgroundColor: Color(0xFFE74265),
-                  //       )
-                  //     );
-                  //   },
-                  // ),
                   SettingsListItem(
                     title: "Report an Issue",
                     onPressed: (){
@@ -557,12 +449,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                   SettingsListItem(
                     title: "Log Out",
                     onPressed: (){
-                      // add function when this is pressed
                       SignOut();
-                      // Navigator.push(context, 
-                      //   MaterialPageRoute(builder: 
-                      //     (context) => AnnouncementsPage()));
-                      // Navigator.push(context, MaterialPageRoute(builder: (context) => LoginPage()));
                     },
                   ),
 

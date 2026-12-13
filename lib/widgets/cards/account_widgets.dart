@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 class AccountBasicInfoCard extends StatelessWidget{
   final String username;
@@ -22,37 +23,19 @@ class AccountBasicInfoCard extends StatelessWidget{
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // COVER IMAGE
-        Container(
-          width: 100,
-          height: 100,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: avatarFilePath != null && File(avatarFilePath!).existsSync()
-              ? Image.file(
+        // AVATAR: cached uploaded file, else URL / bundled default ('pfp3')
+        avatarFilePath != null && File(avatarFilePath!).existsSync()
+            ? ClipOval(
+                child: Image.file(
                   File(avatarFilePath!),
+                  width: 100,
+                  height: 100,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Image.asset(
-                    'assets/pfp.png',
-                    fit: BoxFit.cover,
-                  ),
-                )
-              : avatarUrl != null && avatarUrl!.isNotEmpty
-              ? Image.network(
-                  avatarUrl!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Image.asset(
-                    'assets/pfp.png',
-                    fit: BoxFit.cover,
-                  ),
-                )
-              : Image.asset(
-                  'assets/pfp.png',
-                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) =>
+                      UserAvatar(avatarUrl: avatarUrl, size: 100),
                 ),
-        ),
+              )
+            : UserAvatar(avatarUrl: avatarUrl, size: 100),
 
         const SizedBox(height: 12),
 
@@ -71,28 +54,12 @@ class AccountBasicInfoCard extends StatelessWidget{
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-
-            // CircleAvatar(
-            //   radius: 12,
-            //   backgroundImage:
-            //       AssetImage('assets/pfp.png'),
-            // ),
-
-            // const SizedBox(width: 8),
-
             Text(
               email,
               style: GoogleFonts.breeSerif(
                 fontSize: 12,
               ),
             ),
-
-            // const SizedBox(width: 6),
-
-            // SvgPicture.asset(
-            //   "assets/svgs/badge.svg",
-            //   width: 12,
-            // ),
           ],
         ),
 
@@ -114,11 +81,6 @@ class AccountBasicInfoCard extends StatelessWidget{
         ),
 
         const SizedBox(height: 30),
-
-        // INVITE LINK
-        // InviteLink(),
-
-        // const SizedBox(height: 20),
       ],
     );
   }

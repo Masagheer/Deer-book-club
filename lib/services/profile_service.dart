@@ -2,8 +2,8 @@ import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 
-/// All profile writes in one place (onboarding now; account settings can use
-/// it too so the avatar upload code only exists once).
+/// All profile writes in one place. Used by onboarding and account settings,
+/// so the avatar upload / bio rules exist exactly once.
 class ProfileService {
   ProfileService._();
 
@@ -14,7 +14,6 @@ class ProfileService {
 
   /// Uploads a (cropped) image to the `avatars` bucket and returns the public
   /// URL with a version number so every device refreshes its cache.
-  /// Same logic as AccountSettingsPage._saveChanges.
   static Future<String> uploadAvatar(File file) async {
     final user = _db.auth.currentUser;
     if (user == null) throw const AuthException('Not signed in');
@@ -34,34 +33,26 @@ class ProfileService {
         '?v=${DateTime.now().millisecondsSinceEpoch}';
   }
 
-  /// Updates ONLY the fields you pass, so nothing existing gets overwritten.
-  ///  - [avatar]: 'pfp1'..'pfp6' (bundled default) or an uploaded image URL
-  ///  - [avatarFile]: pass with an uploaded URL to cache it locally
-  ///  - [gender]: 'female' | 'male' | 'prefer_not_to_say'
-  ///  - [bio]: blank => not written (stays null)
-  static Future<void> updateProfile({
-    String? avatar,
+  /// Writes exactly the keys in [updates] (null values clear a column) and
+  /// keeps the local profile cache in sync. Pass [avatarFile] together with an
+  /// uploaded avatar_url to cache the picture on this device.
+  static Future<void> applyUpdates(
+    Map<String, dynamic> updates, {
     File? avatarFile,
-    String? gender,
-    String? bio,
   }) async {
     final user = _db.auth.currentUser;
     if (user == null) throw const AuthException('Not signed in');
-
-    final updates = <String, dynamic>{};
-    if (avatar != null) updates['avatar_url'] = avatar;
-    if (gender != null) updates['gender'] = gender;
-    final cleanBio = _cleanBio(bio);
-    if (cleanBio != null) updates['bio'] = cleanBio;
     if (updates.isEmpty) return;
 
     await _db.from('profiles').update(updates).eq('id', user.id);
 
-    // Keep the local cache in sync, but only if a cache already exists
-    // (a partial cache would hide the username on the next load).
-    if (avatar != null && avatarFile != null && avatar.startsWith('http')) {
+    final avatar = updates['avatar_url'];
+    if (avatarFile != null && avatar is String && avatar.startsWith('http')) {
       await ProfileCacheService.cacheAvatarFromFile(user.id, avatar, avatarFile);
     }
+
+    // Only merge into an EXISTING cache; a partial cache would hide fields
+    // (like username) on the next load.
     final cached = await ProfileCacheService.load(user.id);
     if (cached != null) {
       cached.addAll(updates);
@@ -69,7 +60,27 @@ class ProfileService {
     }
   }
 
-  static String? _cleanBio(String? raw) {
+  /// Onboarding: writes ONLY what the user provided, nothing gets cleared.
+  ///  - [avatar]: 'pfp1'..'pfp6' or an uploaded image URL
+  ///  - [gender]: 'female' | 'male' | 'prefer_not_to_say'
+  ///  - [bio]: blank => not written (stays null)
+  static Future<void> updateProfile({
+    String? avatar,
+    File? avatarFile,
+    String? gender,
+    String? bio,
+  }) {
+    final updates = <String, dynamic>{};
+    if (avatar != null) updates['avatar_url'] = avatar;
+    if (gender != null) updates['gender'] = gender;
+    final clean = cleanBio(bio);
+    if (clean != null) updates['bio'] = clean;
+    return applyUpdates(updates, avatarFile: avatarFile);
+  }
+
+  /// Trims, turns blank into null and caps at [bioMaxLength] code points
+  /// (the same way Postgres char_length counts, so emojis are safe).
+  static String? cleanBio(String? raw) {
     final t = raw?.trim() ?? '';
     if (t.isEmpty) return null;
     final runes = t.runes;

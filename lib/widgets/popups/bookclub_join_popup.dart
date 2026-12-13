@@ -7,6 +7,7 @@ import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 /// Members open the club page. Everyone else gets the join popup.
 Future<void> openBookclub(BuildContext context, String bookclubId) async {
@@ -139,11 +140,7 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
                       children: [
                         CircleAvatar(
                           radius: 14,
-                          backgroundImage:
-                              (ownerAvatar != null && ownerAvatar.isNotEmpty)
-                                  ? NetworkImage(ownerAvatar)
-                                  : const AssetImage('assets/pfp.png')
-                                      as ImageProvider,
+                          backgroundImage: avatarProvider(ownerAvatar),
                         ),
                         const SizedBox(width: 8),
                         Text((c['owner_username'] as String?) ?? 'Unknown',

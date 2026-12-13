@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 class JoinRequestCard extends StatelessWidget {
   final String username;
@@ -29,7 +30,6 @@ class JoinRequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final pink =
         GoogleFonts.figtree(fontSize: 14, color: const Color(0xFFE74265));
-    final hasAvatar = avatarUrl != null && avatarUrl!.isNotEmpty;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -43,9 +43,7 @@ class JoinRequestCard extends StatelessWidget {
             onTap: onProfileTap,
             child: CircleAvatar(
               radius: 12,
-              backgroundImage: hasAvatar
-                  ? NetworkImage(avatarUrl!)
-                  : const AssetImage('assets/pfp.png') as ImageProvider,
+              backgroundImage: avatarProvider(avatarUrl),
             ),
           ),
           const SizedBox(width: 12),
@@ -106,30 +104,6 @@ class JoinRequestCard extends StatelessWidget {
                   ),
                 ],
               ),
-                // Row(
-                //   mainAxisAlignment: MainAxisAlignment.end,
-                //   children: busy
-                //       ? const [
-                //           SizedBox(
-                //             width: 16,
-                //             height: 16,
-                //             child: CircularProgressIndicator(strokeWidth: 2),
-                //           ),
-                //         ]
-                //       : [
-                //           GestureDetector(
-                //             onTap: onApprove,
-                //             child: Text('Approve',
-                //                 style: pink.copyWith(
-                //                     fontWeight: FontWeight.bold)),
-                //           ),
-                //           const SizedBox(width: 20),
-                //           GestureDetector(
-                //             onTap: onDeny,
-                //             child: Text('Deny', style: pink),
-                //           ),
-                //         ],
-                // ),
               ],
             ),
           ),

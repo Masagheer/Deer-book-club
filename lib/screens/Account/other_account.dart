@@ -12,6 +12,8 @@ import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+
 // import 'package:deer_bookclub_app/widgets/buttons/Invite_link.dart';
 // import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 
@@ -105,9 +107,9 @@ class _OtherAccountDetailsState extends State<OtherAccountDetailsPage>{
       }
     final loadedProfile = profile;
     final loadedAvatarUrl = loadedProfile?['avatar_url'] as String?;
-    final loadedAvatarFilePath = loadedAvatarUrl == null || loadedAvatarUrl.isEmpty
+    final loadedAvatarFilePath = !AvatarRef.isCustom(loadedAvatarUrl)
       ? null
-      : await ProfileCacheService.cacheAvatarFromUrl(userId, loadedAvatarUrl);
+      : await ProfileCacheService.cacheAvatarFromUrl(userId, loadedAvatarUrl!);
 
     if (!mounted) return;
 
@@ -299,37 +301,19 @@ class AccountBasicInfoCard extends StatelessWidget{
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // COVER IMAGE
-        Container(
-          width: 100,
-          height: 100,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: avatarFilePath != null && File(avatarFilePath!).existsSync()
-              ? Image.file(
-                  File(avatarFilePath!),
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Image.asset(
-                    'assets/pfp.png',
-                    fit: BoxFit.cover,
-                  ),
-                )
-              : avatarUrl != null && avatarUrl!.isNotEmpty
-              ? Image.network(
-                  avatarUrl!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Image.asset(
-                    'assets/pfp.png',
-                    fit: BoxFit.cover,
-                  ),
-                )
-              : Image.asset(
-                  'assets/pfp.png',
-                  fit: BoxFit.cover,
-                ),
-        ),
+              // AVATAR
+              avatarFilePath != null && File(avatarFilePath!).existsSync()
+                  ? ClipOval(
+                      child: Image.file(
+                        File(avatarFilePath!),
+                        width: 100,
+                        height: 100,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            UserAvatar(avatarUrl: avatarUrl, size: 100),
+                      ),
+                    )
+                  : UserAvatar(avatarUrl: avatarUrl, size: 100),
 
         const SizedBox(height: 12),
 
