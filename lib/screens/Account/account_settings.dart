@@ -28,6 +28,8 @@ import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gender_selector.dart';
 import 'package:deer_bookclub_app/widgets/Fields/animated_text_area.dart';
 import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
+import 'package:deer_bookclub_app/models/interest_catalog.dart';
+import 'package:deer_bookclub_app/widgets/interests/interest_chips.dart';
 
 class AccountSettingsPage extends StatefulWidget{
   const AccountSettingsPage({
@@ -53,6 +55,10 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
   // Current avatar choice (default id, new cropped file, or existing URL)
   AvatarSelection _avatar = const AvatarSelection();
 
+  // Reading interests (same picker + rules as onboarding step 2)
+  final InterestSelection interests = InterestSelection();
+  Set<String> originalInterests = {};
+
   String? originalBio;
   String? originalUsername;
   String? originalGender;
@@ -73,6 +79,8 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
       _avatar.file != null ||
       (_avatar.defaultId != null && _avatar.defaultId != originalDefaultId);
 
+  bool get _interestsChanged => !interests.sameAs(originalInterests);
+
   // how to get session
   // final currentSession = Supabase.instance.client.auth.currentSession;
 
@@ -81,6 +89,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     super.initState();
     bioController.addListener(_checkForChanges);
     usernameController.addListener(_checkForChanges);
+    interests.addListener(_checkForChanges);
 
     loadProfile();
   }
@@ -97,10 +106,12 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     setState(() {
       usernameError = error;
       changesDetected = error == null &&
+          interests.isValidForSettings && // none, or at least 3
           (currentBio != originalBio ||
               currentUsername != originalUsername ||
               selectedGender != originalGender ||
-              _avatarChanged);
+              _avatarChanged ||
+              _interestsChanged);
     });
 
     print('PROFILE CHANGES: username=${currentUsername != originalUsername}, '
@@ -159,6 +170,13 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
       selectedGender = loadedGender;
 
       isLoadingProfile = true;
+
+      final loadedInterests = ((profile['interests'] as List?) ?? const [])
+          .map((e) => e.toString())
+          .toSet();
+      originalInterests = loadedInterests;
+      interests.setAll(loadedInterests);
+
       usernameController.text = loadedUsername;
       bioController.text = loadedBio;
 
@@ -223,6 +241,9 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
       if (avatarValue != null) {
         updates['avatar_url'] = avatarValue;
       }
+      if (_interestsChanged) {
+        updates['interests'] = interests.value.toList();
+      }
 
       print("SAVING PROFILE: $updates");
 
@@ -236,6 +257,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
         originalUsername = newUsername;
         originalBio = newBio ?? '';
         originalGender = selectedGender;
+        originalInterests = Set.of(interests.value);
         changesDetected = false;
       });
 
@@ -329,6 +351,8 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     bioController.removeListener(_checkForChanges);
     bioController.dispose();
     bioFocus.dispose();
+    interests.removeListener(_checkForChanges);
+    interests.dispose();
     usernameController.removeListener(_checkForChanges);
     usernameController.dispose();
     super.dispose();
@@ -422,6 +446,32 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                       ],
                     ),
                   ),
+                  CollapsibleField(
+                    title: "Reading Interests",
+                    type: "Arrow",
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'We use these to suggest bookclubs and people to follow.',
+                          style: GoogleFonts.figtree(
+                            fontSize: 13,
+                            color: const Color(0xFF7C7C7C),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        InterestChips(selection: interests, chipHeight: 38),
+                        const SizedBox(height: 16),
+                        Center(
+                          child: InterestCounter(
+                            selection: interests,
+                            emptyText: 'None picked',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                    ),
+                  ),
                   SettingsListItem(
                     title: "Connect to Goodreads",
                     onPressed: (){
@@ -486,7 +536,6 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     );
   }
 }
-
 class CreateBookPollPage extends StatefulWidget{
   const CreateBookPollPage({
     super.key,

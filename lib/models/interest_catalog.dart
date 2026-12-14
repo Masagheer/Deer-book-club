@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Static list of reading interests (genres, tropes, vibes) for onboarding.
 /// Stored in profiles.interests as stable ids (slugs), never as labels, so
 /// you can rename a label later without breaking saved data.
@@ -120,4 +122,38 @@ class InterestCatalog {
   };
 
   static bool isPopular(String id) => popular.any((i) => i.id == id);
+}
+
+/// The picked interest ids (in pick order). Shared by onboarding, the "More"
+/// overlay and account settings, so the rules live in one place.
+class InterestSelection extends ValueNotifier<Set<String>> {
+  InterestSelection([Iterable<String>? initial])
+      : super(<String>{...?initial});
+
+  static const min = 3;
+  static const max = 12;
+
+  int get count => value.length;
+  bool get hasEnough => count >= min;
+
+  /// Settings allows "none" (skipped onboarding) or at least [min].
+  bool get isValidForSettings => count == 0 || hasEnough;
+
+  bool sameAs(Set<String> other) =>
+      value.length == other.length && value.containsAll(other);
+
+  void setAll(Iterable<String> ids) => value = <String>{...ids};
+
+  /// Returns false when the [max] cap blocked the tap.
+  bool toggle(String id) {
+    final next = Set<String>.of(value);
+    if (next.contains(id)) {
+      next.remove(id);
+    } else {
+      if (next.length >= max) return false;
+      next.add(id);
+    }
+    value = next;
+    return true;
+  }
 }

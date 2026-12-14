@@ -7,12 +7,24 @@ import 'package:deer_bookclub_app/widgets/buttons/selectable_chip.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
+/// Toggles an interest with a tiny haptic tick and a message at the cap.
+void toggleInterest(
+    BuildContext context, InterestSelection selection, String id) {
+  HapticFeedback.selectionClick();
+  if (!selection.toggle(id)) {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+        content: Text('You can pick up to ${InterestSelection.max}.'),
+      ));
+  }
+}
+
 /// "More" overlay: every extra genre / trope / vibe, grouped in sections.
-/// It shares [picked] with the page, so selections show up there instantly.
+/// It edits the same [selection] as the page behind it.
 Future<void> showMoreInterestsSheet(
   BuildContext context, {
-  required ValueNotifier<Set<String>> picked,
-  required bool Function(String id) onToggle,
+  required InterestSelection selection,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -24,15 +36,13 @@ Future<void> showMoreInterestsSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
     ),
-    builder: (_) => _MoreInterestsSheet(picked: picked, onToggle: onToggle),
+    builder: (_) => _MoreInterestsSheet(selection: selection),
   );
 }
 
 class _MoreInterestsSheet extends StatelessWidget {
-  final ValueNotifier<Set<String>> picked;
-  final bool Function(String id) onToggle;
-
-  const _MoreInterestsSheet({required this.picked, required this.onToggle});
+  final InterestSelection selection;
+  const _MoreInterestsSheet({required this.selection});
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +101,7 @@ class _MoreInterestsSheet extends StatelessWidget {
                 child: SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(22, 8, 22, 130 + bottomInset),
                   child: ValueListenableBuilder<Set<String>>(
-                    valueListenable: picked,
+                    valueListenable: selection,
                     builder: (context, selected, _) => Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -113,10 +123,8 @@ class _MoreInterestsSheet extends StatelessWidget {
                                   height: 40,
                                   horizontalPadding: 14,
                                   selected: selected.contains(item.id),
-                                  onTap: () {
-                                    HapticFeedback.selectionClick();
-                                    onToggle(item.id);
-                                  },
+                                  onTap: () =>
+                                      toggleInterest(context, selection, item.id),
                                 ),
                             ],
                           ),
@@ -143,9 +151,11 @@ class _MoreInterestsSheet extends StatelessWidget {
                 ),
               ),
               child: ValueListenableBuilder<Set<String>>(
-                valueListenable: picked,
+                valueListenable: selection,
                 builder: (context, selected, _) => AnimatedGradientButton(
-                  label: selected.isEmpty ? 'Done' : 'Done · ${selected.length} picked',
+                  label: selected.isEmpty
+                      ? 'Done'
+                      : 'Done · ${selected.length} picked',
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ),

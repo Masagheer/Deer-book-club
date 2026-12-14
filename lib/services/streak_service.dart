@@ -147,4 +147,14 @@ class StreakService {
       );
     }).toList();
   }
+
+  static Future<int> clubAcorns(String clubId) async {
+    try {
+      final res = await _db.rpc('club_acorns', params: {'p_club': clubId});
+      return (res as num?)?.toInt() ?? 0;
+    } catch (e) {
+      debugPrint('CLUB ACORNS ERROR: $e');
+      return 0;
+    }
+  }
 }

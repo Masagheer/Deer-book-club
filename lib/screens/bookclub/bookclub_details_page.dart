@@ -40,6 +40,7 @@ import 'completion/past_book_page.dart';
 import 'completion/past_books_section.dart';
 import 'completion/add_past_book_page.dart';
 import 'completion/past_books_cache.dart';
+import 'package:deer_bookclub_app/services/streak_service.dart';
 //I get an error: target of URI doesnt exist: package:deer_bookclub_app/screens/completion/past_book_cache.dart
 class BookclubDetailsPage extends StatefulWidget {
   final String bookclubId;
@@ -95,6 +96,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   bool _liveBooks = false;
   bool _prompting = false;
   bool _pastCacheShown = false;
+  int clubAcorns = 0;
 
   @override
   void initState() {
@@ -104,6 +106,9 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     loadCurrentBook();
     _loadPastBooks();
     _watchClub();
+    StreakService.clubAcorns(widget.bookclubId).then((v) {
+      if (mounted) setState(() => clubAcorns = v);
+    });
 
     // WidgetsBinding.instance.addPostFrameCallback((_) {
     //   if (mounted) {
@@ -1139,12 +1144,17 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                         label: "Members",
                                       ),
 
+                                  // StatItem(
+                                  //   number: formatDate(
+                                  //     bookclub!['created_at']
+                                  //         as String?,
+                                  //   ),
+                                  //   label: "Created",
+                                  // ),
+
                                   StatItem(
-                                    number: formatDate(
-                                      bookclub!['created_at']
-                                          as String?,
-                                    ),
-                                    label: "Created",
+                                    number: clubAcorns.toString(),
+                                    label: "Acorns",
                                   ),
                                 ],
                               ),
