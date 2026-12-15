@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:google_fonts/google_fonts.dart';
 // import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'bookclubs_page.dart';
@@ -9,6 +10,7 @@ import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/services/image_crop_service.dart';
+import 'package:deer_bookclub_app/widgets/social/social_links_editor.dart';
 
 class CreateNewBookclubPage extends StatefulWidget {
   const CreateNewBookclubPage({super.key});
@@ -28,6 +30,10 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
   String? bookclubBio;
 
   String? nameError;
+
+  // social media links
+  List<String> socialLinks = [];
+  bool socialInvalid = false;
 
   @override
   void initState() {
@@ -64,6 +70,7 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
             'bio': bio.isEmpty ? null : bio,
             'image_url': null,
             'owner_id': user.id,
+            'social_links': socialLinks,
           })
           .select('id')
           .single();
@@ -130,6 +137,13 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
     final error = _validateName(bookclubNameController.text);
     if (error != null) {
       setState(() => nameError = error);
+      return;
+    }
+
+    if (socialInvalid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('One of your social links isn\'t a valid link.')),
+      );
       return;
     }
 
@@ -213,7 +227,24 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
                     //   label: "Bookclub Bio(optional)",
                     //   height: 100,
                     // ),
-                    const SizedBox(height: 20),
+                    // const SizedBox(height: 20),
+                    const SizedBox(height: 28),
+                    Text('Social links (recommended)',
+                        style: GoogleFonts.breeSerif(fontSize: 16)),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Members can\'t chat inside the app, so add the places your club talks: WhatsApp, Discord, Instagram, X, anything.',
+                      style: GoogleFonts.figtree(fontSize: 12, color: const Color(0xFFA2A2A2)),
+                    ),
+                    const SizedBox(height: 14),
+                    SocialLinksEditor(
+                      initialLinks: socialLinks,
+                      onChanged: (links, invalid) {
+                        socialLinks = links;
+                        socialInvalid = invalid;
+                      },
+                    ),
+                    const SizedBox(height: 8),
 
                     // CTA Button
                     GradientButton(

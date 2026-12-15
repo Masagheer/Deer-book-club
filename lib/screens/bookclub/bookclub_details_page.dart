@@ -41,6 +41,7 @@ import 'completion/past_books_section.dart';
 import 'completion/add_past_book_page.dart';
 import 'completion/past_books_cache.dart';
 import 'package:deer_bookclub_app/services/streak_service.dart';
+import 'package:deer_bookclub_app/widgets/social/social_links_row.dart';
 //I get an error: target of URI doesnt exist: package:deer_bookclub_app/screens/completion/past_book_cache.dart
 class BookclubDetailsPage extends StatefulWidget {
   final String bookclubId;
@@ -84,6 +85,9 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
   bool get _hasRules =>
       rules_enabled && List.from(bookclub?['rules'] ?? []).isNotEmpty;
+
+  List<String> get _socialLinks =>
+    List<String>.from(bookclub?['social_links'] ?? []);
 
   // join
   String? _joinStatus;
@@ -585,9 +589,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
       final clubResponse = await supabase
           .from('bookclubs')
-          .select(
-            'id, name, bio, image_url, owner_id, created_at, rules_enabled, rules',
-          )
+          .select('id, name, bio, image_url, owner_id, created_at, rules_enabled, rules, social_links')
           .eq('id', widget.bookclubId)
           .maybeSingle();
 
@@ -1104,6 +1106,13 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                 onOwnerTap: () => openProfile(context, bookclub!['owner_id'] as String?),
                                 
                               ),
+
+                              // social media links row (only if member and links exist)
+
+                              if (isMember && _socialLinks.isNotEmpty) ...[
+                                SocialLinksRow(links: _socialLinks),
+                                const SizedBox(height: 20),
+                              ],
 
                               // ------------------------------------------------
                               // STATS

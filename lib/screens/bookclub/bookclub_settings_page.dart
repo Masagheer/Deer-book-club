@@ -29,6 +29,7 @@ import 'package:deer_bookclub_app/services/join_request_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/widgets/social/social_links_editor.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
   final String bookclubId;
@@ -72,6 +73,11 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   List<String> originalRules = [];
   List<bool> ruleValidation = [];
   List<TextEditingController> ruleControllers = [];
+
+  // social media links
+  List<String> socialLinks = [];
+  List<String> originalSocialLinks = [];
+  bool socialInvalid = false;
 
   String? nameError;
 
@@ -125,15 +131,18 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     final hasRuleValidationError =
         rulesEnabled == true && ruleValidation.contains(false);
 
-    final newChangesDetected =
-        currentName != originalName ||
-        currentBio != originalBio ||
-        rulesChanged ||
-        rulesEnabled != originalRulesEnabled ||
-        selectedBookclubImage != null;
+    final socialChanged = !listEquals(socialLinks, originalSocialLinks);
 
-    final finalChangesDetected =
-        newChangesDetected && !hasRuleValidationError && !missing && error == null;
+    final newChangesDetected =
+      currentName != originalName ||
+      currentBio != originalBio ||
+      rulesChanged ||
+      socialChanged ||
+      rulesEnabled != originalRulesEnabled ||
+      selectedBookclubImage != null;
+
+    final finalChangesDetected = newChangesDetected &&
+      !hasRuleValidationError && !missing && error == null && !socialInvalid;
 
     if (changesDetected != finalChangesDetected ||
         nameError != error ||
@@ -150,7 +159,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     try {
       final bookclub = await Supabase.instance.client
           .from('bookclubs')
-          .select('name, bio, image_url, rules_enabled, rules')
+          .select('name, bio, image_url, rules_enabled, rules, social_links')
           .eq('id', widget.bookclubId)
           .single();
 
@@ -159,6 +168,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       final loadedImageUrl = bookclub['image_url'] as String?;
       final loadedRulesEnabled = bookclub['rules_enabled'] as bool?;
       final loadedRules = List<String>.from(bookclub['rules'] ?? []);
+      final loadedSocial = List<String>.from(bookclub['social_links'] ?? []);
 
       print('BOOKCLUB LOADED: $bookclub');
 
@@ -170,6 +180,8 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
       originalRules = List<String>.from(loadedRules);
       rules = List<String>.from(loadedRules);
+      originalSocialLinks = List<String>.from(loadedSocial);
+      socialLinks = List<String>.from(loadedSocial);
 
       ruleControllers = rules
         .map((rule) => TextEditingController(text: rule))
@@ -247,7 +259,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     }
   }
 
-    Future<void> _saveChanges() async {
+  Future<void> _saveChanges() async {
     if (isSaving) return;
     setState(() => isSaving = true);
 
@@ -271,6 +283,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         'bio': bioController.text.trim(),
         'rules_enabled': rulesEnabled,
         'rules': cleanRules,
+        'social_links': socialLinks,
       };
 
       String? imageUrl;
@@ -321,6 +334,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         'rules': cleanRules,
         'member_count': 0,
         'can_edit': true,
+        'social_links': socialLinks,
       };
 
       await _localStorage.saveBookclub(widget.bookclubId, savedBookclub);
@@ -349,6 +363,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         selectedBookclubImage = null;
         changesDetected = false;
         originalRules = cleanRules;
+        originalSocialLinks = List<String>.from(socialLinks);
       });
 
       Navigator.pop(context, 'updated');
@@ -659,6 +674,23 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                         ),
                         SizedBox(height: 20,),
                       ],
+                    ),
+                  ),
+                  CollapsibleField(
+                    title: "Social Links",
+                    type: "Arrow",
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 10, bottom: 10),
+                      child: isLoadingBookclub
+                          ? const SizedBox.shrink()
+                          : SocialLinksEditor(
+                              initialLinks: socialLinks, // always the current list, so collapsing never loses edits
+                              onChanged: (links, invalid) {
+                                socialLinks = links;
+                                socialInvalid = invalid;
+                                _checkForChanges();
+                              },
+                            ),
                     ),
                   ),
                   // SettingsListItem(
