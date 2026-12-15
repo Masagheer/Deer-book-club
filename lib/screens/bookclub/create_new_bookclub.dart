@@ -70,12 +70,24 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
             'bio': bio.isEmpty ? null : bio,
             'image_url': null,
             'owner_id': user.id,
-            'social_links': socialLinks,
+            // 'social_links': socialLinks,
           })
           .select('id')
           .single();
 
       final bookclubId = bookclub['id'] as String;
+
+      if (socialLinks.isNotEmpty) {
+        try {
+          await Supabase.instance.client.from('bookclub_social_links').insert([
+            for (int i = 0; i < socialLinks.length; i++)
+              {'bookclub_id': bookclubId, 'url': socialLinks[i], 'position': i},
+          ]);
+        } catch (e) {
+          // the club exists already, so a links failure must not fail the whole create
+          debugPrint('SOCIAL LINKS INSERT ERROR: $e');
+        }
+      }
 
       // 2. Upload the image if the user selected one
       if (selectedImage != null) {

@@ -42,6 +42,9 @@ import 'completion/add_past_book_page.dart';
 import 'completion/past_books_cache.dart';
 import 'package:deer_bookclub_app/services/streak_service.dart';
 import 'package:deer_bookclub_app/widgets/social/social_links_row.dart';
+
+import 'package:deer_bookclub_app/services/social_links_service.dart';
+import 'package:deer_bookclub_app/widgets/social/social_widgets.dart';
 //I get an error: target of URI doesnt exist: package:deer_bookclub_app/screens/completion/past_book_cache.dart
 class BookclubDetailsPage extends StatefulWidget {
   final String bookclubId;
@@ -102,6 +105,11 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   bool _pastCacheShown = false;
   int clubAcorns = 0;
 
+  // social links
+  List<SocialLink> socialLinks = [];
+  bool _showSocialOnOpen = false;
+  bool _welcomeRunning = false;
+
   @override
   void initState() {
     super.initState();
@@ -110,9 +118,11 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     loadCurrentBook();
     _loadPastBooks();
     _watchClub();
+    _loadSocialLinks();
     StreakService.clubAcorns(widget.bookclubId).then((v) {
       if (mounted) setState(() => clubAcorns = v);
     });
+
 
     // WidgetsBinding.instance.addPostFrameCallback((_) {
     //   if (mounted) {
@@ -423,6 +433,60 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     super.dispose();
   }
 
+  Future<void> _loadSocialLinks() async {
+    final cached = await SocialLinksService.cached(widget.bookclubId);
+    if (mounted && cached.isNotEmpty && socialLinks.isEmpty) {
+      setState(() => socialLinks = cached);
+    }
+    try {
+      final fresh = await SocialLinksService.load(widget.bookclubId);
+      if (!mounted) return;
+      setState(() => socialLinks = fresh);
+    } catch (e) {
+      debugPrint('SOCIAL LINKS ERROR: $e'); // offline: the saved list stays
+    }
+  }
+
+  /// Rules popup first (if there are rules), then the social media popup.
+  Future<void> _runWelcomePopups({required bool rules, required bool social}) async {
+    if (_welcomeRunning || (!rules && !social)) return;
+    _welcomeRunning = true;
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || bookclub == null) return;
+
+      if (rules && _hasRules) {
+        try {
+          await supabase.rpc('mark_rules_seen',
+              params: {'p_bookclub_id': widget.bookclubId});
+        } catch (e) {
+          debugPrint('MARK RULES SEEN ERROR: $e');
+        }
+        if (!mounted) return;
+        await showBookclubRulesPopup(context); // waits until it is closed
+      }
+
+      if (!mounted || !social) return;
+      await _loadSocialLinks();
+      if (!mounted || socialLinks.isEmpty) return; // nothing to show yet
+
+      try {
+        await supabase.rpc('mark_social_seen',
+            params: {'p_bookclub_id': widget.bookclubId});
+      } catch (e) {
+        debugPrint('MARK SOCIAL SEEN ERROR: $e');
+      }
+      if (!mounted) return;
+      await showSocialJoinPopup(
+        context,
+        bookclubName: bookclub!['name'] as String,
+        links: socialLinks,
+      );
+    } finally {
+      _welcomeRunning = false;
+    }
+  }
+
   // ================================================================
   // COMPLETED BOOKS + LIVE UPDATES
   // ================================================================
@@ -612,7 +676,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
       final membershipResponse = await supabase
         .from('bookclub_members')
-        .select('role, rules_seen')
+        .select('role, rules_seen, social_seen')
         .eq('bookclub_id', widget.bookclubId)
         .eq('user_id', user.id)
         .eq('status', 'active')
@@ -625,6 +689,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       _showRulesOnOpen = userIsMember &&
           role != 'owner' &&
           ((membershipResponse?['rules_seen'] as bool?) == false);
+
+      _showSocialOnOpen = userIsMember &&
+        role != 'owner' &&
+        ((membershipResponse?['social_seen'] as bool?) == false);
 
       debugPrint('MEMBERSHIP ROLE: $role, rules_seen: ${membershipResponse?['rules_seen']}');
 
@@ -746,18 +814,12 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         rules_enabled = bookclub!['rules_enabled'] as bool? ?? false;
       });
 
-      if (_showRulesOnOpen) {
+      if (_showRulesOnOpen || _showSocialOnOpen) {
+        final rules = _showRulesOnOpen;
+        final social = _showSocialOnOpen;
         _showRulesOnOpen = false;
-        WidgetsBinding.instance.addPostFrameCallback((_) async {
-          if (!mounted || bookclub == null || !_hasRules) return;
-          showBookclubRulesPopup(context);
-          try {
-            await supabase.rpc('mark_rules_seen',
-                params: {'p_bookclub_id': widget.bookclubId});
-          } catch (e) {
-            debugPrint('MARK RULES SEEN ERROR: $e');
-          }
-        });
+        _showSocialOnOpen = false;
+        _runWelcomePopups(rules: rules, social: social);
       }
    
     } on PostgrestException catch (error) {
@@ -969,16 +1031,16 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   // RULES POPUP
   // ================================================================
 
-  void showBookclubRulesPopup(BuildContext context) {
+  Future<void> showBookclubRulesPopup(BuildContext context) {
     final String imageUrl = bookclub!['image_url'];
-    showModalBottomSheet(
+    return showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) {
         return BookclubRulesPopup(
-          imageUrl: imageUrl, 
-          rules: List<String>.from(bookclub!['rules'] ?? [])
+          imageUrl: imageUrl,
+          rules: List<String>.from(bookclub!['rules'] ?? []),
         );
       },
     );
@@ -1109,10 +1171,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
                               // social media links row (only if member and links exist)
 
-                              if (isMember && _socialLinks.isNotEmpty) ...[
-                                SocialLinksRow(links: _socialLinks),
-                                const SizedBox(height: 20),
-                              ],
+                              // if (isMember && _socialLinks.isNotEmpty) ...[
+                              //   SocialLinksRow(links: _socialLinks),
+                              //   const SizedBox(height: 20),
+                              // ],
 
                               // ------------------------------------------------
                               // STATS
@@ -1176,6 +1238,23 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                               ),
 
                               const SizedBox(height: 15),
+
+                              if (isMember) ...[
+                                SocialEntryCard(
+                                  links: socialLinks,
+                                  onTap: () async {
+                                    await showSocialSheet(
+                                      context,
+                                      bookclubId: widget.bookclubId,
+                                      bookclubName: bookclub!['name'] as String,
+                                      initial: socialLinks,
+                                      canManage: canEdit, // owner/admin only, enforced again by the database
+                                    );
+                                    if (mounted) _loadSocialLinks();
+                                  },
+                                ),
+                                const SizedBox(height: 24),
+                              ],
 
                               // ------------------------------------------------
                               // CURRENT BOOK
