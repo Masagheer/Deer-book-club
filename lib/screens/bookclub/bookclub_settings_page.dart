@@ -326,7 +326,6 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         'rules': cleanRules,
         'member_count': 0,
         'can_edit': true,
-        // 'social_links': socialLinks,
       };
 
       await _localStorage.saveBookclub(widget.bookclubId, savedBookclub);
@@ -355,7 +354,6 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         selectedBookclubImage = null;
         changesDetected = false;
         originalRules = cleanRules;
-        // originalSocialLinks = List<String>.from(socialLinks);
       });
 
       Navigator.pop(context, 'updated');

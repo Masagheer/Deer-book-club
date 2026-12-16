@@ -9,6 +9,7 @@ import 'package:deer_bookclub_app/screens/Notificcations/notifications.dart';
 import 'package:deer_bookclub_app/screens/account/other_account.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
+import 'package:deer_bookclub_app/services/account_switcher.dart';
 
 
 // lets us open pages from outside a widget (when a notification is tapped)
@@ -21,10 +22,22 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // connect to supabase database
+  // await Supabase.initialize(
+  //   url: 'https://jilzlknrrtipfxkxijqg.supabase.co',
+  //   publishableKey: 'sb_publishable_XRAqMRYvKgltMmPy9qZHxA_UzpdWsz0',
+  // );
+
+  // connect to supabase database
+  const supabaseUrl = 'https://jilzlknrrtipfxkxijqg.supabase.co';
+  const supabaseKey = 'sb_publishable_XRAqMRYvKgltMmPy9qZHxA_UzpdWsz0';
+
   await Supabase.initialize(
-    url: 'https://jilzlknrrtipfxkxijqg.supabase.co',
-    publishableKey: 'sb_publishable_XRAqMRYvKgltMmPy9qZHxA_UzpdWsz0',
+    url: supabaseUrl,
+    publishableKey: supabaseKey,
   );
+
+  // remembers signed-in accounts (must come after initialize)
+  await AccountSwitcher.instance.init(url: supabaseUrl, anonKey: supabaseKey);
 
   // phone notifications
   await AppNotifier.init(
@@ -35,30 +48,34 @@ Future<void> main() async {
     },
   );
 
-  // start listening when logged in, stop when logged out
+  // restart notifications whenever the account changes.
+  // This also runs for a user who is already logged in when the app opens.
+  String? notifierUserId;
+  Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+    final userId = data.session?.user.id;
+    if (userId == null) {
+      AppNotifier.stop();
+      DeepLinkService.homeReady = false; // logged out: links wait for the next login
+    } else if (userId != notifierUserId) {
+      AppNotifier.stop(); // drop the previous account's notifications
+      AppNotifier.start();
+    }
+    notifierUserId = userId;
+  });
+
   // Supabase.instance.client.auth.onAuthStateChange.listen((data) {
   //   if (data.session != null) {
   //     AppNotifier.start();
-  //     // give your login flow a moment to land on the home page first
-  //     Future.delayed(const Duration(milliseconds: 800), DeepLinkService.openPending);
   //   } else {
   //     AppNotifier.stop();
+  //     DeepLinkService.homeReady = false; // logged out: links wait for the next login
   //   }
   // });
 
-  Supabase.instance.client.auth.onAuthStateChange.listen((data) {
-    if (data.session != null) {
-      AppNotifier.start();
-    } else {
-      AppNotifier.stop();
-      DeepLinkService.homeReady = false; // logged out: links wait for the next login
-    }
-  });
-
-  // already logged in when the app opens
-  if (Supabase.instance.client.auth.currentUser != null) {
-    AppNotifier.start();
-  }
+  // // already logged in when the app opens
+  // if (Supabase.instance.client.auth.currentUser != null) {
+  //   AppNotifier.start();
+  // }
 
   SystemChrome.setEnabledSystemUIMode(
     SystemUiMode.immersiveSticky,

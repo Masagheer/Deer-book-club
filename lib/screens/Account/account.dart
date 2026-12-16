@@ -7,7 +7,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'account_settings.dart';
 import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
-import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
+import 'package:deer_bookclub_app/widgets/headers/account_header.dart';
+import 'package:deer_bookclub_app/services/account_switcher.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
@@ -47,6 +48,7 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
 
     print('🔥 initState called');
     loadProfile();
+    AccountSwitcher.instance.refreshUnread();
   }
 
   Future<void> loadProfile() async {
@@ -146,7 +148,19 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
                 bottom: 140,
               ),
 
-              child: Column(
+              // fades and slides the profile in
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 450),
+                curve: Curves.easeOutCubic,
+                builder: (context, t, child) => Opacity(
+                  opacity: t,
+                  child: Transform.translate(
+                    offset: Offset(0, 16 * (1 - t)),
+                    child: child,
+                  ),
+                ),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
 
@@ -255,6 +269,7 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
                   
                 ],
               ),
+              ),
             ),
           ),
 
@@ -273,15 +288,11 @@ class _AccountDetailsState extends State<AccountDetailsPage>{
           ),
 
           // HEADER
-          GoBackHeaderTab(
-            pageName: "Account",
-            goBackLabel: "Go Back",
-            onPressed: () {
-              // Navigator.pop(context);
+          AccountHeader(
+            onBack: () {
               Navigator.push(context, MaterialPageRoute(builder: (context) => HomePage()));
             },
-            icon: 'assets/svgs/gear.svg',
-            onIconPressed: () async {
+            onSettings: () async {
               final online = await NetworkGuard.ensureOnline(
                 context,
                 message: 'You\'re not connected to the internet.',
