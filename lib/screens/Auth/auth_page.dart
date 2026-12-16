@@ -19,9 +19,16 @@ const _kRememberMeKey = 'remember_me';
 enum UsernameStatus { idle, checking, available, taken }
 
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key, this.startOnRegister = false});
+  const AuthPage({
+    super.key,
+    this.startOnRegister = false,
+    this.addingAccount = false,
+  });
 
   final bool startOnRegister;
+
+  /// True when opened from "Add Account" while someone is already signed in.
+  final bool addingAccount;
 
   /// Call once in main() right after Supabase.initialize().
   /// Supabase persists sessions by default; if the user unticked
@@ -88,7 +95,7 @@ class _AuthPageState extends State<AuthPage>
     });
 
     // Existing session → straight to the homepage (same as old LoginPage)
-    if (_db.auth.currentSession != null) {
+    if (!widget.addingAccount && _db.auth.currentSession != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         Navigator.pushAndRemoveUntil(
@@ -484,7 +491,9 @@ class _AuthPageState extends State<AuthPage>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Welcome to\nDeer Bookclub',
+          widget.addingAccount
+              ? 'Add another\naccount'
+              : 'Welcome to\nDeer Bookclub',
           style: GoogleFonts.breeSerif(
             fontSize: titleSize,
             height: 1.18,
@@ -493,7 +502,9 @@ class _AuthPageState extends State<AuthPage>
         ),
         const SizedBox(height: 8),
         Text(
-          'Your next favourite story is better shared.',
+          widget.addingAccount
+              ? 'Log in or register. You can switch back anytime.'
+              : 'Your next favourite story is better shared.',
           style: GoogleFonts.figtree(
             fontSize: 15,
             color: const Color(0xFF7C7C7C),
@@ -636,7 +647,9 @@ class _AuthPageState extends State<AuthPage>
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: LayoutBuilder(
+        child: Stack(
+          children: [
+            LayoutBuilder(
           builder: (context, c) {
             // ── Responsive sizing ─────────────────────────────────────────
             // c.maxHeight is the usable height (like 100vh minus system bars).
@@ -924,6 +937,18 @@ class _AuthPageState extends State<AuthPage>
               ),
             );
           },
+        ),
+            if (widget.addingAccount)
+              Positioned(
+                top: 4,
+                right: 8,
+                child: IconButton(
+                  tooltip: 'Cancel',
+                  onPressed: () => Navigator.maybePop(context),
+                  icon: const Icon(Icons.close_rounded, color: kHintGrey),
+                ),
+              ),
+          ],
         ),
       ),
     );

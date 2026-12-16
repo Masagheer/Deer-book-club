@@ -52,6 +52,34 @@ class _HomePageState extends State<HomePage> {
   // get username of current user
   final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
 
+  // Whose library this screen shows. Captured once, so a save that happens
+  // while switching accounts can't land in the other account's library.
+  final String _userId =
+      Supabase.instance.client.auth.currentUser?.id ?? 'guest';
+
+  String get _pathsKey => 'deerbooks_$_userId';
+  String get _metadataKey => 'deerbooks_metadata_$_userId';
+
+  Future<Directory> _userBooksDirectory() async {
+    final dir = await getApplicationDocumentsDirectory();
+    return Directory('${dir.path}/deerbooks/users/$_userId')
+        .create(recursive: true);
+  }
+
+  // Books added before accounts were separated belong to whoever opens the
+  // app first. Their files stay where they are.
+  Future<void> _claimOldLibrary(SharedPreferences prefs) async {
+    final old = prefs.getStringList('deerbooks_metadata');
+    if (old == null || _userId == 'guest') return;
+    if (!prefs.containsKey(_metadataKey)) {
+      await prefs.setStringList(_metadataKey, old);
+      await prefs.setStringList(
+          _pathsKey, prefs.getStringList('deerbooks') ?? []);
+    }
+    await prefs.remove('deerbooks_metadata');
+    await prefs.remove('deerbooks');
+  }
+
   // Shared "hold to edit/delete" state — see library_edit_controller.dart.
   final LibraryEditController _editController = LibraryEditController();
 
@@ -125,10 +153,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<String?> _saveEpubLocally(String originalPath) async {
-    final dir = await getApplicationDocumentsDirectory();
+    final booksDirectory = await _userBooksDirectory();
     final fileName = originalPath.split('/').last;
-    final newPath = '${dir.path}/deerbooks/$fileName';
-    await Directory('${dir.path}/deerbooks').create(recursive: true);
+    final newPath = '${booksDirectory.path}/$fileName';
     final newFile = await File(originalPath).copy(newPath);
     return newFile.path;
   }
@@ -183,9 +210,7 @@ class _HomePageState extends State<HomePage> {
 
     String? coverPath;
     if (book.CoverImage != null) {
-      final directory = await getApplicationDocumentsDirectory();
-      final booksDirectory = Directory('${directory.path}/deerbooks');
-      await booksDirectory.create(recursive: true);
+      final booksDirectory = await _userBooksDirectory();
       final fileName = path.split('/').last.replaceAll('.epub', '');
       final coverFile =
           File('${booksDirectory.path}/${fileName}_cover.jpg');
@@ -274,8 +299,8 @@ class _HomePageState extends State<HomePage> {
 
     final prefs = await SharedPreferences.getInstance();
 
-    final savedBooks =
-        prefs.getStringList('deerbooks_metadata') ?? [];
+    await _claimOldLibrary(prefs);
+    final savedBooks = prefs.getStringList(_metadataKey) ?? [];
 
     print(
       "🟡 METADATA: SharedPreferences contains "
@@ -294,11 +319,11 @@ class _HomePageState extends State<HomePage> {
   Future<void> _persist(List<Book> updatedBooks) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
-      'deerbooks',
+      _pathsKey,
       updatedBooks.map((b) => b.path).toList(),
     );
     await prefs.setStringList(
-      'deerbooks_metadata',
+      _metadataKey,
       updatedBooks.map((b) => jsonEncode(b.toJson())).toList(),
     );
   }
@@ -344,9 +369,7 @@ class _HomePageState extends State<HomePage> {
     final index = books.indexWhere((b) => b.path == bookPath);
     if (index == -1) return;
 
-    final directory = await getApplicationDocumentsDirectory();
-    final booksDirectory = Directory('${directory.path}/deerbooks');
-    await booksDirectory.create(recursive: true);
+    final booksDirectory = await _userBooksDirectory();
     final fileName = bookPath.split('/').last.replaceAll('.epub', '');
     final coverFile =
         File('${booksDirectory.path}/${fileName}_cover.jpg');

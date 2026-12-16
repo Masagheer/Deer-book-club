@@ -124,7 +124,8 @@ class _SwitchSheetState extends State<_SwitchSheet>
   void _addAccount() {
     final navigator = Navigator.of(context);
     navigator.pop();
-    navigator.push(MaterialPageRoute(builder: (_) => AuthPage()));
+    navigator.push(MaterialPageRoute(
+        builder: (_) => const AuthPage(addingAccount: true)));
   }
 
   Widget _entrance(int i, Widget child) {
