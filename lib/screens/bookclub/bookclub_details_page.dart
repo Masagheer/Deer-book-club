@@ -41,7 +41,6 @@ import 'completion/past_books_section.dart';
 import 'completion/add_past_book_page.dart';
 import 'completion/past_books_cache.dart';
 import 'package:deer_bookclub_app/services/streak_service.dart';
-import 'package:deer_bookclub_app/widgets/social/social_links_row.dart';
 
 import 'package:deer_bookclub_app/services/social_links_service.dart';
 import 'package:deer_bookclub_app/widgets/social/social_widgets.dart';
@@ -89,8 +88,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   bool get _hasRules =>
       rules_enabled && List.from(bookclub?['rules'] ?? []).isNotEmpty;
 
-  List<String> get _socialLinks =>
-    List<String>.from(bookclub?['social_links'] ?? []);
+  // List<String> get _socialLinks =>
+  //   List<String>.from(bookclub?['social_links'] ?? []);
 
   // join
   String? _joinStatus;
@@ -653,7 +652,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
       final clubResponse = await supabase
           .from('bookclubs')
-          .select('id, name, bio, image_url, owner_id, created_at, rules_enabled, rules, social_links')
+          .select('id, name, bio, image_url, owner_id, created_at, rules_enabled, rules')
           .eq('id', widget.bookclubId)
           .maybeSingle();
 
@@ -1248,7 +1247,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                       bookclubId: widget.bookclubId,
                                       bookclubName: bookclub!['name'] as String,
                                       initial: socialLinks,
-                                      canManage: canEdit, // owner/admin only, enforced again by the database
+                                      canManage: canEdit,
+                                      onChanged: (links) {
+                                        if (mounted) setState(() => socialLinks = links);
+                                      },
                                     );
                                     if (mounted) _loadSocialLinks();
                                   },

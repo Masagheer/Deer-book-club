@@ -159,7 +159,12 @@ class _PrimaryBtn extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool enabled;
-  const _PrimaryBtn({required this.label, required this.onPressed, this.enabled = true});
+  const _PrimaryBtn({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.enabled = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +190,7 @@ class _PrimaryBtn extends StatelessWidget {
 class _OutlineBtn extends StatelessWidget {
   final String label;
   final VoidCallback onPressed;
-  const _OutlineBtn(this.label, this.onPressed);
+  const _OutlineBtn(this.label, this.onPressed, {super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -216,6 +221,7 @@ Future<void> showSocialSheet(
   required String bookclubName,
   required List<SocialLink> initial,
   required bool canManage,
+  ValueChanged<List<SocialLink>>? onChanged,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -227,6 +233,7 @@ Future<void> showSocialSheet(
       bookclubName: bookclubName,
       initial: initial,
       canManage: canManage,
+      onChanged: onChanged,
     ),
   );
 }
@@ -238,12 +245,14 @@ class _SocialSheet extends StatefulWidget {
   final String bookclubName;
   final List<SocialLink> initial;
   final bool canManage;
+  final ValueChanged<List<SocialLink>>? onChanged;
 
   const _SocialSheet({
     required this.bookclubId,
     required this.bookclubName,
     required this.initial,
     required this.canManage,
+    this.onChanged,
   });
 
   @override
@@ -257,6 +266,9 @@ class _SocialSheetState extends State<_SocialSheet> {
     SocialPlatform.youtube, SocialPlatform.whatsapp, SocialPlatform.telegram,
     SocialPlatform.other,
   ];
+
+  static const _anim = Duration(milliseconds: 260);
+  static const _curve = Curves.easeOutCubic;
 
   late List<SocialLink> _links = widget.initial;
   _Mode _mode = _Mode.view;
@@ -290,6 +302,7 @@ class _SocialSheetState extends State<_SocialSheet> {
       final fresh = await SocialLinksService.load(widget.bookclubId);
       if (!mounted) return;
       setState(() => _links = fresh);
+      widget.onChanged?.call(fresh);
     } catch (e) {
       debugPrint('SOCIAL LINKS LOAD ERROR: $e'); // offline: keep what we have
     }
@@ -316,6 +329,7 @@ class _SocialSheetState extends State<_SocialSheet> {
         _mode = next;
         _busy = false;
       });
+      widget.onChanged?.call(fresh);
     } catch (e) {
       debugPrint('SOCIAL LINKS ERROR: $e');
       if (!mounted) return;
@@ -431,7 +445,12 @@ class _SocialSheetState extends State<_SocialSheet> {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
-            child: _body(),
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 240),
+              curve: _curve,
+              alignment: Alignment.topCenter,
+              child: _body(),
+            ),
           ),
         ),
       ),
@@ -441,15 +460,14 @@ class _SocialSheetState extends State<_SocialSheet> {
   Widget _body() {
     switch (_mode) {
       case _Mode.view:
-        return _viewBody();
       case _Mode.manage:
-        return _manageBody();
+        return _listBody(); // same widget for both, so it animates between them
       case _Mode.pick:
-        return _pickBody();
+        return KeyedSubtree(key: const ValueKey('pick'), child: _pickBody());
       case _Mode.form:
-        return _formBody();
+        return KeyedSubtree(key: const ValueKey('form'), child: _formBody());
       case _Mode.confirmDelete:
-        return _deleteBody();
+        return KeyedSubtree(key: const ValueKey('delete'), child: _deleteBody());
     }
   }
 
@@ -525,38 +543,6 @@ class _SocialSheetState extends State<_SocialSheet> {
 
   Widget _divider() => Divider(height: 1, color: Colors.black.withOpacity(0.06));
 
-  // ---- view ----
-
-  Widget _viewBody() {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _header('Connect with us',
-            'Find ${widget.bookclubName} on other platforms. Links open outside the app.'),
-        _noticeBar(),
-        if (_links.isEmpty)
-          _emptyState()
-        else ...[
-          _countRow(),
-          Flexible(
-            child: ListView.separated(
-              shrinkWrap: true,
-              padding: EdgeInsets.zero,
-              itemCount: _links.length,
-              separatorBuilder: (_, __) => _divider(),
-              itemBuilder: (_, i) => _LinkTile(link: _links[i], onTap: () => _open(_links[i])),
-            ),
-          ),
-        ],
-        if (widget.canManage) ...[
-          const SizedBox(height: 16),
-          _OutlineBtn('Manage links', () => _go(_Mode.manage)),
-        ],
-      ],
-    );
-  }
-
   Widget _emptyState() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
@@ -582,77 +568,237 @@ class _SocialSheetState extends State<_SocialSheet> {
     );
   }
 
-  // ---- manage ----
+  // ---- view + manage (one animated list) ----
 
-  Widget _manageBody() {
+  static Widget _leftLayout(Widget? current, List<Widget> previous) => Stack(
+        alignment: Alignment.centerLeft,
+        children: [...previous, if (current != null) current],
+      );
+
+  static Widget _topLeftLayout(Widget? current, List<Widget> previous) => Stack(
+        alignment: Alignment.topLeft,
+        children: [...previous, if (current != null) current],
+      );
+
+  static Widget _rightLayout(Widget? current, List<Widget> previous) => Stack(
+        alignment: Alignment.centerRight,
+        children: [...previous, if (current != null) current],
+      );
+
+  Widget _listHeader(bool managing) {
+    final title = managing ? 'Manage links' : 'Connect with us';
+    final subtitle = managing
+        ? 'Add links or change the order members see them in.'
+        : 'Find ${widget.bookclubName} on other platforms. Links open outside the app.';
+
     return Column(
-      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _header('Manage links', 'Add links or change the order members see them in.',
-            onBack: () => _go(_Mode.view)),
-        _noticeBar(),
-        if (_links.isNotEmpty) _countRow(hint: false),
-        Flexible(
-          child: ListView.separated(
-            shrinkWrap: true,
-            padding: EdgeInsets.zero,
-            itemCount: _links.length,
-            separatorBuilder: (_, __) => _divider(),
-            itemBuilder: (_, i) => _manageRow(i),
-          ),
+        Row(
+          children: [
+            AnimatedSize(
+              duration: _anim,
+              curve: _curve,
+              alignment: Alignment.centerLeft,
+              child: managing
+                  ? GestureDetector(
+                      onTap: () => _go(_Mode.view),
+                      behavior: HitTestBehavior.opaque,
+                      child: const Padding(
+                        padding: EdgeInsets.only(right: 8),
+                        child: Icon(Icons.chevron_left_rounded, size: 28, color: _C.ink),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                layoutBuilder: _leftLayout,
+                child: Text(title,
+                    key: ValueKey(title),
+                    style: GoogleFonts.breeSerif(fontSize: 24, color: _C.ink)),
+              ),
+            ),
+            GestureDetector(
+              onTap: () => Navigator.pop(context),
+              behavior: HitTestBehavior.opaque,
+              child: const Padding(
+                padding: EdgeInsets.all(4),
+                child: Icon(Icons.close_rounded, size: 22, color: _C.ink600),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          layoutBuilder: _topLeftLayout,
+          child: Text(subtitle,
+              key: ValueKey(subtitle),
+              style: GoogleFonts.figtree(fontSize: 14, height: 1.4, color: _C.ink600)),
         ),
         const SizedBox(height: 16),
-        _PrimaryBtn(label: 'Add a link', onPressed: () => _go(_Mode.pick), enabled: !_busy),
       ],
     );
   }
 
-  Widget _arrow(IconData icon, VoidCallback? onTap) {
-    return SizedBox(
-      width: 30,
-      child: onTap == null
-          ? null
-          : GestureDetector(
-              onTap: _busy ? null : onTap,
-              behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Icon(icon, size: 18, color: _C.ink600),
+  Widget _listBody() {
+    final managing = _mode == _Mode.manage;
+
+    return Column(
+      key: const ValueKey('list'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _listHeader(managing),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: _curve,
+          alignment: Alignment.topCenter,
+          child: _noticeBar(),
+        ),
+        if (_links.isEmpty)
+          _emptyState()
+        else ...[
+          _countRow(hint: !managing),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  for (int i = 0; i < _links.length; i++) _row(i, managing),
+                ],
               ),
             ),
+          ),
+        ],
+        if (widget.canManage) ...[
+          const SizedBox(height: 16),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: managing
+                ? _PrimaryBtn(
+                    key: const ValueKey('add'),
+                    label: 'Add a link',
+                    enabled: !_busy,
+                    onPressed: () => _go(_Mode.pick),
+                  )
+                : _OutlineBtn('Manage links', () => _go(_Mode.manage),
+                    key: const ValueKey('manage')),
+          ),
+        ],
+      ],
     );
   }
 
-  Widget _manageRow(int i) {
+  /// One row that is a plain list item in view mode and turns into a
+  /// manageable card (number, Edit, reorder) in manage mode.
+  Widget _row(int i, bool managing) {
     final l = _links[i];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 24,
-            child: Text((i + 1).toString().padLeft(2, '0'),
-                style: GoogleFonts.figtree(fontSize: 11, color: _C.grey)),
-          ),
-          SocialBadge(info: l.info, size: 34),
-          const SizedBox(width: 10),
-          Expanded(child: _LinkTitles(l)),
-          GestureDetector(
-            onTap: () => _startEdit(l),
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              child: Text('Edit',
-                  style: GoogleFonts.figtree(
-                      fontSize: 13, fontWeight: FontWeight.w600, color: _C.primary)),
+    final isLast = i == _links.length - 1;
+
+    return Column(
+      key: ValueKey(l.id),
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: managing ? null : () => _open(l),
+          child: AnimatedContainer(
+            duration: _anim,
+            curve: _curve,
+            padding: EdgeInsets.symmetric(
+                horizontal: managing ? 12 : 0, vertical: managing ? 8 : 10),
+            decoration: BoxDecoration(
+              color: managing ? _C.cream : _C.cream.withOpacity(0),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: managing ? _C.blush : _C.blush.withOpacity(0)),
+            ),
+            child: Row(
+              children: [
+                AnimatedSize(
+                  duration: _anim,
+                  curve: _curve,
+                  alignment: Alignment.centerLeft,
+                  child: managing
+                      ? SizedBox(
+                          width: 24,
+                          child: Text((i + 1).toString().padLeft(2, '0'),
+                              style: GoogleFonts.figtree(fontSize: 11, color: _C.grey)),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                SocialBadge(info: l.info, size: 34),
+                const SizedBox(width: 12),
+                Expanded(child: _LinkTitles(l)),
+                AnimatedSize(
+                  duration: _anim,
+                  curve: _curve,
+                  alignment: Alignment.centerRight,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    layoutBuilder: _rightLayout,
+                    child: managing
+                        ? Row(
+                            key: const ValueKey('manage'),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              GestureDetector(
+                                onTap: () => _startEdit(l),
+                                behavior: HitTestBehavior.opaque,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 10),
+                                  child: Text('Edit',
+                                      style: GoogleFonts.figtree(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: _C.primary)),
+                                ),
+                              ),
+                              _reorder(i),
+                            ],
+                          )
+                        : const Icon(Icons.open_in_new_rounded,
+                            key: ValueKey('open'), size: 18, color: _C.primary),
+                  ),
+                ),
+              ],
             ),
           ),
-          _arrow(Icons.arrow_downward_rounded,
-              i < _links.length - 1 ? () => _move(i, 1) : null),
-          _arrow(Icons.arrow_upward_rounded, i > 0 ? () => _move(i, -1) : null),
-        ],
-      ),
+        ),
+        if (!isLast)
+          AnimatedContainer(
+            duration: _anim,
+            curve: _curve,
+            height: managing ? 8 : 1,
+            color: managing ? Colors.black.withOpacity(0) : Colors.black.withOpacity(0.06),
+          ),
+      ],
+    );
+  }
+
+  /// One fixed up/down pair, always in the same place, faded when a move isn't possible.
+  Widget _reorder(int i) {
+    final canUp = i > 0;
+    final canDown = i < _links.length - 1;
+
+    Widget btn(IconData icon, bool on, VoidCallback onTap) => GestureDetector(
+          onTap: on && !_busy ? onTap : null,
+          behavior: HitTestBehavior.opaque,
+          child: SizedBox(
+            width: 28,
+            height: 22,
+            child: Icon(icon,
+                size: 20, color: on ? _C.ink600 : _C.ink600.withOpacity(0.22)),
+          ),
+        );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        btn(Icons.keyboard_arrow_up_rounded, canUp, () => _move(i, -1)),
+        btn(Icons.keyboard_arrow_down_rounded, canDown, () => _move(i, 1)),
+      ],
     );
   }
 
