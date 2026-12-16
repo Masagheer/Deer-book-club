@@ -1,5 +1,5 @@
 import 'dart:io';
-
+import 'dart:async';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -29,7 +29,7 @@ import 'package:deer_bookclub_app/services/join_request_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
-import 'package:deer_bookclub_app/widgets/social/social_links_editor.dart';
+// import 'package:deer_bookclub_app/widgets/social/social_links_editor.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
   final String bookclubId;
@@ -75,9 +75,9 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   List<TextEditingController> ruleControllers = [];
 
   // social media links
-  List<String> socialLinks = [];
-  List<String> originalSocialLinks = [];
-  bool socialInvalid = false;
+  // List<String> socialLinks = [];
+  // List<String> originalSocialLinks = [];
+  // bool socialInvalid = false;
 
   String? nameError;
 
@@ -113,7 +113,8 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   }
 
   void _checkForChanges() {
-    if (isLoadingBookclub) return;
+    // nothing loaded yet, so there is nothing to compare against
+    if (isLoadingBookclub || originalName == null) return;
 
     final currentName = nameController.text.trim();
     final currentBio = bioController.text.trim();
@@ -131,18 +132,15 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     final hasRuleValidationError =
         rulesEnabled == true && ruleValidation.contains(false);
 
-    final socialChanged = !listEquals(socialLinks, originalSocialLinks);
-
     final newChangesDetected =
-      currentName != originalName ||
-      currentBio != originalBio ||
-      rulesChanged ||
-      socialChanged ||
-      rulesEnabled != originalRulesEnabled ||
-      selectedBookclubImage != null;
+        currentName != originalName ||
+        currentBio != originalBio ||
+        rulesChanged ||
+        rulesEnabled != originalRulesEnabled ||
+        selectedBookclubImage != null;
 
-    final finalChangesDetected = newChangesDetected &&
-      !hasRuleValidationError && !missing && error == null && !socialInvalid;
+    final finalChangesDetected =
+        newChangesDetected && !hasRuleValidationError && !missing && error == null;
 
     if (changesDetected != finalChangesDetected ||
         nameError != error ||
@@ -159,7 +157,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     try {
       final bookclub = await Supabase.instance.client
           .from('bookclubs')
-          .select('name, bio, image_url, rules_enabled, rules, social_links')
+          .select('name, bio, image_url, rules_enabled, rules')
           .eq('id', widget.bookclubId)
           .single();
 
@@ -168,11 +166,9 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       final loadedImageUrl = bookclub['image_url'] as String?;
       final loadedRulesEnabled = bookclub['rules_enabled'] as bool?;
       final loadedRules = List<String>.from(bookclub['rules'] ?? []);
-      final loadedSocial = List<String>.from(bookclub['social_links'] ?? []);
 
       print('BOOKCLUB LOADED: $bookclub');
 
-      // get data from the supabase database
       originalName = loadedName;
       originalBio = loadedBio;
       originalImageUrl = _cacheBust(loadedImageUrl);
@@ -180,21 +176,16 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
 
       originalRules = List<String>.from(loadedRules);
       rules = List<String>.from(loadedRules);
-      originalSocialLinks = List<String>.from(loadedSocial);
-      socialLinks = List<String>.from(loadedSocial);
 
       ruleControllers = rules
-        .map((rule) => TextEditingController(text: rule))
-        .toList();
+          .map((rule) => TextEditingController(text: rule))
+          .toList();
 
-      ruleValidation = List.generate(
-        rules.length,
-        (_) => true,
-      );
+      ruleValidation = List.generate(rules.length, (_) => true);
 
       selectedBookclubImage = null;
-      
-      // add it to the fields as default (field should already have name and bio / toggle should be on immedietly etc.)
+
+      // prefill the fields; the checkmark stays hidden until something changes
       nameController.text = loadedName;
       bioController.text = loadedBio;
 
@@ -211,9 +202,10 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       print('BOOKCLUB LOAD ERROR: $error');
 
       if (mounted) {
-        setState(() {
-          isLoadingBookclub = false;
-        });
+        setState(() => isLoadingBookclub = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not load the bookclub.')),
+        );
       }
     }
   }
@@ -283,7 +275,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         'bio': bioController.text.trim(),
         'rules_enabled': rulesEnabled,
         'rules': cleanRules,
-        'social_links': socialLinks,
+        // 'social_links': socialLinks,
       };
 
       String? imageUrl;
@@ -334,7 +326,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         'rules': cleanRules,
         'member_count': 0,
         'can_edit': true,
-        'social_links': socialLinks,
+        // 'social_links': socialLinks,
       };
 
       await _localStorage.saveBookclub(widget.bookclubId, savedBookclub);
@@ -363,7 +355,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
         selectedBookclubImage = null;
         changesDetected = false;
         originalRules = cleanRules;
-        originalSocialLinks = List<String>.from(socialLinks);
+        // originalSocialLinks = List<String>.from(socialLinks);
       });
 
       Navigator.pop(context, 'updated');
@@ -443,79 +435,94 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   // }
 
   Future<void> _showInviteSheet() async {
-    final emailController = TextEditingController();
-    bool sending = false;
-
-    await showModalBottomSheet(
+    final invited = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheet) => Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-          child: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Invite members', style: GoogleFonts.breeSerif(fontSize: 24)),
-                const SizedBox(height: 20),
-                CustomInputField(label: "Email address", textController: emailController),
-                const SizedBox(height: 16),
-                GestureDetector(
-                  onTap: sending ? null : () async {
-                    final email = emailController.text.trim();
-                    if (!email.contains('@')) return;
-                    setSheet(() => sending = true);
-                    try {
-                      await Supabase.instance.client.rpc('invite_to_bookclub',
-                          params: {'p_bookclub_id': widget.bookclubId, 'p_email': email});
-                      if (!sheetContext.mounted) return;
-                      Navigator.pop(sheetContext);
-                      ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(
-                        content: Text('If that email has an account, they were invited.'),
-                      ));
-                    } catch (e) {
-                      debugPrint('INVITE ERROR: $e');
-                      setSheet(() => sending = false);
-                      ScaffoldMessenger.of(this.context).showSnackBar(
-                        const SnackBar(content: Text('Could not send the invitation.')),
-                      );
-                    }
-                  },
-                  child: Container(
-                    width: double.infinity, height: 54, alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFE74265), Color(0xFFEE8095)]),
-                    ),
-                    child: Text(sending ? 'Sending...' : 'Send invitation',
-                        style: GoogleFonts.figtree(
-                            color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600)),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => Share.share(
-                    'Check out this bookclub on Deer Bookclub: https://deerbookclub.com/bookclub/${widget.bookclubId}?v=2',
-                  ),
-                  child: Text('Share bookclub',
-                      style: GoogleFonts.figtree(
-                          color: const Color(0xFFE74265), fontSize: 16)),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      builder: (_) => _InviteSheet(bookclubId: widget.bookclubId),
     );
-    // emailController.dispose();
+
+    if (invited != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Invitation sent to @$invited.')),
+      );
+    }
   }
+
+  // Future<void> _showInviteSheet() async {
+  //   final emailController = TextEditingController();
+  //   bool sending = false;
+
+  //   await showModalBottomSheet(
+  //     context: context,
+  //     backgroundColor: Colors.transparent,
+  //     isScrollControlled: true,
+  //     builder: (sheetContext) => StatefulBuilder(
+  //       builder: (context, setSheet) => Padding(
+  //         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+  //         child: Container(
+  //           decoration: const BoxDecoration(
+  //             color: Colors.white,
+  //             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+  //           ),
+  //           padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+  //           child: Column(
+  //             mainAxisSize: MainAxisSize.min,
+  //             children: [
+  //               Text('Invite members', style: GoogleFonts.breeSerif(fontSize: 24)),
+  //               const SizedBox(height: 20),
+  //               CustomInputField(label: "Email address", textController: emailController),
+  //               const SizedBox(height: 16),
+  //               GestureDetector(
+  //                 onTap: sending ? null : () async {
+  //                   final email = emailController.text.trim();
+  //                   if (!email.contains('@')) return;
+  //                   setSheet(() => sending = true);
+  //                   try {
+  //                     await Supabase.instance.client.rpc('invite_to_bookclub',
+  //                         params: {'p_bookclub_id': widget.bookclubId, 'p_email': email});
+  //                     if (!sheetContext.mounted) return;
+  //                     Navigator.pop(sheetContext);
+  //                     ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(
+  //                       content: Text('If that email has an account, they were invited.'),
+  //                     ));
+  //                   } catch (e) {
+  //                     debugPrint('INVITE ERROR: $e');
+  //                     setSheet(() => sending = false);
+  //                     ScaffoldMessenger.of(this.context).showSnackBar(
+  //                       const SnackBar(content: Text('Could not send the invitation.')),
+  //                     );
+  //                   }
+  //                 },
+  //                 child: Container(
+  //                   width: double.infinity, height: 54, alignment: Alignment.center,
+  //                   decoration: BoxDecoration(
+  //                     borderRadius: BorderRadius.circular(14),
+  //                     gradient: const LinearGradient(
+  //                       colors: [Color(0xFFE74265), Color(0xFFEE8095)]),
+  //                   ),
+  //                   child: Text(sending ? 'Sending...' : 'Send invitation',
+  //                       style: GoogleFonts.figtree(
+  //                           color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600)),
+  //                 ),
+  //               ),
+  //               const SizedBox(height: 8),
+  //               TextButton(
+  //                 onPressed: () => Share.share(
+  //                   'Check out this bookclub on Deer Bookclub: https://deerbookclub.com/bookclub/${widget.bookclubId}?v=2',
+  //                 ),
+  //                 child: Text('Share bookclub',
+  //                     style: GoogleFonts.figtree(
+  //                         color: const Color(0xFFE74265), fontSize: 16)),
+  //               ),
+  //             ],
+  //           ),
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  //   // emailController.dispose();
+  // }
 
   // Future<void> _showInviteSheet() async {
   //   await showModalBottomSheet(
@@ -676,23 +683,24 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                       ],
                     ),
                   ),
-                  CollapsibleField(
-                    title: "Social Links",
-                    type: "Arrow",
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 10, bottom: 10),
-                      child: isLoadingBookclub
-                          ? const SizedBox.shrink()
-                          : SocialLinksEditor(
-                              initialLinks: socialLinks, // always the current list, so collapsing never loses edits
-                              onChanged: (links, invalid) {
-                                socialLinks = links;
-                                socialInvalid = invalid;
-                                _checkForChanges();
-                              },
-                            ),
-                    ),
-                  ),
+                  // CollapsibleField(
+                  //   title: "Social Links",
+                  //   type: "Arrow",
+                  //   child: Padding(
+                  //     padding: const EdgeInsets.only(top: 10, bottom: 10),
+                  //     child: isLoadingBookclub
+                  //         ? const SizedBox.shrink()
+                  //         : SocialLinksEditor(
+                  //             initialLinks: socialLinks, // always the current list, so collapsing never loses edits
+                  //             onChanged: (links, invalid) {
+                  //               socialLinks = links;
+                  //               socialInvalid = invalid;
+                  //               _checkForChanges();
+                  //             },
+                  //           ),
+                  //   ),
+                  // ),
+
                   // SettingsListItem(
                   //   title: "Create Announcement",
                   //   onPressed: (){
@@ -1749,3 +1757,243 @@ class PendingRequestCard extends StatelessWidget {
 //     );
 //   }
 // }
+
+enum _UserCheck { idle, checking, found, notFound }
+
+class _InviteSheet extends StatefulWidget {
+  final String bookclubId;
+  const _InviteSheet({required this.bookclubId});
+
+  @override
+  State<_InviteSheet> createState() => _InviteSheetState();
+}
+
+class _InviteSheetState extends State<_InviteSheet> {
+  static final _usernameRe = RegExp(r'^[A-Za-z0-9_.]+$');
+  static const _green = Color(0xFF2E9E6B);
+
+  final _controller = TextEditingController();
+  Timer? _debounce;
+  int _checkId = 0; // invalidates stale lookups
+  String _last = '';
+  _UserCheck _check = _UserCheck.idle;
+  String? _error;
+  bool _sending = false;
+
+  String get _username =>
+      _controller.text.trim().replaceFirst(RegExp(r'^@'), '');
+
+  bool get _canSend {
+    final u = _username;
+    return !_sending &&
+        u.length >= 3 &&
+        u.length <= 20 &&
+        _usernameRe.hasMatch(u) &&
+        _check != _UserCheck.checking &&
+        _check != _UserCheck.notFound;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onChanged);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onChanged() {
+    final u = _username;
+    if (u == _last) return; // selection changes also fire this listener
+    _last = u;
+
+    _debounce?.cancel();
+    _checkId++;
+
+    String? shapeError;
+    if (u.length > 20) {
+      shapeError = 'Username must be 20 characters or less';
+    } else if (u.isNotEmpty && !_usernameRe.hasMatch(u)) {
+      shapeError = 'Use only letters, numbers, "." and "_"';
+    }
+
+    final lookup = u.length >= 3 && shapeError == null;
+    setState(() {
+      _error = shapeError;
+      _check = lookup ? _UserCheck.checking : _UserCheck.idle;
+    });
+
+    if (!lookup) return;
+    _debounce = Timer(const Duration(milliseconds: 500), () => _lookup(u));
+  }
+
+  /// Same availability check the register page uses:
+  /// "available" means nobody has that username, so the user doesn't exist.
+  Future<void> _lookup(String u) async {
+    final id = ++_checkId;
+    try {
+      final available = await Supabase.instance.client
+          .rpc('is_username_available', params: {'p_username': u});
+      if (!mounted || id != _checkId) return;
+      final missing = available == true;
+      setState(() {
+        _check = missing ? _UserCheck.notFound : _UserCheck.found;
+        _error = missing ? 'No user with that username' : null;
+      });
+    } catch (_) {
+      if (!mounted || id != _checkId) return;
+      // can't tell (offline?): the server checks again when sending
+      setState(() => _check = _UserCheck.idle);
+    }
+  }
+
+  Future<void> _send() async {
+    if (!_canSend) return;
+    final u = _username;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+
+    try {
+      final res = await Supabase.instance.client.rpc(
+        'invite_to_bookclub_by_username',
+        params: {'p_bookclub_id': widget.bookclubId, 'p_username': u},
+      );
+      if (!mounted) return;
+
+      final result = (res as String?) ?? '';
+      if (result == 'invited') {
+        Navigator.pop(context, u);
+        return;
+      }
+
+      final messages = {
+        'not_found': 'No user with that username',
+        'already_member': '@$u is already in this bookclub.',
+        'already_invited': '@$u already has a pending invitation.',
+        'self': 'You can\'t invite yourself.',
+      };
+      setState(() {
+        _sending = false;
+        _error = messages[result] ?? 'Could not send the invitation.';
+        if (result == 'not_found') _check = _UserCheck.notFound;
+      });
+    } catch (e) {
+      debugPrint('INVITE ERROR: $e');
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _error = 'Could not send the invitation.';
+      });
+    }
+  }
+
+  Widget _status() {
+    if (_check == _UserCheck.checking) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(
+            width: 13,
+            height: 13,
+            child: CircularProgressIndicator(
+                strokeWidth: 2, color: Color(0xFFE74265)),
+          ),
+          const SizedBox(width: 8),
+          Text('Checking...',
+              style: GoogleFonts.figtree(
+                  fontSize: 12.5, color: const Color(0xFFA2A2A2))),
+        ],
+      );
+    }
+    if (_check == _UserCheck.found && _error == null) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.check_rounded, size: 16, color: _green),
+          const SizedBox(width: 6),
+          Text('@$_username found. They\'ll get a notification.',
+              style: GoogleFonts.figtree(fontSize: 12.5, color: _green)),
+        ],
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Invite members', style: GoogleFonts.breeSerif(fontSize: 24)),
+              const SizedBox(height: 6),
+              Text(
+                'Invite someone by their username. They\'ll get a notification where they can accept or decline.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.figtree(
+                    fontSize: 14, color: const Color(0xFFA2A2A2)),
+              ),
+              const SizedBox(height: 20),
+              CustomInputField(
+                label: "Username",
+                textController: _controller,
+                enableError: _error != null,
+                errorMessage: _error,
+              ),
+              const SizedBox(height: 8),
+              Align(alignment: Alignment.centerLeft, child: _status()),
+              const SizedBox(height: 14),
+              GestureDetector(
+                onTap: _canSend ? _send : null,
+                child: Opacity(
+                  opacity: _canSend ? 1 : 0.5,
+                  child: Container(
+                    width: double.infinity,
+                    height: 54,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(
+                          colors: [Color(0xFFE74265), Color(0xFFEE8095)]),
+                    ),
+                    child: Text(
+                      _sending ? 'Sending...' : 'Send invitation',
+                      style: GoogleFonts.figtree(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => Share.share(
+                  'Check out this bookclub on Deer Bookclub: https://deerbookclub.com/bookclub/${widget.bookclubId}?v=2',
+                ),
+                child: Text('Share bookclub',
+                    style: GoogleFonts.figtree(
+                        color: const Color(0xFFE74265), fontSize: 16)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
