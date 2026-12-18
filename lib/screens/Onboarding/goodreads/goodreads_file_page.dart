@@ -1,0 +1,232 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/models/goodreads_book.dart';
+import 'package:deer_bookclub_app/services/goodreads/goodreads_import_controller.dart';
+import 'package:deer_bookclub_app/services/goodreads/goodreads_picker.dart';
+import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
+import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
+import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
+import 'goodreads_export_sheet.dart';
+import 'goodreads_finding_page.dart';
+
+/// Screen C — file selected (and the file-level error screens F).
+class GoodreadsFilePage extends StatelessWidget {
+  const GoodreadsFilePage({super.key});
+
+  ({String title, String subtitle, String pill}) _copy(ImportErrorKind k) {
+    switch (k) {
+      case ImportErrorKind.invalid:
+        return (
+          title: 'This CSV can\'t be read',
+          subtitle: 'The file looks damaged or isn\'t a valid CSV.',
+          pill: 'Invalid CSV'
+        );
+      case ImportErrorKind.empty:
+        return (
+          title: 'This export is empty',
+          subtitle: 'We couldn\'t find any books in this file.',
+          pill: 'No books found'
+        );
+      case ImportErrorKind.unsupportedFormat:
+        return (
+          title: 'This file isn\'t supported',
+          subtitle: 'We can only import the CSV that Goodreads gives you.',
+          pill: 'Unsupported format'
+        );
+      case ImportErrorKind.unsupportedStructure:
+        return (
+          title: 'This isn\'t a Goodreads export',
+          subtitle: 'The columns don\'t match a Goodreads library export.',
+          pill: 'Unexpected columns'
+        );
+      case ImportErrorKind.noEligible:
+        return (
+          title: 'No books to import',
+          subtitle: 'This export has no Read, Currently Reading or Did Not Finish books.',
+          pill: 'Only Want to Read'
+        );
+      default:
+        return (
+          title: 'The import stopped',
+          subtitle: 'Something went wrong while reading your file.',
+          pill: 'Couldn\'t finish'
+        );
+    }
+  }
+
+  Future<void> _replace(BuildContext context) async {
+    try {
+      await pickGoodreadsCsv();
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Couldn\'t open that file.')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = GoodreadsImportController.instance;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          SafeArea(
+            child: ListenableBuilder(
+              listenable: ctrl,
+              builder: (context, _) {
+                final err = ctrl.phase == ImportPhase.failed ? ctrl.error : null;
+                final ok = err == null && ctrl.phase == ImportPhase.fileReady;
+                final c = err == null ? null : _copy(err.kind);
+
+                return Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const ClampingScrollPhysics(),
+                        padding:
+                            const EdgeInsets.fromLTRB(22, kHeaderClear + 8, 22, 16),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 250),
+                          child: Column(
+                            key: ValueKey(err?.kind),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Eyebrow(ok ? 'File selected' : 'Check your file'),
+                              const SizedBox(height: 6),
+                              PageTitle(ok ? 'Your file is ready' : (c?.title ?? 'Checking your file…')),
+                              const SizedBox(height: 8),
+                              PageSubtitle(ok
+                                  ? 'We\'ll look for Read, Currently Reading and Did Not Finish books.'
+                                  : (c?.subtitle ?? 'One moment.')),
+                              const SizedBox(height: 20),
+                              TintCard(
+                                plain: true,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(Icons.description_outlined,
+                                            color: kBrandPink, size: 26),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                ctrl.fileName ?? 'goodreads_library_export.csv',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: GoogleFonts.breeSerif(fontSize: 16),
+                                              ),
+                                              Text(
+                                                'CSV · ${formatBytes(ctrl.fileSize)}',
+                                                style: GoogleFonts.figtree(
+                                                    fontSize: 12.5, color: kHintGrey),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 12),
+                                    StatusPill(
+                                      label: ok ? 'Validated' : (c?.pill ?? 'Checking'),
+                                      background: ok
+                                          ? const Color(0xFFE3F3E7)
+                                          : kPinkTint,
+                                      foreground: ok ? kSuccessGreen : kBrandPink,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      ok
+                                          ? 'This looks like a Goodreads library export. It\'s read on your phone and never uploaded.'
+                                          : (err?.message ?? ''),
+                                      style: GoogleFonts.figtree(
+                                          fontSize: 13.5,
+                                          height: 1.4,
+                                          color: const Color(0xFF6E6E6E)),
+                                    ),
+                                    TextLink('Replace file',
+                                        center: false,
+                                        onTap: () => _replace(context)),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              TintCard(
+                                child: ok
+                                    ? Text(
+                                        'You\'ll get the final say. Nothing is added to your library until you review your books and confirm.',
+                                        style: GoogleFonts.figtree(
+                                            fontSize: 13.5, height: 1.4),
+                                      )
+                                    : Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('Need a new export?',
+                                              style: GoogleFonts.breeSerif(fontSize: 16)),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            'Download it again from the Goodreads website and upload the file without editing it.',
+                                            style: GoogleFonts.figtree(
+                                                fontSize: 13.5,
+                                                height: 1.4,
+                                                color: const Color(0xFF6E6E6E)),
+                                          ),
+                                          TextLink('Open export instructions',
+                                              center: false,
+                                              onTap: () => showGoodreadsExportSheet(context)),
+                                        ],
+                                      ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AnimatedGradientButton(
+                            label: ok ? 'Continue' : 'Choose another file',
+                            enabled: ok || err != null,
+                            onPressed: () {
+                              if (ok) {
+                                ctrl.start();
+                                Navigator.push(
+                                    context, SlideRoute(page: const GoodreadsFindingPage()));
+                              } else {
+                                _replace(context);
+                              }
+                            },
+                          ),
+                          PressableTextButton(
+                            label: 'Skip for now',
+                            onPressed: () => finishOnboarding(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          goodreadsHeader(
+            onBack: () => Navigator.pop(context),
+            onSkip: () => finishOnboarding(context),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
+import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+
+/// Screen B: how to export the Goodreads library (same sheet style as the
+/// privacy policy: slides up, rounded, drag handle).
+Future<void> showGoodreadsExportSheet(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.white,
+    barrierColor: Colors.black.withValues(alpha: 0.35),
+    clipBehavior: Clip.antiAlias,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    ),
+    builder: (_) => const _ExportSheet(),
+  );
+}
+
+class _ExportSheet extends StatelessWidget {
+  const _ExportSheet();
+
+  Widget _step(int n, String title, String body) {
+    return TintCard(
+      plain: true,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: kPinkTint,
+              shape: BoxShape.circle,
+            ),
+            child: Text('$n',
+                style: GoogleFonts.breeSerif(fontSize: 15, color: kBrandPink)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: GoogleFonts.breeSerif(fontSize: 16)),
+                const SizedBox(height: 3),
+                Text(
+                  body,
+                  style: GoogleFonts.figtree(
+                      fontSize: 13.5, height: 1.35, color: const Color(0xFF6E6E6E)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return FractionallySizedBox(
+      heightFactor: 0.88,
+      child: Column(
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: const Color(0xFFDADDE1),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Eyebrow('Goodreads CSV'),
+                  const SizedBox(height: 8),
+                  const PageTitle('Export your library'),
+                  const SizedBox(height: 8),
+                  const PageSubtitle(
+                      'You\'ll need Goodreads in a web browser. The export isn\'t in the Goodreads app.'),
+                  const SizedBox(height: 18),
+                  _step(1, 'Open Goodreads on the web',
+                      'Sign in at goodreads.com and open My Books.'),
+                  const SizedBox(height: 10),
+                  _step(2, 'Choose Import and export',
+                      'Find it in the left sidebar, then tap Export Library.'),
+                  const SizedBox(height: 10),
+                  _step(3, 'Download the CSV',
+                      'Wait for the export to finish, download goodreads_library_export.csv and come back here.'),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Your file is read on this phone and is never uploaded.',
+                    style: GoogleFonts.figtree(fontSize: 12.5, color: kHintGrey),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(22, 8, 22, 12 + bottom),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedGradientButton(
+                  label: 'Got it',
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                TextLink('Close instructions',
+                    onTap: () => Navigator.of(context).pop()),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

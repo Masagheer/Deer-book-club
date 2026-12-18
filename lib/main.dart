@@ -22,12 +22,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // connect to supabase database
-  // await Supabase.initialize(
-  //   url: 'https://jilzlknrrtipfxkxijqg.supabase.co',
-  //   publishableKey: 'sb_publishable_XRAqMRYvKgltMmPy9qZHxA_UzpdWsz0',
-  // );
-
-  // connect to supabase database
   const supabaseUrl = 'https://jilzlknrrtipfxkxijqg.supabase.co';
   const supabaseKey = 'sb_publishable_XRAqMRYvKgltMmPy9qZHxA_UzpdWsz0';
 
