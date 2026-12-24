@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
@@ -23,12 +24,23 @@ Future<void> SuccessBottomSheetPopup(
   required VoidCallback onPressed,
   bool showCloseButton = false,
   bool dismissOnOutsideTap = false,
+  // Same popup, different look: pass an icon (e.g. Icons.priority_high_rounded)
+  // instead of the drawn checkmark, and an optional second text button.
+  IconData? icon,
+  String? secondaryButtonText,
+  VoidCallback? onSecondaryPressed,
 }) {
   var handled = false;
   void handleOnce() {
     if (handled) return;
     handled = true;
     onPressed();
+  }
+
+  void handleSecondaryOnce() {
+    if (handled) return; // only ONE action can ever run
+    handled = true;
+    onSecondaryPressed?.call();
   }
 
   return showModalBottomSheet<void>(
@@ -47,6 +59,9 @@ Future<void> SuccessBottomSheetPopup(
         onDone: handleOnce,
         showCloseButton: showCloseButton,
         dismissOnOutsideTap: dismissOnOutsideTap,
+        icon: icon,
+        secondaryButtonText: secondaryButtonText,
+        onSecondary: handleSecondaryOnce,
       ),
     ),
   );
@@ -59,6 +74,9 @@ class _SuccessSheet extends StatefulWidget {
   final VoidCallback onDone;
   final bool showCloseButton;
   final bool dismissOnOutsideTap;
+  final IconData? icon;
+  final String? secondaryButtonText;
+  final VoidCallback onSecondary;
 
   const _SuccessSheet({
     required this.title,
@@ -67,6 +85,9 @@ class _SuccessSheet extends StatefulWidget {
     required this.onDone,
     required this.showCloseButton,
     required this.dismissOnOutsideTap,
+    required this.icon,
+    required this.secondaryButtonText,
+    required this.onSecondary,
   });
 
   @override
@@ -111,7 +132,8 @@ class _SuccessSheetState extends State<_SuccessSheet>
   Widget build(BuildContext context) {
     final h = MediaQuery.sizeOf(context).height;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final sheetH = (h * 0.45).clamp(340.0, 460.0).toDouble();
+    final sheetH = (h * 0.45).clamp(340.0, 460.0).toDouble() +
+        (widget.secondaryButtonText != null ? 60 : 0);
 
     return Stack(
       children: [
@@ -156,9 +178,11 @@ class _SuccessSheetState extends State<_SuccessSheet>
                             ],
                           ),
                           // The checkmark draws itself with a stroke animation.
-                          child: CustomPaint(
-                            painter: _CheckPainter(_check.value),
-                          ),
+                          child: widget.icon != null
+                              ? Icon(widget.icon, color: Colors.white, size: 38)
+                              : CustomPaint(
+                                  painter: _CheckPainter(_check.value),
+                                ),
                         ),
                       ),
                     ),
@@ -201,6 +225,16 @@ class _SuccessSheetState extends State<_SuccessSheet>
                         onPressed: widget.onDone,
                       ),
                     ),
+                    if (widget.secondaryButtonText != null)
+                      StaggeredEntrance(
+                        parent: _c,
+                        start: 0.7,
+                        end: 1.0,
+                        child: PressableTextButton(
+                          label: widget.secondaryButtonText!,
+                          onPressed: widget.onSecondary,
+                        ),
+                      ),
                   ],
                 ),
                 if (widget.showCloseButton)

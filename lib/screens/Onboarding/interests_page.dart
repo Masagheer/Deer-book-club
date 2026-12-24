@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../homepage.dart';
+import 'goodreads/goodreads_intro_page.dart';
 import 'package:deer_bookclub_app/models/interest_catalog.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_service.dart';
@@ -10,6 +10,7 @@ import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/step_progress_bar.dart';
 import 'package:deer_bookclub_app/widgets/interests/interest_chips.dart';
+import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 
 /// Onboarding — Step 2 of 4: "What do you love to read?"
 class InterestsPage extends StatefulWidget {
@@ -81,14 +82,10 @@ class _InterestsPageState extends State<InterestsPage>
     _goToNextStep();
   }
 
-  /// TODO: replace HomePage with Onboarding Step 3 once it exists, using
-  /// Navigator.push(context, SlideRoute(page: const Step3Page())).
+  /// Next: Goodreads import (shown as 4/4 in the design).
+  /// TODO: when a "suggested clubs / people" step exists, push it first.
   void _goToNextStep() {
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const HomePage()),
-      (route) => false,
-    );
+    Navigator.push(context, SlideRoute(page: const GoodreadsIntroPage()));
   }
 
   Widget _enter(double start, double end, Widget child) =>

@@ -1,5 +1,5 @@
 import 'package:deer_bookclub_app/screens/Auth/login_page.dart';
-import 'package:deer_bookclub_app/widgets/popups/account_switch_sheet.dart';
+import 'package:deer_bookclub_app/screens/Auth/auth_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -292,8 +292,16 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
 
       print("Account deleted successfully");
 
-      // forgets this account, then opens another saved one (or AuthPage)
-      if (mounted) await logOutAndContinue(context);
+      await Supabase.instance.client.auth.signOut();
+
+      if (mounted) {
+        // 👇 FIX: Use MaterialPageRoute instead of '/login'
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => AuthPage()),
+          (route) => false,
+        );
+      }
     } catch (e) {
       print("Failed to delete account: $e");
     }
@@ -357,8 +365,18 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
   }
 
-  // signs out this account only; other saved accounts stay
-  Future<void> SignOut() => logOutAndContinue(context);
+  // use supabase signout function
+  Future<void> SignOut() async{
+    await Supabase.instance.client.auth.signOut();
+
+    if (mounted){
+      Navigator.pushAndRemoveUntil(
+        context, 
+        MaterialPageRoute(builder: (context) => AuthPage()), 
+        (route) => false,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -479,10 +497,6 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                     },
                   ),
                   SettingsListItem(
-                    title: "Switch Account",
-                    onPressed: () => showAccountSwitcher(context),
-                  ),
-                  SettingsListItem(
                     title: "Log Out",
                     onPressed: (){
                       SignOut();
@@ -522,6 +536,8 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     );
   }
 }
+
+
 class CreateBookPollPage extends StatefulWidget{
   const CreateBookPollPage({
     super.key,
