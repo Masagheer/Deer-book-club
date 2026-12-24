@@ -537,3 +537,4 @@ class _SuggestionChipState extends State<SuggestionChip>
     );
   }
 }
+

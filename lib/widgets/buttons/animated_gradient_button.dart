@@ -109,3 +109,4 @@ class _AnimatedGradientButtonState extends State<AnimatedGradientButton> {
     );
   }
 }
+

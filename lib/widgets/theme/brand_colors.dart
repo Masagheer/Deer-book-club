@@ -8,3 +8,5 @@ const kFieldBorder = Color(0xFFE6E6E6);
 const kSoftGrey = Color(0xFFEDF0F3);
 const kPaleGrey = Color(0xFFF7F8FA);
 const kHintGrey = Color(0xFF8A8A8A);
+const kPinkTint = Color(0xFFFFF0F2);
+const kPinkTintBorder = Color(0xFFF8D6DC);

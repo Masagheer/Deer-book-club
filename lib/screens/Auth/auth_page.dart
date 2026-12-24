@@ -20,14 +20,12 @@ enum UsernameStatus { idle, checking, available, taken }
 
 class AuthPage extends StatefulWidget {
   const AuthPage({
-    super.key,
-    this.startOnRegister = false,
+    super.key, 
+    this.startOnRegister = false, 
     this.addingAccount = false,
   });
 
   final bool startOnRegister;
-
-  /// True when opened from "Add Account" while someone is already signed in.
   final bool addingAccount;
 
   /// Call once in main() right after Supabase.initialize().
@@ -647,9 +645,7 @@ class _AuthPageState extends State<AuthPage>
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: Stack(
-          children: [
-            LayoutBuilder(
+        child: LayoutBuilder(
           builder: (context, c) {
             // ── Responsive sizing ─────────────────────────────────────────
             // c.maxHeight is the usable height (like 100vh minus system bars).
@@ -933,22 +929,20 @@ class _AuthPageState extends State<AuthPage>
                       ),
                     ),
                   ),
+                  if (widget.addingAccount)
+                    Positioned(
+                      top: 4,
+                      right: 8,
+                      child: IconButton(
+                        tooltip: 'Cancel',
+                        onPressed: () => Navigator.maybePop(context),
+                        icon: const Icon(Icons.close_rounded, color: kHintGrey),
+                      ),
+                    ),
                 ],
               ),
             );
           },
-        ),
-            if (widget.addingAccount)
-              Positioned(
-                top: 4,
-                right: 8,
-                child: IconButton(
-                  tooltip: 'Cancel',
-                  onPressed: () => Navigator.maybePop(context),
-                  icon: const Icon(Icons.close_rounded, color: kHintGrey),
-                ),
-              ),
-          ],
         ),
       ),
     );

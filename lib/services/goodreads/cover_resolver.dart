@@ -1,7 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'package:deer_bookclub_app/models/goodreads_book.dart';
 // Your existing service (the path may differ in your project)
-import 'package:deer_bookclub_app/services/open_library_service.dart';
+import 'package:deer_bookclub_app/screens/bookclub/completion/open_library_service.dart';
 
 /// Goodreads exports contain NO covers, so we look them up.
 /// 1) by ISBN (cheap, exact)  2) by title + author search (fallback).
