@@ -14,7 +14,6 @@ import '../buttons/go_back_button.dart';
 class GoBackHeaderTab extends StatelessWidget {
   final String? pageName;
   final Widget? center;
-  final Widget? trailing; // any widget on the right (e.g. "4/4")
   final String goBackLabel;
   final VoidCallback onPressed;
   final String? icon;
@@ -33,7 +32,6 @@ class GoBackHeaderTab extends StatelessWidget {
     super.key,
     this.pageName,
     this.center,
-    this.trailing,
     required this.goBackLabel,
     required this.onPressed,
     this.icon,
@@ -49,17 +47,6 @@ class GoBackHeaderTab extends StatelessWidget {
   double get _sideHit => center != null ? 8 : _hitPadH;
 
   Widget _right() {
-    if (trailing != null) {
-      return Padding(
-        padding: const EdgeInsets.only(
-          left: _hitPadH,
-          right: 30,
-          top: _hitPadV + 8,
-          bottom: _hitPadV + 8 + 10,
-        ),
-        child: trailing,
-      );
-    }
     if (actionLabel != null) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,

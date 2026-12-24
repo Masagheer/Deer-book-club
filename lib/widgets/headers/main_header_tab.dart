@@ -6,6 +6,10 @@ import 'dart:io';
 import 'package:deer_bookclub_app/screens/Notificcations/notifications.dart';
 import 'package:deer_bookclub_app/screens/Account/account.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/services/account_switcher.dart';
+import 'package:deer_bookclub_app/widgets/avatars/hold_to_switch.dart';
+import 'package:deer_bookclub_app/widgets/headers/unread_dot.dart';
+import 'package:deer_bookclub_app/widgets/popups/account_switch_sheet.dart';
 
 class MainHeaderTab extends StatelessWidget{
   final String pageName;
@@ -23,6 +27,7 @@ class MainHeaderTab extends StatelessWidget{
 
   @override
   Widget build(BuildContext context) {
+    AccountSwitcher.instance.refreshUnread(); // throttled to once a minute
     return Positioned(
       top: 0,
       left: 0,
@@ -39,7 +44,7 @@ class MainHeaderTab extends StatelessWidget{
               child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    GestureDetector(
+                    _PressScale(
                       onTap: () {
                         Navigator.push(context, 
                           MaterialPageRoute(builder: (context) => 
@@ -64,15 +69,20 @@ class MainHeaderTab extends StatelessWidget{
                       ),
                     ),
                     
-                    Text(pageName,
-                    style: GoogleFonts.figtree(
-                      color: Colors.black,
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: Text(
+                        pageName,
+                        key: ValueKey(pageName),
+                        style: GoogleFonts.figtree(
+                          color: Colors.black,
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                  ),
-                  GestureDetector(
-                    onTap: (){
+                  HoldToSwitch(
+                    onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -80,7 +90,11 @@ class MainHeaderTab extends StatelessWidget{
                         ),
                       ).then((_) => onAccountReturned?.call());
                     },
-                    child: Container(
+                    onHeld: () => showAccountSwitcher(context),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
 
@@ -108,6 +122,13 @@ class MainHeaderTab extends StatelessWidget{
                               ),
                             )
                           : UserAvatar(avatarUrl: avatarUrl, size: 43),
+                        ),
+                        const Positioned(
+                          right: 0,
+                          top: 0,
+                          child: OtherAccountsDot(),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -115,6 +136,35 @@ class MainHeaderTab extends StatelessWidget{
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+/// Shrinks slightly while pressed.
+class _PressScale extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+  const _PressScale({required this.child, required this.onTap});
+
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _down = true),
+      onTapUp: (_) => setState(() => _down = false),
+      onTapCancel: () => setState(() => _down = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _down ? 0.85 : 1,
+        duration: const Duration(milliseconds: 120),
+        child: widget.child,
       ),
     );
   }
