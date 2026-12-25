@@ -262,6 +262,10 @@ class _SwitchSheetState extends State<_SwitchSheet>
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () => _select(account),
+      // hold a logged-out profile to remove it from this phone
+      onLongPress: account.needsLogin && !_busy
+          ? () => _switcher.forget(account.id)
+          : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(
@@ -293,7 +297,7 @@ class _SwitchSheetState extends State<_SwitchSheet>
                   ),
                   Text(
                     account.needsLogin
-                        ? 'Log in again'
+                        ? 'Log in again · hold to remove'
                         : '@${account.username}',
                     style: GoogleFonts.figtree(fontSize: 12, color: _muted),
                   ),

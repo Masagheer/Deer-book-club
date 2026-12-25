@@ -1,0 +1,114 @@
+diff --git a/lib/screens/Account/account_settings.dart b/lib/screens/Account/account_settings.dart
+index dc13fb8..7676527 100644
+--- a/lib/screens/Account/account_settings.dart
++++ b/lib/screens/Account/account_settings.dart
+@@ -1,3 +1,4 @@
++import 'package:deer_bookclub_app/widgets/popups/account_switch_sheet.dart';
+ import 'package:deer_bookclub_app/screens/Auth/login_page.dart';
+ import 'package:deer_bookclub_app/screens/Auth/auth_page.dart';
+ import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
+@@ -292,18 +293,17 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
+ 
+       print("Account deleted successfully");
+ 
+-      await Supabase.instance.client.auth.signOut();
+ 
++      // forget this profile and move on to another saved one
++      if (mounted) await logOutAndContinue(context);
++    } catch (e) {
++      debugPrint("Failed to delete account: $e");
+       if (mounted) {
+-        // 👇 FIX: Use MaterialPageRoute instead of '/login'
+-        Navigator.pushAndRemoveUntil(
+-          context,
+-          MaterialPageRoute(builder: (context) => AuthPage()),
+-          (route) => false,
++        Navigator.pop(context); // close the confirmation sheet
++        ScaffoldMessenger.of(context).showSnackBar(
++          const SnackBar(content: Text("Couldn't delete your account. Please log in again and retry.")),
+         );
+       }
+-    } catch (e) {
+-      print("Failed to delete account: $e");
+     }
+   }
+ 
+@@ -367,15 +367,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
+ 
+   // use supabase signout function
+   Future<void> SignOut() async{
+-    await Supabase.instance.client.auth.signOut();
+-
+-    if (mounted){
+-      Navigator.pushAndRemoveUntil(
+-        context, 
+-        MaterialPageRoute(builder: (context) => AuthPage()), 
+-        (route) => false,
+-      );
+-    }
++    await logOutAndContinue(context);
+   }
+ 
+   @override
+diff --git a/lib/services/account_switcher.dart b/lib/services/account_switcher.dart
+index 6f65075..6279b51 100644
+--- a/lib/services/account_switcher.dart
++++ b/lib/services/account_switcher.dart
+@@ -180,8 +180,6 @@ class AccountSwitcher {
+                 .add(const Duration(minutes: 5))
+                 .millisecondsSinceEpoch ~/
+             1000;
+-        if (expiresAt > soon) return saved;
+-
+         final temp = SupabaseClient(
+           _url,
+           _anonKey,
+@@ -191,6 +189,11 @@ class AccountSwitcher {
+           ),
+         );
+         try {
++          if (expiresAt > soon) {
++            // ask the server: this login may have been ended or deleted
++            await temp.auth.getUser(saved.accessToken);
++            return saved;
++          }
+           final response = await temp.auth.setSession(saved.refreshToken!);
+           final fresh = response.session!;
+           list[i].sessionJson = jsonEncode(fresh.toJson());
+@@ -240,6 +243,12 @@ class AccountSwitcher {
+     });
+   }
+ 
++  /// Removes a saved profile from this phone only.
++  Future<void> forget(String id) => _locked(() async {
++        await _write(accounts.value.where((a) => a.id != id).toList());
++        unread.value = Map.of(unread.value)..remove(id);
++      });
++
+   Future<void> refreshUnread({bool force = false}) async {
+     await null; // never update listeners while a widget is still building
+     final last = _lastUnreadCheck;
+diff --git a/lib/widgets/popups/account_switch_sheet.dart b/lib/widgets/popups/account_switch_sheet.dart
+index 22121ce..4e524e9 100644
+--- a/lib/widgets/popups/account_switch_sheet.dart
++++ b/lib/widgets/popups/account_switch_sheet.dart
+@@ -262,6 +262,10 @@ class _SwitchSheetState extends State<_SwitchSheet>
+     return InkWell(
+       borderRadius: BorderRadius.circular(16),
+       onTap: () => _select(account),
++      // hold a logged-out profile to remove it from this phone
++      onLongPress: account.needsLogin && !_busy
++          ? () => _switcher.forget(account.id)
++          : null,
+       child: Padding(
+         padding: const EdgeInsets.symmetric(vertical: 9),
+         child: Row(
+@@ -293,7 +297,7 @@ class _SwitchSheetState extends State<_SwitchSheet>
+                   ),
+                   Text(
+                     account.needsLogin
+-                        ? 'Log in again'
++                        ? 'Log in again · hold to remove'
+                         : '@${account.username}',
+                     style: GoogleFonts.figtree(fontSize: 12, color: _muted),
+                   ),

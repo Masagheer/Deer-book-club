@@ -1,3 +1,4 @@
+import 'package:deer_bookclub_app/widgets/popups/account_switch_sheet.dart';
 import 'package:deer_bookclub_app/screens/Auth/login_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/auth_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
@@ -292,18 +293,17 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
 
       print("Account deleted successfully");
 
-      await Supabase.instance.client.auth.signOut();
 
+      // forget this profile and move on to another saved one
+      if (mounted) await logOutAndContinue(context);
+    } catch (e) {
+      debugPrint("Failed to delete account: $e");
       if (mounted) {
-        // 👇 FIX: Use MaterialPageRoute instead of '/login'
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => AuthPage()),
-          (route) => false,
+        Navigator.pop(context); // close the confirmation sheet
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Couldn't delete your account. Please log in again and retry.")),
         );
       }
-    } catch (e) {
-      print("Failed to delete account: $e");
     }
   }
 
@@ -367,15 +367,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
 
   // use supabase signout function
   Future<void> SignOut() async{
-    await Supabase.instance.client.auth.signOut();
-
-    if (mounted){
-      Navigator.pushAndRemoveUntil(
-        context, 
-        MaterialPageRoute(builder: (context) => AuthPage()), 
-        (route) => false,
-      );
-    }
+    await logOutAndContinue(context);
   }
 
   @override

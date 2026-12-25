@@ -180,8 +180,6 @@ class AccountSwitcher {
                 .add(const Duration(minutes: 5))
                 .millisecondsSinceEpoch ~/
             1000;
-        if (expiresAt > soon) return saved;
-
         final temp = SupabaseClient(
           _url,
           _anonKey,
@@ -191,6 +189,11 @@ class AccountSwitcher {
           ),
         );
         try {
+          if (expiresAt > soon) {
+            // ask the server: this login may have been ended or deleted
+            await temp.auth.getUser(saved.accessToken);
+            return saved;
+          }
           final response = await temp.auth.setSession(saved.refreshToken!);
           final fresh = response.session!;
           list[i].sessionJson = jsonEncode(fresh.toJson());
@@ -239,6 +242,12 @@ class AccountSwitcher {
       unread.value = Map.of(unread.value)..remove(id);
     });
   }
+
+  /// Removes a saved profile from this phone only.
+  Future<void> forget(String id) => _locked(() async {
+        await _write(accounts.value.where((a) => a.id != id).toList());
+        unread.value = Map.of(unread.value)..remove(id);
+      });
 
   Future<void> refreshUnread({bool force = false}) async {
     await null; // never update listeners while a widget is still building
