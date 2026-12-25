@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/goodreads_book.dart';
 import 'package:deer_bookclub_app/screens/Auth/auth_widgets.dart'; // AuthTextField
@@ -33,6 +34,7 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
   bool _urlSaved = false;
   bool _savingUrl = false;
   bool _picking = false;
+  bool _showProfile = false;
 
   late final AnimationController _intro = AnimationController(
     vsync: this,
@@ -110,8 +112,47 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
     }
   }
 
+  /// Goodreads has no public API any more, so a real "connect" isn't possible.
+  /// The closest thing: open Goodreads' Import/Export page in an in-app browser
+  /// (sign in there if needed), download the file, then come back and upload it.
+  Future<void> _openGoodreads() async {
+    final uri = Uri.parse('https://www.goodreads.com/review/import');
+    try {
+      var ok = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+      if (!ok) ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok) _snack('Couldn\'t open Goodreads.');
+    } catch (e) {
+      debugPrint('OPEN GOODREADS ERROR: $e');
+      _snack('Couldn\'t open Goodreads.');
+    }
+  }
+
   Widget _enter(double s, double e, Widget child) =>
       StaggeredEntrance(parent: _intro, start: s, end: e, child: child);
+
+  Widget _stepLabel(int n, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          children: [
+            Container(
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                  color: Colors.white, shape: BoxShape.circle),
+              child: Text('$n',
+                  style: GoogleFonts.figtree(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: kBrandPink)),
+            ),
+            const SizedBox(width: 8),
+            Text(text,
+                style: GoogleFonts.figtree(
+                    fontSize: 13.5, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      );
 
   Widget _csvCard() {
     return TintCard(
@@ -138,7 +179,7 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
                   children: [
                     const Eyebrow('Import your library'),
                     const SizedBox(height: 2),
-                    Text('Import Goodreads CSV',
+                    Text('Import from Goodreads',
                         style: GoogleFonts.breeSerif(fontSize: 19)),
                   ],
                 ),
@@ -147,11 +188,20 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
           ),
           const SizedBox(height: 12),
           Text(
-            'Bring over Read, Currently Reading and Did Not Finish books. Ratings and reading dates come along when available.',
+            'Goodreads doesn\'t allow apps to connect to your account, so we use the file it lets you download. Read, Currently Reading and Did Not Finish books come over with ratings and dates when available.',
             style: GoogleFonts.figtree(
-                fontSize: 14, height: 1.4, color: const Color(0xFF6E6E6E)),
+                fontSize: 13.5, height: 1.4, color: const Color(0xFF6E6E6E)),
           ),
           const SizedBox(height: 14),
+          _stepLabel(1, 'Export from Goodreads'),
+          SocialAuthButton(
+            icon: const Icon(Icons.open_in_new_rounded,
+                size: 20, color: kBrandPink),
+            label: 'Open Goodreads',
+            onPressed: _openGoodreads,
+          ),
+          const SizedBox(height: 14),
+          _stepLabel(2, 'Upload the file you downloaded'),
           AnimatedGradientButton(
             label: 'Upload Goodreads CSV',
             loading: _picking,
@@ -291,8 +341,26 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
                           const SizedBox(height: 20),
                           _resumeCard(),
                           _enter(0.2, 0.6, _csvCard()),
-                          const SizedBox(height: 14),
-                          _enter(0.3, 0.7, _profileCard()),
+                          _enter(
+                            0.3,
+                            0.7,
+                            Center(
+                              child: TextLink(
+                                _showProfile
+                                    ? 'Hide profile link'
+                                    : 'Just link my Goodreads profile',
+                                onTap: () =>
+                                    setState(() => _showProfile = !_showProfile),
+                              ),
+                            ),
+                          ),
+                          Reveal(
+                            show: _showProfile,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: _profileCard(),
+                            ),
+                          ),
                         ],
                       ),
                     ),

@@ -7,8 +7,8 @@ import 'package:deer_bookclub_app/widgets/headers/step_progress_bar.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
 /// The ONE shared header, set up for the Goodreads step: identical to the
-/// interests page (Go Back | progress | Skip), with all 4 of 4 segments filled.
-/// previousStep: 2 => the first two segments start full and the last two fill in.
+/// interests page (Go Back | progress | Skip). This is step 3 of 4, so the
+/// first two segments start full and the third fills in.
 GoBackHeaderTab goodreadsHeader({
   required VoidCallback onBack,
   required VoidCallback? onSkip, // null = disabled (e.g. while saving)
@@ -16,7 +16,7 @@ GoBackHeaderTab goodreadsHeader({
   return GoBackHeaderTab(
     goBackLabel: 'Go Back',
     onPressed: onBack,
-    center: const StepProgressBar(step: 4, total: 4, previousStep: 2),
+    center: const StepProgressBar(step: 3, total: 4, previousStep: 2),
     actionLabel: 'Skip',
     onActionPressed: onSkip,
   );

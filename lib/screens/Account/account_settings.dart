@@ -1,7 +1,7 @@
-import 'package:deer_bookclub_app/widgets/popups/account_switch_sheet.dart';
 import 'package:deer_bookclub_app/screens/Auth/login_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/auth_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
+import 'package:deer_bookclub_app/widgets/popups/account_switch_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -279,32 +279,47 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     }
   }
 
+  bool _deleting = false;
+
   // delete account function
   Future<void> deleteAccount() async {
-    final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
-    if (!online) {
-      return;
-    }
+    if (_deleting) return;
+    final online = await NetworkGuard.ensureOnline(context,
+        message: 'You\'re not connected to the internet.');
+    if (!online || !mounted) return;
 
+    _deleting = true;
     try {
-      final response = await Supabase.instance.client.functions.invoke(
-        'delete-account',
-      );
+      // The Edge Function deletes the user on the server.
+      await Supabase.instance.client.functions.invoke('delete-account');
+      debugPrint('Account deleted on the server');
 
-      print("Account deleted successfully");
-
-
-      // forget this profile and move on to another saved one
-      if (mounted) await logOutAndContinue(context);
+      if (!mounted) return;
+      // Forget the deleted account on this phone, then move to another saved
+      // profile (or the login page when there isn't one).
+      await logOutAndContinue(context);
+    } on FunctionException catch (e) {
+      debugPrint('DELETE ACCOUNT FAILED: status=${e.status} details=${e.details}');
+      final d = e.details;
+      _deleteFailed(d is Map ? d['error']?.toString() : e.reasonPhrase);
     } catch (e) {
-      debugPrint("Failed to delete account: $e");
-      if (mounted) {
-        Navigator.pop(context); // close the confirmation sheet
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Couldn't delete your account. Please log in again and retry.")),
-        );
-      }
+      debugPrint('DELETE ACCOUNT FAILED: $e');
+      _deleteFailed(null);
+    } finally {
+      _deleting = false;
     }
+  }
+
+  void _deleteFailed(String? detail) {
+    if (!mounted) return;
+    Navigator.of(context).maybePop(); // close the confirmation sheet
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+        content: Text(detail == null || detail.isEmpty
+            ? 'Couldn\'t delete your account. Please try again.'
+            : 'Couldn\'t delete your account: $detail'),
+      ));
   }
 
   void confirmationDeleteBottomSheet(){
@@ -365,10 +380,8 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
     return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
   }
 
-  // use supabase signout function
-  Future<void> SignOut() async{
-    await logOutAndContinue(context);
-  }
+  // Log out of this profile and fall back to another saved one if there is one
+  Future<void> SignOut() => logOutAndContinue(context);
 
   @override
   Widget build(BuildContext context) {

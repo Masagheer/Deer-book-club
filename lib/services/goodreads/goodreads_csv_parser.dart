@@ -95,11 +95,23 @@ class GoodreadsCsvParser {
     'Exclusive Shelf',
   ];
 
-  /// Fast checks (extension, size, header) before the real parse.
+  // Android's file picker often hands over files WITHOUT their ".csv" ending
+  // (e.g. "goodreads_library_export"), so we only reject extensions that are
+  // clearly something else, and otherwise look at what is inside the file.
+  static const _notCsvExtensions = {
+    'xlsx', 'xls', 'ods', 'numbers', 'pdf', 'zip', 'doc', 'docx',
+    'png', 'jpg', 'jpeg', 'epub', 'json', 'xml', 'html', 'htm',
+  };
+
+  /// Fast checks (size, file type, header) before the real parse.
   static Future<void> validate(String path, int size) async {
-    if (!path.toLowerCase().endsWith('.csv')) {
-      throw const GoodreadsImportError(ImportErrorKind.unsupportedFormat,
-          'Download the CSV directly from Goodreads rather than saving it as a spreadsheet.');
+    final name = path.split('/').last.split('\\').last;
+    final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
+    const spreadsheetMsg =
+        'Download the CSV directly from Goodreads rather than saving it as a spreadsheet.';
+    if (_notCsvExtensions.contains(ext)) {
+      throw const GoodreadsImportError(
+          ImportErrorKind.unsupportedFormat, spreadsheetMsg);
     }
     if (size == 0) {
       throw const GoodreadsImportError(ImportErrorKind.empty,
@@ -111,9 +123,9 @@ class GoodreadsCsvParser {
     }
     var head = utf8.decode(bytes, allowMalformed: true);
     if (head.startsWith('\uFEFF')) head = head.substring(1);
-    if (head.contains('\u0000')) {
-      throw const GoodreadsImportError(ImportErrorKind.invalid,
-          'The file couldn\'t be read as CSV. Download a fresh copy and upload it without editing it.');
+    if (head.startsWith('PK') || head.contains('\u0000')) {
+      throw const GoodreadsImportError(
+          ImportErrorKind.unsupportedFormat, spreadsheetMsg);
     }
     final firstLine = head.split('\n').first;
     if (!firstLine.contains(',')) {

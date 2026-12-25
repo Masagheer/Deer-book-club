@@ -5,5 +5,5 @@ the deer bookclub app allows you to create bookclubs and upload epub books and i
 ##  TODO
 - connect to goodreads and import CVS
 - Add stats + end of year analytics
-- connect homepage(streaks, reading hours, books from bookclubs, upload books, polls, announcements etc.)
-- PDF support
+- fix homepage(adding books)
+- remove the library_edit_controller from working on the book in the bookclub_details_page.dart or if its easy, make it functional for the owner or admins only.
