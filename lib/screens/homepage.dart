@@ -442,19 +442,19 @@ class _HomePageState extends State<HomePage> {
                         else if (isSearching)
                           HomepageSearch(searchResults: searchResults)
                         else ...[
-                          const StreakCard(),
-                          const SizedBox(height: 6),
                           if (isLoadingBooks)
                             const Center(child: CircularProgressIndicator())
-                          else if (books.isEmpty)
-                            HomepageEmptyState(onUploadBook: addBook)
-                          else
+                          else if (books.isEmpty) ...[
+                            const StreakCard(),
+                            HomepageEmptyState(onUploadBook: addBook),
+                          ] else
                             HomepageBooks(
                               books: books,
                               controller: _editController,
                               onBooksChanged: _onBooksChanged,
                               onEditCover: _onEditCover,
                               onDragUpdateGlobal: _handleDragUpdateGlobal,
+                              streakCard: const StreakCard(),
                             ),
                         ],
                       ],
@@ -529,6 +529,7 @@ class HomepageBooks extends StatefulWidget {
   final Future<void> Function(List<Book> updatedBooks) onBooksChanged;
   final void Function(String bookPath) onEditCover;
   final void Function(Offset globalPosition) onDragUpdateGlobal;
+  final Widget streakCard;
 
   const HomepageBooks({
     super.key,
@@ -537,6 +538,7 @@ class HomepageBooks extends StatefulWidget {
     required this.onBooksChanged,
     required this.onEditCover,
     required this.onDragUpdateGlobal,
+    required this.streakCard,
   });
 
   @override
@@ -1022,7 +1024,11 @@ class _HomepageBooksState extends State<HomepageBooks> {
           //   ),
           // ),
 
+          const SizedBox(height: 15),
           Divider(color: const Color(0xFFE6E6E6)),
+          const SizedBox(height: 15),
+
+          widget.streakCard,
           const SizedBox(height: 15),
 
           AnimatedBuilder(
