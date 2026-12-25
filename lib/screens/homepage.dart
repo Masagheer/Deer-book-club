@@ -427,33 +427,36 @@ class _HomePageState extends State<HomePage> {
                           filter: true,
                           books: books,
                           onSearch: (searchWord, foundBooks) {
+                            final searching = searchWord.trim().isNotEmpty;
+                            if (searching) _editController.exitEditMode();
                             setState(() {
                               searchResults = foundBooks;
-                              isSearching = searchWord.isNotEmpty;
+                              isSearching = searching;
                             });
                           },
                         ),
                         const SizedBox(height: 14),
-                        const StreakCard(),
-                        const SizedBox(height: 6),
-                        // add username to the page
-                        // Text("Hello, ${username ?? 'Reader'}"),
-                        if (isLoadingBooks)
-                          const Center(child: CircularProgressIndicator())
-                        else if (books.isEmpty)
-                          HomepageEmptyState(onUploadBook: addBook)
-                        else if (searchResults.isNotEmpty)
+
+                        if (isSearching && searchResults.isEmpty)
+                          const HomepageEmptyState(messageText: "No Books Found")
+                        else if (isSearching)
                           HomepageSearch(searchResults: searchResults)
-                        else if (searchResults.isEmpty && isSearching == true)
-                          HomepageEmptyState(onUploadBook: addBook, messageText: "No Books Found",)
-                        else
-                          HomepageBooks(
-                            books: books,
-                            controller: _editController,
-                            onBooksChanged: _onBooksChanged,
-                            onEditCover: _onEditCover,
-                            onDragUpdateGlobal: _handleDragUpdateGlobal,
-                          ),
+                        else ...[
+                          const StreakCard(),
+                          const SizedBox(height: 6),
+                          if (isLoadingBooks)
+                            const Center(child: CircularProgressIndicator())
+                          else if (books.isEmpty)
+                            HomepageEmptyState(onUploadBook: addBook)
+                          else
+                            HomepageBooks(
+                              books: books,
+                              controller: _editController,
+                              onBooksChanged: _onBooksChanged,
+                              onEditCover: _onEditCover,
+                              onDragUpdateGlobal: _handleDragUpdateGlobal,
+                            ),
+                        ],
                       ],
                     ),
                   ),
@@ -483,12 +486,12 @@ class _HomePageState extends State<HomePage> {
 }
 
 class HomepageEmptyState extends StatelessWidget {
-  final VoidCallback onUploadBook;
+  final VoidCallback? onUploadBook; // null = no buttons
   final String? messageText;
 
   const HomepageEmptyState({
-    super.key, 
-    required this.onUploadBook,
+    super.key,
+    this.onUploadBook,
     this.messageText,
   });
 
@@ -498,15 +501,23 @@ class HomepageEmptyState extends StatelessWidget {
       children: [
         const SizedBox(height: 75),
         EmptyState(
-          message: messageText!=null ? messageText! : "You don't have any\n books yet",
+          message: messageText ?? "You don't have any\n books yet",
           imageURL: 'assets/empty_states/No_books_empty_crop.png',
         ),
-        const SizedBox(height: 75),
-        GradientButton(label: "Upload Ebook", onPressed: onUploadBook),
-        const SizedBox(height: 9),
-        SecondaryButton(label: "Create Bookclub", onPressed: () {
-          Navigator.push(context, MaterialPageRoute(builder: (context) => CreateNewBookclubPage()));
-        }),
+        if (onUploadBook != null) ...[
+          const SizedBox(height: 75),
+          GradientButton(label: "Upload Ebook", onPressed: onUploadBook!),
+          const SizedBox(height: 9),
+          SecondaryButton(
+            label: "Create Bookclub",
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => CreateNewBookclubPage()),
+              );
+            },
+          ),
+        ],
       ],
     );
   }
@@ -1126,7 +1137,7 @@ class _HomepageSearchState extends State<HomepageSearch> {
               author: result.author,
               bookCover: result.coverPath,
               progress: 0.36,
-              clubImage: 'assets/bookclub-pfp.png',
+              // clubImage: 'assets/bookclub-pfp.png',
               onClick: () {
                 
               },
