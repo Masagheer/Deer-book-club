@@ -26,6 +26,7 @@ import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/streak_card.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
+import 'package:deer_bookclub_app/screens/edit_book_page.dart';
 
 void openPersonalBook(BuildContext context, Book book) {
   Navigator.push(
@@ -367,25 +368,37 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _onEditCover(String bookPath) async {
-    // final file = await ImageCropService.pickAndCrop(CropShape.circle);
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 85,
-    );
-    if (picked == null) return;
-
     final index = books.indexWhere((b) => b.path == bookPath);
     if (index == -1) return;
+    final book = books[index];
+    _editController.exitEditMode();
 
-    final booksDirectory = await _userBooksDirectory();
-    final fileName = bookPath.split('/').last.replaceAll('.epub', '');
-    final coverFile =
-        File('${booksDirectory.path}/${fileName}_cover.jpg');
-    await coverFile.writeAsBytes(await File(picked.path).readAsBytes());
+    final edit = await Navigator.push<BookEdit>(
+      context,
+      MaterialPageRoute(builder: (_) => EditBookPage(book: book)),
+    );
+    if (edit == null || !mounted) return;
+
+    if (edit.delete) {
+      _editController.requestDelete({bookPath}); // same animation + undo as the bin
+      return;
+    }
+
+    var coverPath = book.coverPath;
+    if (edit.cover != null) {
+      final dir = await _userBooksDirectory();
+      // a new name each time, so the old cached image isn't shown
+      final target =
+          '${dir.path}/cover_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      coverPath = (await edit.cover!.copy(target)).path;
+      if (book.coverPath != null) {
+        final old = File(book.coverPath!);
+        if (await old.exists()) await old.delete();
+      }
+    }
 
     final updated = [...books];
-    updated[index] = updated[index].copyWith(coverPath: coverFile.path);
-
+    updated[index] = book.copyWith(title: edit.title, coverPath: coverPath);
     await _persist(updated);
     if (!mounted) return;
     setState(() => books = updated);
@@ -755,6 +768,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
     for (var i = 0; i < a.length; i++) {
       if (a[i].path != b[i].path) return false;
       if (a[i].coverPath != b[i].coverPath) return false;
+      if (a[i].title != b[i].title) return false;
     }
 
     return true;
