@@ -116,22 +116,26 @@ class GoBackHeaderTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // LEFT
+                // LEFT: the whole left half is tappable
                 Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onPressed,
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          left: 30,
-                          right: _sideHit,
-                          top: _hitPadV,
-                          bottom: _hitPadV + 10,
-                        ),
-                        child: GoBackButton(
-                          label: goBackLabel,
-                          onPressed: onPressed,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onPressed,
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        left: 30,
+                        top: _hitPadV,
+                        bottom: _hitPadV + 10,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        heightFactor: 1,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown, // only shrinks on very narrow phones
+                          child: GoBackButton(
+                            label: goBackLabel,
+                            onPressed: onPressed,
+                          ),
                         ),
                       ),
                     ),

@@ -423,8 +423,9 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
         children: [
           SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.only(
-                top: 60,
+              padding: EdgeInsets.only(
+                // clears the header, with or without a status bar
+                top: (125 - MediaQuery.paddingOf(context).top).clamp(0.0, 125.0),
                 left: 5,
                 right: 5,
                 bottom: 140,
