@@ -284,39 +284,52 @@ class _CustomNavbarState extends State<CurvedNavbar>
                                           width: 20,
                                         ),
                                       ),
+                                      
                                       // Trash bin (fades in as t rises)
                                       Opacity(
-                                        opacity:
-                                            ((t - 0.5) * 2).clamp(0.0, 1.0),
-                                        child: const Icon(
-                                          Icons.delete_outline,
-                                          color: Colors.white,
-                                          size: 26,
-                                        ),
-                                      ),
-                                      // Lid — hinged bar that swings open
-                                      // as a book gets closer.
-                                      if (t > 0.4)
-                                        Positioned(
-                                          top: 9,
-                                          child: Opacity(
-                                            opacity: ((t - 0.4) / 0.6)
-                                                .clamp(0.0, 1.0),
-                                            child: Transform.rotate(
-                                              angle: -lidOpen * 0.9,
-                                              alignment: Alignment.bottomLeft,
-                                              child: Container(
-                                                width: 15,
-                                                height: 2.6,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white,
-                                                  borderRadius:
-                                                      BorderRadius.circular(2),
-                                                ),
-                                              ),
-                                            ),
+                                        opacity: ((t - 0.5) * 2).clamp(0.0, 1.0),
+                                        child: TweenAnimationBuilder<double>(
+                                          tween: Tween<double>(end: lidOpen),
+                                          duration: const Duration(milliseconds: 160),
+                                          curve: Curves.easeOut,
+                                          builder: (_, open, __) => CustomPaint(
+                                            size: const Size(26, 26),
+                                            painter: _BinPainter(open),
                                           ),
                                         ),
+                                      ),
+                                      // Opacity(
+                                      //   opacity:
+                                      //       ((t - 0.5) * 2).clamp(0.0, 1.0),
+                                      //   child: const Icon(
+                                      //     Icons.delete_outline,
+                                      //     color: Colors.white,
+                                      //     size: 26,
+                                      //   ),
+                                      // ),
+                                      // Lid — hinged bar that swings open
+                                      // as a book gets closer.
+                                      // if (t > 0.4)
+                                      //   Positioned(
+                                      //     top: 9,
+                                      //     child: Opacity(
+                                      //       opacity: ((t - 0.4) / 0.6)
+                                      //           .clamp(0.0, 1.0),
+                                      //       child: Transform.rotate(
+                                      //         angle: -lidOpen * 0.9,
+                                      //         alignment: Alignment.bottomLeft,
+                                      //         child: Container(
+                                      //           width: 15,
+                                      //           height: 2.6,
+                                      //           decoration: BoxDecoration(
+                                      //             color: Colors.white,
+                                      //             borderRadius:
+                                      //                 BorderRadius.circular(2),
+                                      //           ),
+                                      //         ),
+                                      //       ),
+                                      //     ),
+                                      //   ),
                                     ],
                                   ),
                                 ),
@@ -490,4 +503,51 @@ Widget _menuButton({
       ),
     ),
   );
+}
+
+class _BinPainter extends CustomPainter {
+  final double open; // 0 = closed, 1 = fully open
+  _BinPainter(this.open);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // body: open at the top, so the lid is the only line there
+    canvas.drawPath(
+      Path()
+        ..moveTo(6.5, 10)
+        ..lineTo(7.5, 21)
+        ..quadraticBezierTo(7.7, 23, 9.5, 23)
+        ..lineTo(16.5, 23)
+        ..quadraticBezierTo(18.3, 23, 18.5, 21)
+        ..lineTo(19.5, 10),
+      paint,
+    );
+    canvas.drawLine(const Offset(11, 12.5), const Offset(11, 19), paint);
+    canvas.drawLine(const Offset(15, 12.5), const Offset(15, 19), paint);
+
+    // lid and handle, hinged at the left end
+    canvas.save();
+    canvas.translate(4.5, 7);
+    canvas.rotate(-open * 0.6);
+    canvas.drawLine(Offset.zero, const Offset(17, 0), paint);
+    canvas.drawPath(
+      Path()
+        ..moveTo(5.5, 0)
+        ..lineTo(5.5, -3)
+        ..lineTo(11.5, -3)
+        ..lineTo(11.5, 0),
+      paint,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BinPainter old) => old.open != open;
 }
