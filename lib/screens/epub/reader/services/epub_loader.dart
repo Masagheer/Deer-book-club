@@ -12,6 +12,10 @@ class EpubLoader {
   /// 1) local file  2) otherwise look up epub_path in bookclub_books
   /// and download it from the bookclub-epubs bucket, saving it locally.
   static Future<Uint8List> load(Book book) async {
+    // personal library book: it has a file path and no database id
+    if (book.id == null && book.path.isNotEmpty) {
+      return File(book.path).readAsBytes();
+    }
     final dir = await getApplicationDocumentsDirectory();
     // a saved copy always wins
     final saved = File('${dir.path}/deerbooks/${book.id}/book.epub');

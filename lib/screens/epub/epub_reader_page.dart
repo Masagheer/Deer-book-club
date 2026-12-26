@@ -109,8 +109,18 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   RealtimeChannel? _commentChannel;
   Timer? _threadReload;
 
-  String get _bookId => '${widget.book.id}';
-  String get _posKey => 'epub_pos_${widget.book.id}';
+  bool get _personal => widget.book.id == null;
+
+  String get _bookId {
+    if (!_personal) return widget.book.id!;
+    final parts = widget.book.path.split('/');
+    return 'local_${parts.sublist(parts.length - 2).join('_')}'; // user + file name
+  }
+
+  String get _posKey => 'epub_pos_$_bookId';
+
+  // String get _bookId => '${widget.book.id}';
+  // String get _posKey => 'epub_pos_${widget.book.id}';
 
   @override
   void initState() {
@@ -128,7 +138,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     _saveProgress();
     _pageController?.dispose();
     _threadReload?.cancel();
-    if (!_saved) {
+    if (!_saved && !_personal) {
       _commentChannel =
           CommentService.watchBook(_bookId, _scheduleThreadReload);
     }
@@ -284,6 +294,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   // ----------------------------------------------------------------
 
   Future<void> _loadThreads({int attempt = 0}) async {
+    if (_personal) return;
     if (_saved) {
       _savedData ??= await SavedCopyService.load(_bookId);
       if (!mounted) return;
@@ -412,7 +423,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     if (_exiting) return;
     _exiting = true;
     try {
-      if (!_saved) {
+      if (!_saved && !_personal) {
         await _flushProgress();
         if (mounted) await StreakFlow.afterReading(context);
         if (mounted && _finishedPending) {
@@ -488,7 +499,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     }
 
     void _trackProgress(int page) {
-      if (_saved) return;
+      if (_saved || _personal) return;
       final p = _progressOfPage(page);
       if (p > _furthest && mounted) setState(() => _furthest = p);
       if (_furthest <= _uploaded && _uploaded > 0) return;
@@ -714,7 +725,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
         0,
         (sum, c) => sum + c.blocks.fold<int>(0, (a, b) => a + b.text.length + 1),
       );
-      _furthest = await ProgressService.load(_bookId) ?? 0;
+      _furthest = _personal ? 0 : await ProgressService.load(_bookId) ?? 0;
       CommentService.totalChars = _totalChars;
       _uploaded = _furthest;
 
@@ -1074,7 +1085,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                     highlights: _highlights,
                     // threads: _threads,
                     threads: _visibleThreads,
-                    onComment: _commentOnSelection,
+                    onComment: _personal ? null : _commentOnSelection,
                     onTapThread: (t) => _showThread(thread: t),
                     searchHit: _searchHit,
                     onHighlight: _addHighlight,

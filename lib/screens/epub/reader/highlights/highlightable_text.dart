@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+// import 'dart:nativewrappers/_internal/vm/lib/ffi_allocation_patch.dart';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -21,7 +22,7 @@ class HighlightableText extends StatefulWidget {
   final void Function(int start, int end, int colorIndex, String text)
       onHighlight;
   final void Function(int start, int end, String text) onAddNote;
-  final void Function(int start, int end, String text) onComment;
+  final void Function(int start, int end, String text)? onComment;
   final void Function(ReaderHighlight) onTapHighlight;
   final void Function(CommentThread) onTapThread;
   final VoidCallback onTap;
@@ -455,7 +456,7 @@ class _HighlightableTextState extends State<HighlightableText> {
       final r = _selectedRange(state);
       if (r == null) return;
       state.hideToolbar();
-      widget.onComment(
+      widget.onComment?.call(
         widget.startChar + r.a,
         widget.startChar + r.b,
         widget.text.substring(r.a, r.b),
@@ -489,7 +490,8 @@ class _HighlightableTextState extends State<HighlightableText> {
               const SizedBox(width: 2),
               Container(width: 1, height: 24, color: p.track),
               action(Icons.note_add_outlined, addNote),
-              action(Icons.chat_bubble_outline, comment),
+              if (widget.onComment != null)
+                action(Icons.chat_bubble_outline, comment),
               action(Icons.copy_rounded, () {
                 state.copySelection(SelectionChangedCause.toolbar);
                 state.hideToolbar();

@@ -17,7 +17,7 @@ class ReaderPageContent extends StatelessWidget {
   final void Function(int start, int end, int colorIndex, String text)
       onHighlight;
   final void Function(int start, int end, String text) onAddNote;
-  final void Function(int start, int end, String text) onComment;
+  final void Function(int start, int end, String text)? onComment;
   final void Function(ReaderHighlight) onTapHighlight;
   final void Function(CommentThread) onTapThread;
   final VoidCallback onTap;

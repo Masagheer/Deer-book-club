@@ -25,6 +25,14 @@ import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/streak_card.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
+
+void openPersonalBook(BuildContext context, Book book) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => EpubReaderPage(book: book)),
+  );
+}
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -932,7 +940,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
                         bookCoverURL: book.coverPath,
                         progress: 0.6,
                         index: index,
-                        onClick: () {},
+                        onClick: () => openPersonalBook(context, book),
                         onEditCover: widget.onEditCover,
                         onDragUpdateGlobal: widget.onDragUpdateGlobal,
                       ),
@@ -1065,13 +1073,12 @@ class _HomepageBooksState extends State<HomepageBooks> {
                         author: book.author, 
                         bookCover: book.coverPath,
                         progress: 0.5, 
-                        onClick: (){
-                            if(widget.controller.isEditMode){
-                              widget.controller.toggleSelected(book.path);
-                              // toggleSelected already has notifylisteners inside the function which will rebuild on call
-                            }
-
-                          print("SELECTED: ${widget.controller.selectedPaths}");
+                        onClick: () {
+                          if (widget.controller.isEditMode) {
+                            widget.controller.toggleSelected(book.path);
+                          } else {
+                            openPersonalBook(context, book);
+                          }
                         },
                         onLongPress: () {
                           // setState(() {
@@ -1144,9 +1151,7 @@ class _HomepageSearchState extends State<HomepageSearch> {
               bookCover: result.coverPath,
               progress: 0.36,
               // clubImage: 'assets/bookclub-pfp.png',
-              onClick: () {
-                
-              },
+              onClick: () => openPersonalBook(context, result),
               isEditMode: false,
             ),
 
