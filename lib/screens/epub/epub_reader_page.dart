@@ -36,6 +36,7 @@ import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_se
 import 'package:deer_bookclub_app/screens/bookclub/completion/rating_page.dart';
 import 'package:deer_bookclub_app/screens/streak/streak_flow.dart';
 import 'reader/saved/save_copy_sheet.dart';
+import 'package:deer_bookclub_app/services/ad_gate.dart';
 
 int totalChars = 0;
 
@@ -418,13 +419,40 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     }
   }
 
-    /// Leaving the reader: ad, streak, rating, then "save a copy".
+  Future<void>? _dayLog;
+
+  Future<void> _recordDay() async {
+    try {
+      await Supabase.instance.client
+          .rpc('log_personal_reading')
+          .timeout(const Duration(seconds: 8));
+    } catch (e) {
+      debugPrint('PERSONAL STREAK ERROR: $e');
+      _dayLog = null; // try again on the next page turn
+    }
+  }
+
+  /// Leaving the reader: ad (every time), streak, rating, then "save a copy".
   Future<void> _exitReader() async {
     if (_exiting) return;
     _exiting = true;
     try {
+      if (!_saved && !_personal) await _flushProgress();
+
+      if (mounted) {
+        try {
+          await AdGate.show(context);
+        } catch (e) {
+          debugPrint('AD ERROR: $e'); // a broken ad never blocks leaving
+        }
+      }
+
+      if (_personal && _dayLog != null) {
+        await _dayLog;
+        if (mounted) await StreakFlow.afterReading(context);
+      }
+
       if (!_saved && !_personal) {
-        await _flushProgress();
         if (mounted) await StreakFlow.afterReading(context);
         if (mounted && _finishedPending) {
           _finishedPending = false;
@@ -835,6 +863,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       _saveProgress();
     }
     _trackProgress(index); // only ever moves forward
+    if (_personal && !_saved) _dayLog ??= _recordDay();
   }
 
   void _flip(int delta) {

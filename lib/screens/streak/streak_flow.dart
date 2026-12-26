@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:deer_bookclub_app/services/ad_gate.dart';
+// import 'package:deer_bookclub_app/services/ad_gate.dart';
 import 'package:deer_bookclub_app/services/streak_service.dart';
 
 import 'streak_page.dart';
@@ -14,10 +14,10 @@ class StreakFlow {
     if (await StreakService.alreadyCelebrated(s.today)) return;
     await StreakService.markCelebrated(s.today);
 
-    if (!context.mounted) return;
-    try {
-      await AdGate.show(context);
-    } catch (_) {} // a broken ad never blocks the streak page
+    // if (!context.mounted) return;
+    // try {
+    //   await AdGate.show(context);
+    // } catch (_) {} // a broken ad never blocks the streak page
 
     if (!context.mounted) return;
     await Navigator.push(
