@@ -36,11 +36,14 @@ class SecondaryButton extends StatelessWidget{
           child: Row (
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(label,
-                style: GoogleFonts.figtree(
-                  fontSize: 15,
-                  color: Color(0xFFEC3E60),
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(label,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.figtree(
+                    fontSize: 15,
+                    color: Color(0xFFEC3E60),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

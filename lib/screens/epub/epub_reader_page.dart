@@ -37,6 +37,7 @@ import 'package:deer_bookclub_app/screens/bookclub/completion/rating_page.dart';
 import 'package:deer_bookclub_app/screens/streak/streak_flow.dart';
 import 'reader/saved/save_copy_sheet.dart';
 import 'package:deer_bookclub_app/services/ad_gate.dart';
+import 'package:deer_bookclub_app/services/reading_time_service.dart';
 
 int totalChars = 0;
 
@@ -123,6 +124,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   // String get _bookId => '${widget.book.id}';
   // String get _posKey => 'epub_pos_${widget.book.id}';
 
+  // counts the minutes really read; a saved copy counts like a personal book
+  late final _clock =
+      ReadingClock(bookId: _personal || _saved ? null : _bookId);
+
   @override
   void initState() {
     super.initState();
@@ -134,6 +139,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
   @override
   void dispose() {
+    ReadingTimeService.add(_clock.stop());
     _hideTimer?.cancel();
     _relayoutTimer?.cancel();
     _saveProgress();
@@ -436,6 +442,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   Future<void> _exitReader() async {
     if (_exiting) return;
     _exiting = true;
+    ReadingTimeService.add(_clock.stop()); // the ad isn't reading
     try {
       if (!_saved && !_personal) await _flushProgress();
 
@@ -525,6 +532,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       final end = last.startChar + last.text.length;
       return (end / _totalChars).clamp(0.0, 1.0);
     }
+
+    double _progressBefore(int page) => page < 1 ? 0 : _progressOfPage(page - 1);
 
     void _trackProgress(int page) {
       if (_saved || _personal) return;
@@ -810,6 +819,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       WidgetsBinding.instance
           .addPostFrameCallback((_) => oldController?.dispose());
       _trackProgress(startPage); // creates your row when you open the book
+      _clock.seen(at: _progressBefore(startPage));
       _tryOpenPending();
       _loadThreads(); // refresh comment counts, in case they changed while the book was closed
     } catch (e, stack) {
@@ -848,6 +858,13 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   // }
 
   void _onPageChanged(int index) {
+    // only turning one page forward means the page was read
+    _clock.seen(
+      at: _progressBefore(index),
+      gained: !_peeking && index == _currentPage + 1
+          ? _progressBefore(index) - _progressBefore(_currentPage)
+          : 0,
+    );
     _selectionActive = false;
     setState(() {
       _currentPage = index;
@@ -890,8 +907,14 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _loadThreads();
-    if (state == AppLifecycleState.paused) _flushProgress();
+    if (state == AppLifecycleState.resumed) {
+      _loadThreads();
+      if (_pages.isNotEmpty) _clock.seen(at: _progressBefore(_currentPage));
+    }
+    if (state == AppLifecycleState.paused) {
+      ReadingTimeService.add(_clock.stop());
+      _flushProgress();
+    }
   }
 
   // ----------------------------------------------------------------
