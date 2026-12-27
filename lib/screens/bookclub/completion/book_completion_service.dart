@@ -36,7 +36,8 @@ class MemberResult {
   final String name;
   final String? avatar;
   final double progress;
-  final String outcome; // finished | dnf | unfinished | not_started
+  final String outcome; // finished | dnf | unfinished | not_started | read
+  final DateTime? startedAt;
   final DateTime? finishedAt;
   final int? stars;
   final String? review;
@@ -50,7 +51,47 @@ class MemberResult {
     required this.finishedAt,
     required this.stars,
     required this.review,
+    this.startedAt,
   });
+
+  /// How long it took to read, for those who finished.
+  Duration? get readingTime => startedAt == null || finishedAt == null
+      ? null
+      : finishedAt!.difference(startedAt!);
+}
+
+/// The club's numbers for one finished book.
+class BookSummary {
+  final int members, finished, dnf, unfinished;
+  final Duration? average;
+  final MemberResult? first, last; // only when more than one member finished
+
+  const BookSummary._(this.members, this.finished, this.dnf, this.unfinished,
+      this.average, this.first, this.last);
+
+  factory BookSummary.of(List<MemberResult> results) {
+    int count(String outcome) =>
+        results.where((r) => r.outcome == outcome).length;
+    final done = results.where((r) => r.finishedAt != null).toList()
+      ..sort((a, b) => a.finishedAt!.compareTo(b.finishedAt!));
+    final times = [for (final r in done) ?r.readingTime];
+    return BookSummary._(
+      results.length,
+      done.length,
+      count('dnf'),
+      count('unfinished'),
+      times.isEmpty
+          ? null
+          : times.reduce((a, b) => a + b) ~/ times.length,
+      done.length > 1 ? done.first : null,
+      done.length > 1 ? done.last : null,
+    );
+  }
+
+  static String days(Duration d) {
+    final n = (d.inHours / 24).round();
+    return n < 1 ? 'under a day' : '$n ${n == 1 ? 'day' : 'days'}';
+  }
 }
 
 class BookCompletionService {
@@ -75,11 +116,18 @@ class BookCompletionService {
 
   // ---- the shelf ----
 
-  static Future<List<PastBook>> loadPastBooks(String clubId) async {
+  static Future<List<PastBook>> loadPastBooks(String clubId) =>
+      _pastBooks('bookclub_id', clubId);
+
+  /// One finished book, or null when it is gone or still being read.
+  static Future<PastBook?> loadPastBook(String bookId) async =>
+      (await _pastBooks('id', bookId)).firstOrNull;
+
+  static Future<List<PastBook>> _pastBooks(String column, String value) async {
     final rows = List<Map<String, dynamic>>.from(await _db
         .from('bookclub_books')
         .select()
-        .eq('bookclub_id', clubId)
+        .eq(column, value)
         .eq('status', 'completed')
         .order('completed_at', ascending: false, nullsFirst: false));
     if (rows.isEmpty) return [];
@@ -210,16 +258,22 @@ class BookCompletionService {
   }
 
   static Future<List<MemberResult>> loadResults(
-      String bookId, String clubId, {bool imported = false}) async {
+      String bookId, String clubId,
+      {bool imported = false, DateTime? closedAt}) async {
     final progress = List<Map<String, dynamic>>.from(await _db
         .from('bookclub_book_progress')
-        .select('user_id, progress, finished_at, dnf_at')
+        .select('user_id, progress, started_at, finished_at, dnf_at')
         .eq('bookclub_book_id', bookId));
     final members = List<Map<String, dynamic>>.from(await _db
         .from('bookclub_members')
-        .select('user_id')
+        .select('user_id, joined_at')
         .eq('bookclub_id', clubId)
         .eq('status', 'active'));
+    // someone who joined after the book closed never had the chance to read it
+    if (closedAt != null) {
+      members.removeWhere(
+          (m) => _date(m['joined_at'])?.isAfter(closedAt) ?? false);
+    }
     final ratings = List<Map<String, dynamic>>.from(await _db
         .from('book_ratings')
         .select('user_id, stars, review_text')
@@ -273,6 +327,7 @@ class BookCompletionService {
         avatar: profileBy[id]?['avatar_url'] as String?,
         progress: prog,
         outcome: outcome,
+        startedAt: _date(p?['started_at']),
         finishedAt: _date(p?['finished_at']),
         stars: ratingBy[id]?['stars'] as int?,
         review: ratingBy[id]?['review_text'] as String?,

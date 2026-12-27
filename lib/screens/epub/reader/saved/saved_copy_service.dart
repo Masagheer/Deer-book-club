@@ -1,9 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Rect;
 
+import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:path/path.dart' show relative;
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:deer_bookclub_app/models/book.dart';
@@ -42,6 +46,14 @@ class SavedBookInfo {
   });
 }
 
+/// The picked file isn't a copy of this book. [message] is for the reader.
+class WrongCopyException implements Exception {
+  final String message;
+  const WrongCopyException(this.message);
+  @override
+  String toString() => message;
+}
+
 class SavedCopyService {
   static SupabaseClient get _db => Supabase.instance.client;
 
@@ -57,6 +69,13 @@ class SavedCopyService {
   static Future<bool> isSaved(String bookId) async {
     final root = await _root(bookId);
     return File('${root.path}/manifest.json').exists();
+  }
+
+  static String size(int bytes) {
+    final mb = bytes / (1024 * 1024);
+    return mb < 1
+        ? '${(bytes / 1024).round()} KB'
+        : '${mb.toStringAsFixed(mb < 10 ? 1 : 0)} MB';
   }
 
   // ---- step 1: look at what will be saved and how big it is ----
@@ -136,14 +155,40 @@ class SavedCopyService {
     return 'jpg';
   }
 
-  static Future<void> save(
+  /// [gone] means the server no longer has it, so trying again won't help.
+  static Future<({Uint8List? bytes, bool gone})> _download(String url) async {
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final r = await http
+            .get(Uri.parse(url))
+            .timeout(const Duration(seconds: 30));
+        if (r.statusCode == 200 && r.bodyBytes.isNotEmpty) {
+          return (bytes: r.bodyBytes, gone: false);
+        }
+        if (r.statusCode == 404 || r.statusCode == 400) {
+          return (bytes: null, gone: true);
+        }
+      } catch (e) {
+        debugPrint('SAVE PICTURE ERROR: $e');
+      }
+    }
+    return (bytes: null, gone: false);
+  }
+
+  /// Returns how many pictures could not be saved. They are only on the server
+  /// until the shared copy is deleted, so the reader has to know.
+  ///
+  /// Everything is written next to the old copy and swapped in at the end, so
+  /// saving again can never lose a copy that was fine.
+  static Future<int> save(
     PreparedSave p,
     void Function(double progress, String label) onProgress,
   ) async {
     final id = p.book.id!;
-    final root = await _root(id);
+    final root = Directory('${(await _root(id)).path}.saving');
     if (await root.exists()) await root.delete(recursive: true);
     await root.create(recursive: true);
+    var missing = 0;
 
     try {
       onProgress(0.02, 'Saving the book…');
@@ -157,18 +202,15 @@ class SavedCopyService {
       for (int i = 0; i < urls.length; i++) {
         onProgress(0.1 + 0.8 * (i / (urls.isEmpty ? 1 : urls.length)),
             'Saving pictures ${i + 1} of ${urls.length}…');
-        try {
-          final r = await http
-              .get(Uri.parse(urls[i]))
-              .timeout(const Duration(seconds: 30));
-          if (r.statusCode == 200 && r.bodyBytes.isNotEmpty) {
-            final rel = 'media/$i.${_ext(urls[i])}';
-            await File('${root.path}/$rel').writeAsBytes(r.bodyBytes);
-            saved[urls[i]] = rel;
-          }
-        } catch (e) {
-          debugPrint('SAVE PICTURE ERROR: $e'); // keeps the online link instead
+        final r = await _download(urls[i]);
+        final bytes = r.bytes;
+        if (bytes == null) {
+          if (!r.gone) missing++;
+          continue;
         }
+        final rel = 'media/$i.${_ext(urls[i])}';
+        await File('${root.path}/$rel').writeAsBytes(bytes);
+        saved[urls[i]] = rel;
       }
 
       // the cover, for the shelf
@@ -211,9 +253,116 @@ class SavedCopyService {
         'saved_at': DateTime.now().toIso8601String(),
         'bytes': bytes,
       }));
+      await _swapIn(root, id);
       onProgress(1, 'Saved');
+      return missing;
     } catch (e) {
       if (await root.exists()) await root.delete(recursive: true);
+      rethrow;
+    }
+  }
+
+  static Future<void> _swapIn(Directory fresh, String bookId) async {
+    final root = await _root(bookId);
+    if (await root.exists()) await root.delete(recursive: true);
+    await fresh.rename(root.path);
+    // the file kept while reading along is now a second copy of the same book
+    await dropReadingFile(bookId);
+  }
+
+  /// The epub the reader keeps on the phone while the club is reading. Once the
+  /// book is saved, or its shared copy is gone, it only takes up space.
+  static Future<void> dropReadingFile(String bookId) async {
+    final file = File('${(await _base()).path}/$bookId.epub');
+    try {
+      if (await file.exists()) await file.delete();
+    } catch (e) {
+      debugPrint('DROP READING FILE ERROR: $e');
+    }
+  }
+
+  // ---- step 3: pass it on to another member ----
+
+  /// Hands the saved copy, as one zip file, to the phone's share sheet.
+  /// [origin] is where the sheet points to on an iPad.
+  static Future<void> share(String bookId, String title, {Rect? origin}) async {
+    final root = await _root(bookId);
+    final name = title.replaceAll(RegExp(r'[^\w\s-]'), '').trim();
+    final zip = File('${(await getTemporaryDirectory()).path}/'
+        '${name.isEmpty ? 'Book' : name} - Deer Bookclub.zip');
+    await compute(_zip, (root.path, zip.path));
+    await Share.shareXFiles(
+      [XFile(zip.path, mimeType: 'application/zip')],
+      sharePositionOrigin: origin,
+    );
+  }
+
+  static Future<void> _zip((String, String) paths) async {
+    final encoder = ZipFileEncoder();
+    encoder.create(paths.$2);
+    final root = Directory(paths.$1);
+    for (final f in root.listSync(recursive: true).whereType<File>()) {
+      await encoder.addFile(
+          f, relative(f.path, from: root.path).replaceAll('\\', '/'));
+    }
+    await encoder.close();
+  }
+
+  static final _member = RegExp(r'^(manifest\.json|comments\.json|book\.epub|'
+      r'cover\.jpg|media/\d+\.(gif|png|webp|jpeg|jpg))$');
+
+  /// Opens a copy that another member shared. Only a copy of [bookId] counts.
+  static Future<void> receive(String bookId, String zipPath) async {
+    final fresh = Directory('${(await _root(bookId)).path}.saving');
+    if (await fresh.exists()) await fresh.delete(recursive: true);
+    await fresh.create(recursive: true);
+    try {
+      final input = InputFileStream(zipPath);
+      try {
+        final Archive archive;
+        try {
+          archive = ZipDecoder().decodeBuffer(input);
+        } catch (_) {
+          throw const WrongCopyException(
+              'That file is not a saved bookclub book.');
+        }
+        for (final f in archive.files) {
+          // only the files a saved copy has, so nothing lands anywhere else
+          if (!f.isFile || !_member.hasMatch(f.name)) continue;
+          final out = File('${fresh.path}/${f.name}');
+          await out.parent.create(recursive: true);
+          await out.writeAsBytes(f.content as List<int>);
+        }
+      } finally {
+        await input.close();
+      }
+
+      final manifest = File('${fresh.path}/manifest.json');
+      final comments = File('${fresh.path}/comments.json');
+      if (!await manifest.exists() ||
+          !await comments.exists() ||
+          !await File('${fresh.path}/book.epub').exists()) {
+        throw const WrongCopyException(
+            'That file is not a saved bookclub book.');
+      }
+      final info = jsonDecode(await manifest.readAsString()) as Map;
+      if (info['book_id'] != bookId) {
+        throw WrongCopyException(
+            'That is a copy of "${info['title']}", not of this book.');
+      }
+
+      // the likes shown as "mine" were the sender's
+      final threads = jsonDecode(await comments.readAsString()) as List;
+      for (final t in threads) {
+        for (final c in (t['comments'] as List)) {
+          c['liked_by_me'] = false;
+        }
+      }
+      await comments.writeAsString(jsonEncode(threads));
+
+      await _swapIn(fresh, bookId);
+    } catch (e) {
+      if (await fresh.exists()) await fresh.delete(recursive: true);
       rethrow;
     }
   }
@@ -265,13 +414,13 @@ class SavedCopyService {
     return SavedCopyData(threads, byThread);
   }
 
-  /// Every saved book, for the "Previous books" shelf.
+  /// Every saved book on this phone, also from bookclubs that are gone.
   static Future<List<SavedBookInfo>> listSaved() async {
     final base = await _base();
     if (!await base.exists()) return [];
     final out = <SavedBookInfo>[];
     await for (final e in base.list()) {
-      if (e is! Directory) continue;
+      if (e is! Directory || e.path.endsWith('.saving')) continue;
       final manifest = File('${e.path}/manifest.json');
       if (!await manifest.exists()) continue;
       try {

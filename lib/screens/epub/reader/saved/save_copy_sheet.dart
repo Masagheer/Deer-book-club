@@ -38,6 +38,7 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
   String _label = '';
   String _error = '';
   bool _alreadySaved = false;
+  int _missing = 0;
 
   @override
   void initState() {
@@ -73,7 +74,7 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
       _label = 'Starting…';
     });
     try {
-      await SavedCopyService.save(_prepared!, (p, l) {
+      _missing = await SavedCopyService.save(_prepared!, (p, l) {
         if (mounted) {
           setState(() {
             _progress = p;
@@ -92,11 +93,8 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
     }
   }
 
-  String _size(int? bytes) {
-    if (bytes == null) return '';
-    final mb = bytes / (1024 * 1024);
-    return mb < 1 ? '${(bytes / 1024).round()} KB' : '${mb.toStringAsFixed(mb < 10 ? 1 : 0)} MB';
-  }
+  String _size(int? bytes) =>
+      bytes == null ? '' : SavedCopyService.size(bytes);
 
   @override
   Widget build(BuildContext context) {
@@ -133,8 +131,8 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
           Text(
             'Keep "${widget.book.title}" on your phone, with every comment, '
             'reply, picture, GIF and profile from the club. You can open it '
-            'later from Previous books, even offline. It can be shared with '
-            'other members later.',
+            'later from the bookclub or your settings, even offline, and share '
+            'it with other members.',
             style: grey.copyWith(height: 1.4),
           ),
           const SizedBox(height: 10),
@@ -153,7 +151,7 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
               Expanded(
                 child: TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: Text('Not now',
+                  child: Text('Skip',
                       style: GoogleFonts.figtree(color: Colors.black87)),
                 ),
               ),
@@ -186,14 +184,22 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
 
       case _Stage.done:
         return [
-          Text('Saved. It\'s on your phone now.', style: grey.copyWith(fontSize: 14)),
+          Text(
+            _missing == 0
+                ? 'Saved. It\'s on your phone now.'
+                : 'Saved, but $_missing ${_missing == 1 ? 'picture' : 'pictures'} '
+                    'could not be downloaded. Try again on a better '
+                    'connection, before the shared copy is deleted.',
+            style: grey.copyWith(fontSize: 14, height: 1.4),
+          ),
           const SizedBox(height: 18),
           Row(
             children: [
               Expanded(
                 child: TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text('Close',
+                  onPressed:
+                      _missing == 0 ? () => Navigator.pop(context) : _save,
+                  child: Text(_missing == 0 ? 'Close' : 'Try again',
                       style: GoogleFonts.figtree(color: Colors.black87)),
                 ),
               ),
