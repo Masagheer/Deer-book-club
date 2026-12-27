@@ -19,7 +19,12 @@ class NetworkGuard {
     );
   }
 
+  /// Tests set this to skip the real lookup.
+  @visibleForTesting
+  static bool? debugOnline;
+
   static Future<bool> get hasInternet async {
+    if (debugOnline != null) return debugOnline!;
     try {
       final result = await InternetAddress.lookup('example.com');
       return result.isNotEmpty && result.first.rawAddress.isNotEmpty;

@@ -155,6 +155,45 @@ class _LinkTile extends StatelessWidget {
   }
 }
 
+/// One link in a bordered card, with an edit button. Used where the links fill
+/// a whole page instead of the popup.
+class SocialLinkCard extends StatelessWidget {
+  final SocialLink link;
+  final VoidCallback onEdit;
+  const SocialLinkCard({super.key, required this.link, required this.onEdit});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: _C.cream,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: _C.blush),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onEdit,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              SocialBadge(info: link.info, size: 38),
+              const SizedBox(width: 12),
+              Expanded(child: _LinkTitles(link)),
+              const SizedBox(width: 8),
+              Text('Edit',
+                  style: GoogleFonts.figtree(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: _C.primary)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PrimaryBtn extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -215,8 +254,15 @@ class _OutlineBtn extends StatelessWidget {
 // "CONNECT WITH US" SHEET (members see it, owner/admin can manage)
 // ================================================================
 
+///
+/// By default it opens on the list of links. To change ONE link from another
+/// page, pass [pick] (choose a platform), [add] (form for that platform) or
+/// [edit] (form for that link): the popup then closes itself after saving.
 Future<void> showSocialSheet(
   BuildContext context, {
+  bool pick = false,
+  SocialPlatform? add,
+  SocialLink? edit,
   required String bookclubId,
   required String bookclubName,
   required List<SocialLink> initial,
@@ -229,6 +275,9 @@ Future<void> showSocialSheet(
     backgroundColor: Colors.transparent,
     constraints: const BoxConstraints(maxWidth: 520),
     builder: (_) => _SocialSheet(
+      pick: pick,
+      add: add,
+      edit: edit,
       bookclubId: bookclubId,
       bookclubName: bookclubName,
       initial: initial,
@@ -241,6 +290,9 @@ Future<void> showSocialSheet(
 enum _Mode { view, manage, pick, form, confirmDelete }
 
 class _SocialSheet extends StatefulWidget {
+  final bool pick;
+  final SocialPlatform? add;
+  final SocialLink? edit;
   final String bookclubId;
   final String bookclubName;
   final List<SocialLink> initial;
@@ -248,6 +300,9 @@ class _SocialSheet extends StatefulWidget {
   final ValueChanged<List<SocialLink>>? onChanged;
 
   const _SocialSheet({
+    this.pick = false,
+    this.add,
+    this.edit,
     required this.bookclubId,
     required this.bookclubName,
     required this.initial,
@@ -287,7 +342,21 @@ class _SocialSheetState extends State<_SocialSheet> {
   @override
   void initState() {
     super.initState();
+    if (widget.pick) _mode = _Mode.pick;
+    if (widget.add != null) _startAdd(widget.add!);
+    if (widget.edit != null) _startEdit(widget.edit!);
     _refresh();
+  }
+
+  /// Opened for one change only: close instead of showing the list.
+  bool get _single => widget.pick || widget.add != null || widget.edit != null;
+
+  void _leaveForm() {
+    if (_editing != null) {
+      _single ? Navigator.pop(context) : _go(_Mode.manage);
+    } else {
+      widget.add != null ? Navigator.pop(context) : _go(_Mode.pick);
+    }
   }
 
   @override
@@ -322,6 +391,11 @@ class _SocialSheetState extends State<_SocialSheet> {
       await action();
       final fresh = await SocialLinksService.load(widget.bookclubId);
       if (!mounted) return;
+      if (_single) {
+        widget.onChanged?.call(fresh);
+        Navigator.pop(context);
+        return;
+      }
       setState(() {
         _links = fresh;
         _banner = banner;
@@ -810,7 +884,7 @@ class _SocialSheetState extends State<_SocialSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _header('Choose a platform', 'Select a service or add a custom link.',
-            onBack: () => _go(_Mode.manage)),
+            onBack: _single ? null : () => _go(_Mode.manage)),
         Flexible(
           child: ListView.separated(
             shrinkWrap: true,
@@ -884,7 +958,7 @@ class _SocialSheetState extends State<_SocialSheet> {
           editing
               ? 'Update how this link appears to members.'
               : 'Share another place where members can find the club.',
-          onBack: () => _go(editing ? _Mode.manage : _Mode.pick),
+          onBack: _leaveForm,
         ),
         _noticeBar(),
         Flexible(

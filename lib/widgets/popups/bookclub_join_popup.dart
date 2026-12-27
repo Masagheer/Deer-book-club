@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
+import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
@@ -56,13 +57,25 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
   late String? status = widget.club['request_status'] as String?;
   bool sending = false;
 
-  Future<void> _requestToJoin() async {
+  bool get _isOpen => widget.club['approval_required'] == false;
+
+  /// Joins right away when the club allows it, otherwise sends a request.
+  Future<void> _join() async {
     if (sending) return;
     setState(() => sending = true);
     try {
-      await Supabase.instance.client.rpc('request_to_join',
-          params: {'p_bookclub_id': widget.club['id']});
+      final id = widget.club['id'] as String;
+      final result = await BookclubService.join(id);
       if (!mounted) return;
+      if (result == 'not_found') throw Exception('bookclub is gone');
+      if (result != 'pending') {
+        // we're in: swap the popup for the club
+        final nav = Navigator.of(context);
+        nav.pop();
+        nav.push(MaterialPageRoute(
+            builder: (_) => BookclubDetailsPage(bookclubId: id)));
+        return;
+      }
       setState(() {
         status = 'pending';
         sending = false;
@@ -180,8 +193,10 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
                           ),
                         )
                       : GradientButton(
-                          label: sending ? 'Sending...' : 'Request to Join',
-                          onPressed: _requestToJoin,
+                          label: sending
+                              ? (_isOpen ? 'Joining...' : 'Sending...')
+                              : (_isOpen ? 'Join Bookclub' : 'Request to Join'),
+                          onPressed: _join,
                         ),
                 ],
               ),

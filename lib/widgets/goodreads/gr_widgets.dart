@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:deer_bookclub_app/screens/homepage.dart';
+import 'package:deer_bookclub_app/screens/Onboarding/welcome_page.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/step_progress_bar.dart';
@@ -26,11 +26,12 @@ GoBackHeaderTab goodreadsHeader({
   );
 }
 
-/// End of onboarding.
+/// The profile is set up: on to "Welcome!" and creating, joining or
+/// discovering a bookclub.
 void finishOnboarding(BuildContext context) {
   Navigator.pushAndRemoveUntil(
     context,
-    MaterialPageRoute(builder: (_) => const HomePage()),
+    MaterialPageRoute(builder: (_) => const WelcomePage()),
     (route) => false,
   );
 }

@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:async';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'create_new_bookclub.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 // import 'package:table_calendar/table_calendar.dart';
 import 'bookclubs_page.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
@@ -25,6 +23,7 @@ import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
 import 'delete_bookclub_flow.dart';
+import 'club_settings_pages.dart';
 import 'package:deer_bookclub_app/services/join_request_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
@@ -432,20 +431,8 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
   //   );
   // }
 
-  Future<void> _showInviteSheet() async {
-    final invited = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => _InviteSheet(bookclubId: widget.bookclubId),
-    );
-
-    if (invited != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Invitation sent to @$invited.')),
-      );
-    }
-  }
+  void _open(Widget page) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
   // Future<void> _showInviteSheet() async {
   //   final emailController = TextEditingController();
@@ -729,8 +716,19 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                     },
                   ),
                   SettingsListItem(
-                    title: "Invite Members",
-                    onPressed: () => _showInviteSheet(),
+                    title: "Share Link",
+                    onPressed: () =>
+                        _open(ShareLinkPage(clubId: widget.bookclubId)),
+                  ),
+                  SettingsListItem(
+                    title: "Add Members by Username",
+                    onPressed: () =>
+                        _open(AddMembersPage(clubId: widget.bookclubId)),
+                  ),
+                  SettingsListItem(
+                    title: "Privacy and Discovery",
+                    onPressed: () =>
+                        _open(PrivacySettingsPage(clubId: widget.bookclubId)),
                   ),
                   // SettingsListItem(
                   //   title: "Invite Members via Link",
@@ -809,7 +807,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                       showDeleteBookclubFlow(
                         context: context,
                         bookclubId: widget.bookclubId,   // use whatever your settings page calls it
-                        imageUrl: bookclubImageUrl!,              // the club image string it already has
+                        imageUrl: bookclubImageUrl ?? '',          // the club image string it already has
                       );
                     },
                   ),
@@ -1515,6 +1513,7 @@ class _PendingRequestsState extends State<PendingRequestsPage> {
                                 username: (r['username'] as String?) ?? 'Someone',
                                 avatarUrl: r['avatar_url'] as String?,
                                 bookclubName: bookclubName,
+                                message: r['message'] as String?,
                                 time: ago(r['created_at'] as String),
                                 busy: busyRequestId == r['request_id'],
                                 onApprove: () => review(r, true),
@@ -1755,243 +1754,3 @@ class PendingRequestCard extends StatelessWidget {
 //     );
 //   }
 // }
-
-enum _UserCheck { idle, checking, found, notFound }
-
-class _InviteSheet extends StatefulWidget {
-  final String bookclubId;
-  const _InviteSheet({required this.bookclubId});
-
-  @override
-  State<_InviteSheet> createState() => _InviteSheetState();
-}
-
-class _InviteSheetState extends State<_InviteSheet> {
-  static final _usernameRe = RegExp(r'^[A-Za-z0-9_.]+$');
-  static const _green = Color(0xFF2E9E6B);
-
-  final _controller = TextEditingController();
-  Timer? _debounce;
-  int _checkId = 0; // invalidates stale lookups
-  String _last = '';
-  _UserCheck _check = _UserCheck.idle;
-  String? _error;
-  bool _sending = false;
-
-  String get _username =>
-      _controller.text.trim().replaceFirst(RegExp(r'^@'), '');
-
-  bool get _canSend {
-    final u = _username;
-    return !_sending &&
-        u.length >= 3 &&
-        u.length <= 20 &&
-        _usernameRe.hasMatch(u) &&
-        _check != _UserCheck.checking &&
-        _check != _UserCheck.notFound;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(_onChanged);
-  }
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _onChanged() {
-    final u = _username;
-    if (u == _last) return; // selection changes also fire this listener
-    _last = u;
-
-    _debounce?.cancel();
-    _checkId++;
-
-    String? shapeError;
-    if (u.length > 20) {
-      shapeError = 'Username must be 20 characters or less';
-    } else if (u.isNotEmpty && !_usernameRe.hasMatch(u)) {
-      shapeError = 'Use only letters, numbers, "." and "_"';
-    }
-
-    final lookup = u.length >= 3 && shapeError == null;
-    setState(() {
-      _error = shapeError;
-      _check = lookup ? _UserCheck.checking : _UserCheck.idle;
-    });
-
-    if (!lookup) return;
-    _debounce = Timer(const Duration(milliseconds: 500), () => _lookup(u));
-  }
-
-  /// Same availability check the register page uses:
-  /// "available" means nobody has that username, so the user doesn't exist.
-  Future<void> _lookup(String u) async {
-    final id = ++_checkId;
-    try {
-      final available = await Supabase.instance.client
-          .rpc('is_username_available', params: {'p_username': u});
-      if (!mounted || id != _checkId) return;
-      final missing = available == true;
-      setState(() {
-        _check = missing ? _UserCheck.notFound : _UserCheck.found;
-        _error = missing ? 'No user with that username' : null;
-      });
-    } catch (_) {
-      if (!mounted || id != _checkId) return;
-      // can't tell (offline?): the server checks again when sending
-      setState(() => _check = _UserCheck.idle);
-    }
-  }
-
-  Future<void> _send() async {
-    if (!_canSend) return;
-    final u = _username;
-    setState(() {
-      _sending = true;
-      _error = null;
-    });
-
-    try {
-      final res = await Supabase.instance.client.rpc(
-        'invite_to_bookclub_by_username',
-        params: {'p_bookclub_id': widget.bookclubId, 'p_username': u},
-      );
-      if (!mounted) return;
-
-      final result = (res as String?) ?? '';
-      if (result == 'invited') {
-        Navigator.pop(context, u);
-        return;
-      }
-
-      final messages = {
-        'not_found': 'No user with that username',
-        'already_member': '@$u is already in this bookclub.',
-        'already_invited': '@$u already has a pending invitation.',
-        'self': 'You can\'t invite yourself.',
-      };
-      setState(() {
-        _sending = false;
-        _error = messages[result] ?? 'Could not send the invitation.';
-        if (result == 'not_found') _check = _UserCheck.notFound;
-      });
-    } catch (e) {
-      debugPrint('INVITE ERROR: $e');
-      if (!mounted) return;
-      setState(() {
-        _sending = false;
-        _error = 'Could not send the invitation.';
-      });
-    }
-  }
-
-  Widget _status() {
-    if (_check == _UserCheck.checking) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(
-            width: 13,
-            height: 13,
-            child: CircularProgressIndicator(
-                strokeWidth: 2, color: Color(0xFFE74265)),
-          ),
-          const SizedBox(width: 8),
-          Text('Checking...',
-              style: GoogleFonts.figtree(
-                  fontSize: 12.5, color: const Color(0xFFA2A2A2))),
-        ],
-      );
-    }
-    if (_check == _UserCheck.found && _error == null) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.check_rounded, size: 16, color: _green),
-          const SizedBox(width: 6),
-          Text('@$_username found. They\'ll get a notification.',
-              style: GoogleFonts.figtree(fontSize: 12.5, color: _green)),
-        ],
-      );
-    }
-    return const SizedBox.shrink();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Invite members', style: GoogleFonts.breeSerif(fontSize: 24)),
-              const SizedBox(height: 6),
-              Text(
-                'Invite someone by their username. They\'ll get a notification where they can accept or decline.',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.figtree(
-                    fontSize: 14, color: const Color(0xFFA2A2A2)),
-              ),
-              const SizedBox(height: 20),
-              CustomInputField(
-                label: "Username",
-                textController: _controller,
-                enableError: _error != null,
-                errorMessage: _error,
-              ),
-              const SizedBox(height: 8),
-              Align(alignment: Alignment.centerLeft, child: _status()),
-              const SizedBox(height: 14),
-              GestureDetector(
-                onTap: _canSend ? _send : null,
-                child: Opacity(
-                  opacity: _canSend ? 1 : 0.5,
-                  child: Container(
-                    width: double.infinity,
-                    height: 54,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      gradient: const LinearGradient(
-                          colors: [Color(0xFFE74265), Color(0xFFEE8095)]),
-                    ),
-                    child: Text(
-                      _sending ? 'Sending...' : 'Send invitation',
-                      style: GoogleFonts.figtree(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => Share.share(
-                  'Check out this bookclub on Deer Bookclub: https://deerbookclub.com/bookclub/${widget.bookclubId}?v=2',
-                ),
-                child: Text('Share bookclub',
-                    style: GoogleFonts.figtree(
-                        color: const Color(0xFFE74265), fontSize: 16)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

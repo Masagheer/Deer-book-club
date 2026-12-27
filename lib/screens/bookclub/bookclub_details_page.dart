@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
@@ -94,6 +95,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   // join
   String? _joinStatus;
   bool _isRequestingJoin = false;
+  bool _openToJoin = false; // people join without approval
 
   // completed books + live updates
   List<PastBook> pastBooks = [];
@@ -236,13 +238,6 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     }
   }
 
-  Future<void> requestToJoinBookclub(String bookclubId) async {
-    await Supabase.instance.client.rpc(
-      'request_to_join',
-      params: {'p_bookclub_id': bookclubId},
-    );
-  }
-
   // Future<void> requestToJoinBookclub(String bookclubId) async {
   //   final user = Supabase.instance.client.auth.currentUser;
 
@@ -281,8 +276,19 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     // this screen only runs for non-members, so a stale
     // approved/denied row must not hide the button
     if (status == 'approved' || status == 'denied') status = null;
+    var open = false;
+    try {
+      final card = await supabase
+          .rpc('get_bookclub_card', params: {'p_id': widget.bookclubId}) as List;
+      open = card.isNotEmpty && (card.first as Map)['approval_required'] == false;
+    } catch (e) {
+      debugPrint('JOIN TYPE ERROR: $e');
+    }
     if (!mounted) return;
-    setState(() => _joinStatus = status);
+    setState(() {
+      _joinStatus = status;
+      _openToJoin = open;
+    });
   }
 
   // Future<void> _loadJoinStatus() async {
@@ -335,9 +341,20 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     });
 
     try {
-      await requestToJoinBookclub(widget.bookclubId);
+      final result = await BookclubService.join(widget.bookclubId);
 
       if (!mounted) return;
+      if (result == 'not_found') throw Exception('bookclub is gone');
+      if (result != 'pending') {
+        // we're in: reopen the page as a member
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => BookclubDetailsPage(bookclubId: widget.bookclubId),
+          ),
+        );
+        return;
+      }
 
       setState(() {
         _joinStatus = 'pending';
@@ -355,7 +372,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not send join request.'),
+          content: Text('Could not join. Please try again.'),
         ),
       );
     } finally {
@@ -415,8 +432,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     } else {
       button = GradientButton(
         label: _isRequestingJoin
-            ? 'Sending...'
-            : 'Request to Join',
+            ? (_openToJoin ? 'Joining...' : 'Sending...')
+            : (_openToJoin ? 'Join Bookclub' : 'Request to Join'),
         onPressed: _requestToJoin,
       );
     }
@@ -950,7 +967,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   // ================================================================
 
     void showDeleteBookclubPopup(BuildContext context) {
-      final String imageUrl = bookclub!['image_url'];
+      final String imageUrl = (bookclub!['image_url'] as String?) ?? '';
       final pageContext = this.context; // the page, not the popup
       bool deleting = false;
 
@@ -1031,7 +1048,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   // ================================================================
 
   Future<void> showBookclubRulesPopup(BuildContext context) {
-    final String imageUrl = bookclub!['image_url'];
+    final String imageUrl = (bookclub!['image_url'] as String?) ?? '';
     return showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -1050,7 +1067,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   // ================================================================
 
   void showBookclubPopup(BuildContext context) {
-    final String imageUrl = bookclub!['image_url'];
+    final String imageUrl = (bookclub!['image_url'] as String?) ?? '';
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,

@@ -7,6 +7,7 @@ class JoinRequestCard extends StatelessWidget {
   final String? avatarUrl;
   final String bookclubName;
   final String time;
+  final String? message; // what they wrote to the owner
   final bool busy;
   final VoidCallback onApprove;
   final VoidCallback onDeny;
@@ -19,6 +20,7 @@ class JoinRequestCard extends StatelessWidget {
     required this.avatarUrl,
     required this.bookclubName,
     required this.time,
+    this.message,
     required this.busy,
     required this.onApprove,
     required this.onDeny,
@@ -70,6 +72,14 @@ class JoinRequestCard extends StatelessWidget {
                   style: GoogleFonts.figtree(
                       fontSize: 12, color: const Color(0xFFA2A2A2)),
                 ),
+                if ((message ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '“$message”',
+                    style: GoogleFonts.figtree(
+                        fontSize: 13, height: 1.35, color: Colors.black87),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
