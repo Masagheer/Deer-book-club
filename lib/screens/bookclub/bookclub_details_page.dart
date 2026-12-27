@@ -45,6 +45,7 @@ import 'package:deer_bookclub_app/services/streak_service.dart';
 
 import 'package:deer_bookclub_app/services/social_links_service.dart';
 import 'package:deer_bookclub_app/widgets/social/social_widgets.dart';
+import 'package:deer_bookclub_app/widgets/year_end/year_end_card.dart';
 //I get an error: target of URI doesnt exist: package:deer_bookclub_app/screens/completion/past_book_cache.dart
 class BookclubDetailsPage extends StatefulWidget {
   final String bookclubId;
@@ -1256,6 +1257,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                               const SizedBox(height: 15),
 
                               if (isMember) ...[
+                                YearEndCards(
+                                  clubId: widget.bookclubId,
+                                  padding: const EdgeInsets.only(bottom: 14),
+                                ),
                                 SocialEntryCard(
                                   links: socialLinks,
                                   onTap: () async {

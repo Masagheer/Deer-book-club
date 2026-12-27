@@ -7,6 +7,7 @@ import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/streak/acorn_icon.dart';
 import 'package:deer_bookclub_app/widgets/streak/animated_flame.dart';
+import 'package:deer_bookclub_app/widgets/streak/today_reading.dart';
 import 'package:deer_bookclub_app/widgets/streak/week_row.dart';
 
 class StreakPage extends StatefulWidget {
@@ -115,6 +116,8 @@ class _StreakPageState extends State<StreakPage> {
                     'Longest streak: ${s.longest} ${s.longest == 1 ? 'day' : 'days'}',
                     style: GoogleFonts.figtree(fontSize: 12, color: grey),
                   ),
+                  const SizedBox(height: 30),
+                  const TodayReading(),
                   const SizedBox(height: 34),
                   _booksSection(),
                 ],

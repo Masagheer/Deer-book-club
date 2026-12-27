@@ -28,6 +28,7 @@ import 'package:deer_bookclub_app/services/join_request_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/screens/year_end/setup_page.dart';
 // import 'package:deer_bookclub_app/widgets/social/social_links_editor.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
@@ -730,6 +731,12 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
                     onPressed: () =>
                         _open(PrivacySettingsPage(clubId: widget.bookclubId)),
                   ),
+                  if (DateTime.now().month == DateTime.december)
+                    SettingsListItem(
+                      title: "Year-end voting",
+                      onPressed: () =>
+                          openYearEndSetup(context, widget.bookclubId),
+                    ),
                   // SettingsListItem(
                   //   title: "Invite Members via Link",
                   //   onPressed: (){

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/screens/streak/streak_page.dart';
+import 'package:deer_bookclub_app/services/reading_time_service.dart';
 import 'package:deer_bookclub_app/services/streak_service.dart';
 import 'package:deer_bookclub_app/widgets/streak/animated_flame.dart';
 import 'package:deer_bookclub_app/widgets/streak/week_row.dart';
@@ -31,6 +32,7 @@ class _StreakCardState extends State<StreakCard> {
     }
     StreakService.syncTimezone();
     StreakService.fetch();
+    ReadingTimeService.flush(); // reading done while offline
   }
 
   @override

@@ -18,6 +18,7 @@ import 'package:deer_bookclub_app/widgets/cards/activity_card.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart'; // openBookclub(context, id)
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart'; // BookclubLeavePopup
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
+import 'package:deer_bookclub_app/screens/year_end/year_end_page.dart';
 
 // Map<String, Map<String, dynamic>> profilesById = {};
 // Map<String, Map<String, dynamic>> clubsById = {};
@@ -686,6 +687,26 @@ class _NotificationState extends State<NotificationPage> {
 
     // notifications about a bookclub: club picture, opens the club
     if (n.bookclubId != null) {
+      final yearEnd = switch (n.type) {
+        'yearend_voting_open' => 'Vote Now',
+        'yearend_premiere' => 'Watch the Recap',
+        _ => null,
+      };
+      if (yearEnd != null) {
+        return ActivityCard(
+          title: n.title,
+          body: n.body,
+          time: ago(n.createdAt),
+          isClub: true,
+          imageUrl: clubsById[n.bookclubId!]?['image_url'] as String?,
+          actionLabel: yearEnd,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => YearEndPage(clubId: n.bookclubId!)),
+          ),
+        );
+      }
       final showAction = isApproved ||
           n.type == 'bookclub_invite' ||
           n.type == 'bookclub_book_added';
