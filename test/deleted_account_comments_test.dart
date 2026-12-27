@@ -21,8 +21,8 @@ void main() {
       comment('c1', null, null),
       comment('c2', myId, 'c1'),
     ];
-    backend.answers['get_public_profile'] = [
-      {'username': 'reader', 'avatar_url': 'pfp3'}
+    backend.answers['get_profiles_basic'] = [
+      {'id': myId, 'username': 'reader', 'avatar_url': 'pfp3'}
     ];
 
     final comments = await CommentService.loadComments('t1');
