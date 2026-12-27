@@ -12,6 +12,7 @@ import '../reader_config.dart';
 import 'comment_media_picker.dart';
 import 'comment_models.dart';
 import 'comment_service.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 
 /// Opens the comments for a passage. Pass an existing [thread], or a
@@ -319,7 +320,7 @@ class _CommentSheetState extends State<_CommentSheet> {
                 child: Center(
                   child: Image(
                     image: url.startsWith('http')
-                        ? NetworkImage(url) as ImageProvider
+                        ? netImage(url, width: null)
                         : FileImage(File(url)),
                     fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => const Icon(
@@ -541,8 +542,8 @@ class _CommentSheetState extends State<_CommentSheet> {
           borderRadius: BorderRadius.circular(sticker ? 0 : 12),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: w, maxHeight: 260),
-            child: Image.network(
-              c.mediaUrl!,
+            child: Image(
+              image: netImage(c.mediaUrl!, width: kCoverWidth),
               width: w,
               fit: sticker ? BoxFit.contain : BoxFit.cover,
               loadingBuilder: (context, child, progress) => progress == null

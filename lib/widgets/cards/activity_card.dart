@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 class ActivityCard extends StatelessWidget {
   final String title;
@@ -31,7 +32,7 @@ class ActivityCard extends StatelessWidget {
     // Clubs use their own picture; people can be a URL OR a bundled 'pfpN'.
     final ImageProvider avatar = isClub
         ? (hasImage
-            ? NetworkImage(imageUrl!)
+            ? netImage(imageUrl!)
             : const AssetImage('assets/default_bookclub.png') as ImageProvider)
         : avatarProvider(imageUrl);
 

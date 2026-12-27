@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 class AccountBasicInfoCard extends StatelessWidget{
   final String username;
@@ -109,8 +110,8 @@ class BookclubThumbnail extends StatelessWidget{
           ),
           clipBehavior: Clip.antiAlias,
           child: imageUrl.isNotEmpty
-          ? Image.network(
-              imageUrl,
+          ? Image(
+              image: netImage(imageUrl),
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) =>
                   Image.asset('assets/default_bookclub.png', fit: BoxFit.cover),

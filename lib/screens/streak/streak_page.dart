@@ -9,6 +9,7 @@ import 'package:deer_bookclub_app/widgets/streak/acorn_icon.dart';
 import 'package:deer_bookclub_app/widgets/streak/animated_flame.dart';
 import 'package:deer_bookclub_app/widgets/streak/today_reading.dart';
 import 'package:deer_bookclub_app/widgets/streak/week_row.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 class StreakPage extends StatefulWidget {
   final StreakSummary summary;
@@ -212,7 +213,7 @@ class _StreakPageState extends State<StreakPage> {
               width: 42,
               height: 62,
               child: (b.coverUrl != null && b.coverUrl!.isNotEmpty)
-                  ? Image.network(b.coverUrl!,
+                  ? Image(image: netImage(b.coverUrl!),
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Image.asset(
                           'assets/bookplaceholder.png',

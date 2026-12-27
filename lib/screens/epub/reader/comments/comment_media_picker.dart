@@ -10,6 +10,7 @@ import '../reader_config.dart';
 import 'comment_models.dart';
 import 'comment_service.dart';
 import 'giphy_service.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 /// A picture waiting to be sent with a comment.
 class PendingMedia {
@@ -578,8 +579,8 @@ class _StickerSheetState extends State<_StickerSheet> {
             PendingMedia(url: s.url, type: 'sticker'),
           ),
           onLongPress: _admin ? () => _remove(s) : null,
-          child: Image.network(
-            s.url,
+          child: Image(
+            image: netImage(s.url),
             fit: BoxFit.contain,
             errorBuilder: (_, __, ___) =>
                 Icon(Icons.broken_image_outlined, color: p.muted),

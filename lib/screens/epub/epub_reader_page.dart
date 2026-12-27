@@ -135,6 +135,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     _openBook();
     _restartHideTimer();
+    if (!_saved && !_personal) {
+      _commentChannel =
+          CommentService.watchBook(_bookId, _scheduleThreadReload);
+    }
   }
 
   @override
@@ -145,11 +149,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     _saveProgress();
     _pageController?.dispose();
     _threadReload?.cancel();
-    if (!_saved && !_personal) {
-      _commentChannel =
-          CommentService.watchBook(_bookId, _scheduleThreadReload);
-    }
-    // CommentService.stopWatching(_commentChannel);
+    CommentService.stopWatching(_commentChannel);
     WidgetsBinding.instance.removeObserver(this);
     _flushProgress();
     super.dispose();
@@ -744,8 +744,11 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
   Future<void> _openBook() async {
     try {
+      // ask for the saved place while the book itself is being prepared
+      final savedProgress =
+          _personal ? Future.value(0.0) : ProgressService.load(_bookId);
       final bytes = await EpubLoader.load(widget.book);
-      final parsed = await EpubParser().parse(bytes);
+      final parsed = await EpubParser.parseInBackground(bytes);
 
       if (parsed.chapters.isEmpty) {
         throw Exception('This book has no readable text.');
@@ -762,7 +765,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
         0,
         (sum, c) => sum + c.blocks.fold<int>(0, (a, b) => a + b.text.length + 1),
       );
-      _furthest = _personal ? 0 : await ProgressService.load(_bookId) ?? 0;
+      _furthest = await savedProgress ?? 0;
       CommentService.totalChars = _totalChars;
       _uploaded = _furthest;
 

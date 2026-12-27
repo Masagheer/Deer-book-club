@@ -29,6 +29,7 @@ import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/screens/year_end/setup_page.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 // import 'package:deer_bookclub_app/widgets/social/social_links_editor.dart';
 
 class BookclubSettingsPage extends StatefulWidget{
@@ -238,7 +239,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
     // Old network image (raw url + the ?v=... one the page displays)
     for (final url in {oldUrl, oldDisplayedUrl}) {
       if (url != null && url.isNotEmpty) {
-        await NetworkImage(url).evict();
+        await evictNetImage(url);
       }
     }
 
@@ -291,6 +292,7 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
               selectedBookclubImage!,
               fileOptions: const FileOptions(
                 contentType: 'image/jpeg',
+                cacheControl: '604800', // a week: a new picture gets a new URL
                 upsert: true,
               ),
             );

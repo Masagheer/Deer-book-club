@@ -100,7 +100,8 @@ class AccountSwitcher {
     );
 
     final session = _auth.currentSession;
-    if (session != null) await _remember(session);
+    // saving the login again must not hold up the first screen
+    if (session != null) unawaited(_remember(session));
   }
 
   // Storage changes run one at a time. Never wait for the network in here: a

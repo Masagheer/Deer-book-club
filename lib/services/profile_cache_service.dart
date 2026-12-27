@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:image/image.dart' as image_package;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -59,13 +58,10 @@ class ProfileCacheService {
         <int>[],
         (buffer, chunk) => buffer..addAll(chunk),
       );
-      final decodedImage = image_package.decodeImage(bytes);
-      if (decodedImage == null) return null;
+      if (bytes.isEmpty) return null;
 
-      await cachedFile.writeAsBytes(
-        image_package.encodeJpg(decodedImage, quality: 70),
-        flush: true,
-      );
+      // uploads are small jpegs already, so there is nothing to re-encode
+      await cachedFile.writeAsBytes(bytes, flush: true);
       return cachedFile.path;
     } catch (error) {
       print('AVATAR CACHE DOWNLOAD ERROR: $error');
@@ -79,14 +75,7 @@ class ProfileCacheService {
     File sourceFile,
   ) async {
     final cachedFile = await _avatarFile(userId, avatarUrl);
-    final bytes = await sourceFile.readAsBytes();
-    final decodedImage = image_package.decodeImage(bytes);
-    if (decodedImage == null) return null;
-
-    await cachedFile.writeAsBytes(
-      image_package.encodeJpg(decodedImage, quality: 70),
-      flush: true,
-    );
+    await cachedFile.writeAsBytes(await sourceFile.readAsBytes(), flush: true);
     return cachedFile.path;
   }
 

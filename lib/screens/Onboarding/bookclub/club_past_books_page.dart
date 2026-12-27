@@ -8,6 +8,7 @@ import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 import 'create_club_flow.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 /// Create a bookclub: books the group already read before using the app.
 class ClubPastBooksPage extends StatefulWidget {
@@ -62,7 +63,7 @@ class _ClubPastBooksPageState extends State<ClubPastBooksPage> {
               height: width * 1.5,
               child: url.isEmpty
                   ? fallback()
-                  : Image.network(url,
+                  : Image(image: netImage(url),
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => fallback()),
             ),

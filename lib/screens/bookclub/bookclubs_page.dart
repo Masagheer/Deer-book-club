@@ -15,6 +15,8 @@ import 'package:deer_bookclub_app/widgets/cards/bookclub_card.dart';
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 import 'package:deer_bookclub_app/main.dart';
+import 'package:deer_bookclub_app/services/local_storage_service.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 class BookclubPage extends StatefulWidget {
   const BookclubPage({super.key});
@@ -39,6 +41,7 @@ class _BookclubPageState extends State<BookclubPage> {
   String _lastQuery = '';
 
   final supabase = Supabase.instance.client;
+  final _localStorage = LocalStorageService();
 
   String? avatarUrl;
   String? avatarFilePath;
@@ -78,12 +81,12 @@ class _BookclubPageState extends State<BookclubPage> {
 
       final loadedProfile = profile ?? await ProfileCacheService.load(user.id);
       final loadedAvatarUrl = loadedProfile?['avatar_url'] as String?;
-      final loadedAvatarFilePath =
-          loadedAvatarUrl == null || loadedAvatarUrl.isEmpty
+      // bundled defaults ('pfp3') have nothing to download
+      final loadedAvatarFilePath = !AvatarRef.isCustom(loadedAvatarUrl)
           ? null
           : await ProfileCacheService.cacheAvatarFromUrl(
               user.id,
-              loadedAvatarUrl,
+              loadedAvatarUrl!,
             );
 
       if (!mounted) return;
@@ -112,42 +115,34 @@ class _BookclubPageState extends State<BookclubPage> {
         return;
       }
 
+      // the list from last time shows right away, then the fresh one replaces it
+      if (isLoading) {
+        final saved = await _localStorage.loadBookclubList(user.id);
+        if (!mounted) return;
+        if (saved.isNotEmpty) {
+          setState(() {
+            bookclubs = saved;
+            isLoading = false;
+          });
+        }
+      }
+
+      // my memberships and the clubs they belong to, in one request
       final memberships = await supabase
           .from('bookclub_members')
-          .select('bookclub_id, role')
+          .select(
+              'role, bookclubs(id, name, bio, image_url, owner_id, created_at)')
           .eq('user_id', user.id)
           .eq('status', 'active');
 
-      debugPrint('MY MEMBERSHIPS: $memberships');
-      if (!mounted) return;
-
-      if (memberships.isEmpty) {
-        setState(() {
-          bookclubs = [];
-          isLoading = false;
-        });
-        return;
-      }
-
-      final bookclubIds = memberships
-          .map((m) => m['bookclub_id'] as String)
-          .toList();
-
-      final response = await supabase
-          .from('bookclubs')
-          .select('id, name, bio, image_url, owner_id, created_at')
-          .inFilter('id', bookclubIds)
-          .order('created_at', ascending: false);
-
-      final rolesByClubId = {
+      final fetched = [
         for (final m in memberships)
-          m['bookclub_id'] as String: m['role'] as String,
-      };
+          if (m['bookclubs'] != null)
+            {...m['bookclubs'] as Map<String, dynamic>, 'role': m['role']},
+      ]..sort((a, b) =>
+          (b['created_at'] as String).compareTo(a['created_at'] as String));
 
-      final fetched = List<Map<String, dynamic>>.from(response)
-          .map((club) => {...club, 'role': rolesByClubId[club['id']] ?? 'member'})
-          .toList();
-
+      await _localStorage.saveBookclubList(user.id, fetched);
       if (!mounted) return;
       setState(() {
         bookclubs = fetched;
@@ -219,38 +214,29 @@ class _BookclubPageState extends State<BookclubPage> {
           .replaceAll('%', r'\%')
           .replaceAll('_', r'\_');
 
+      final user = supabase.auth.currentUser;
+
+      // 3. The clubs, and in the same request my own role in each of them
       final response = await supabase
           .from('bookclubs')
-          .select('id, name, bio, image_url, owner_id, created_at')
+          .select('id, name, bio, image_url, owner_id, created_at, '
+              'bookclub_members(role)')
           .ilike('name', '%$escaped%')
-          .order('created_at', ascending: false);
-
-      debugPrint('SEARCH QUERY: "$escaped"');
-      debugPrint('SEARCH RESPONSE COUNT: ${(response as List).length}');
-      debugPrint('SEARCH RESPONSE: $response');
+          .eq('bookclub_members.user_id', user?.id ?? '')
+          .eq('bookclub_members.status', 'active')
+          .order('created_at', ascending: false)
+          .limit(50);
 
       if (requestGeneration != _searchGeneration || !mounted) return;
 
       final results = List<Map<String, dynamic>>.from(response);
-      final user = supabase.auth.currentUser;
-      final clubIds = results.map((c) => c['id'] as String).toList();
-
-      // 3. Which of these clubs am I actually in? (bookclub_members)
       final rolesByClubId = <String, String>{};
-      if (user != null && clubIds.isNotEmpty) {
-        final memberships = await supabase
-            .from('bookclub_members')
-            .select('bookclub_id, role')
-            .eq('user_id', user.id)
-            .eq('status', 'active')
-            .inFilter('bookclub_id', clubIds);
-
-        for (final m in memberships) {
-          rolesByClubId[m['bookclub_id'] as String] = m['role'] as String;
+      for (final club in results) {
+        final mine = club.remove('bookclub_members') as List? ?? const [];
+        if (mine.isNotEmpty) {
+          rolesByClubId[club['id'] as String] = mine.first['role'] as String;
         }
       }
-
-      if (requestGeneration != _searchGeneration || !mounted) return;
 
       final resultsWithRoles = results
           .map(

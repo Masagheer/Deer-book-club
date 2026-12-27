@@ -8,8 +8,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:epubx/epubx.dart' as epubx;
-import 'package:image/image.dart' as img;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
@@ -29,6 +27,7 @@ import 'package:deer_bookclub_app/widgets/year_end/year_end_card.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 import 'package:deer_bookclub_app/screens/edit_book_page.dart';
+import 'package:deer_bookclub_app/services/epub_metadata.dart';
 
 void openPersonalBook(BuildContext context, Book book) {
   Navigator.push(
@@ -217,24 +216,22 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<Book> loadBookMetadata(String path) async {
-    final bytes = await File(path).readAsBytes();
-    final book = await epubx.EpubReader.readBook(bytes);
+    final book = await readEpubMetadata(path);
 
     String? coverPath;
-    if (book.CoverImage != null) {
+    if (book.coverJpg != null) {
       final booksDirectory = await _userBooksDirectory();
       final fileName = path.split('/').last.replaceAll('.epub', '');
       final coverFile =
           File('${booksDirectory.path}/${fileName}_cover.jpg');
-      final coverBytes = img.encodeJpg(book.CoverImage!);
-      await coverFile.writeAsBytes(coverBytes);
+      await coverFile.writeAsBytes(book.coverJpg!);
       coverPath = coverFile.path;
     }
 
     return Book(
       path: path,
-      title: book.Title ?? 'Unknown Title',
-      author: book.Author ?? 'Unknown Author',
+      title: book.title,
+      author: book.author,
       coverPath: coverPath,
     );
   }

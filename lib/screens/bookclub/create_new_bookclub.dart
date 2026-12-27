@@ -11,6 +11,7 @@ import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/services/image_crop_service.dart';
 import 'package:deer_bookclub_app/widgets/social/social_links_editor.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 class CreateNewBookclubPage extends StatefulWidget {
   const CreateNewBookclubPage({super.key});
@@ -353,8 +354,8 @@ class _BookclubImagePickerState extends State<BookclubImagePicker> {
                   ? ClipOval(
                       child: widget.imageUrl != null &&
                               widget.imageUrl!.isNotEmpty
-                          ? Image.network(
-                              widget.imageUrl!,
+                          ? Image(
+                              image: netImage(widget.imageUrl!),
                               fit: BoxFit.cover,
                               errorBuilder:
                                   (context, error, stackTrace) {
