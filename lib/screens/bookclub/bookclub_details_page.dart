@@ -1257,6 +1257,11 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                                 currentBook: currentBook,
                                 isUploadingBook: isUploadingBook,
                                 canUpload: canEdit,
+                                lastFinished: pastBooks
+                                    .where((b) => b.source == 'app')
+                                    .firstOrNull
+                                    ?.book
+                                    .title,
 
                                 onSelectBook: selectBook,
 
@@ -1641,6 +1646,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
     final VoidCallback onViewMore;
     final bool isUploadingBook;
     final bool canUpload; // owner / admin only
+    final String? lastFinished; // title of the book the club just finished
 
     const CurrentBookSection({
       super.key,
@@ -1649,6 +1655,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
       required this.onViewMore,
       required this.isUploadingBook,
       required this.canUpload,
+      this.lastFinished,
     });
 
     @override
@@ -1681,6 +1688,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
           else if (currentBook == null)
             _EmptyBookCard(
               canUpload: canUpload,
+              lastFinished: lastFinished,
               onTap: canUpload ? onSelectBook : null,
             )
           else
@@ -1786,8 +1794,13 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   class _EmptyBookCard extends StatelessWidget {
     final VoidCallback? onTap;
     final bool canUpload;
+    final String? lastFinished;
 
-    const _EmptyBookCard({required this.onTap, required this.canUpload});
+    const _EmptyBookCard({
+      required this.onTap,
+      required this.canUpload,
+      this.lastFinished,
+    });
 
     @override
     Widget build(BuildContext context) {
@@ -1808,7 +1821,9 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                   Image.asset('assets/book_icon.png', width: 50, height: 50),
                   const SizedBox(height: 10),
                   Text(
-                    "No Book Selected",
+                    lastFinished == null
+                        ? "No Book Selected"
+                        : "Pick Another Book",
                     textAlign: TextAlign.center,
                     style: GoogleFonts.figtree(fontSize: 12, color: Colors.white),
                   ),
@@ -1816,6 +1831,14 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
               ),
             ),
             const SizedBox(height: 6),
+            if (lastFinished != null) ...[
+              Text(
+                "You finished $lastFinished!",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.breeSerif(fontSize: 15),
+              ),
+              const SizedBox(height: 4),
+            ],
             Text(
               canUpload ? "Click to Upload Book" : "No book yet",
               style: GoogleFonts.figtree(

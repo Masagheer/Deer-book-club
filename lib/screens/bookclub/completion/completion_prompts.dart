@@ -18,6 +18,11 @@ class CompletionPrompts {
     if (BookCompletionService.myId == null) return;
     final prefs = await SharedPreferences.getInstance();
 
+    // the shared copy is gone, so the file kept for reading along can go too
+    for (final past in books) {
+      if (past.cleaned) await SavedCopyService.dropReadingFile(past.book.id!);
+    }
+
     for (final past in books.take(3)) {
       if (past.source != 'app' || past.cleaned) continue;
       final id = past.book.id!;
@@ -35,12 +40,13 @@ class CompletionPrompts {
       }
 
       if (!askedSave && past.canSaveCopy) {
-        await prefs.setBool('save_asked_$id', true);
         if (!await SavedCopyService.isSaved(id)) {
           if (!stillMounted()) return;
           // ignore: use_build_context_synchronously
           await showSaveCopySheet(context, past.book);
         }
+        // only now: closing the app halfway must not use up the one question
+        await prefs.setBool('save_asked_$id', true);
       }
     }
   }

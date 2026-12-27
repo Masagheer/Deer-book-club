@@ -90,22 +90,23 @@ class CommentService {
         .map((r) => Map<String, dynamic>.from(r as Map))
         .toList();
 
-    await _ensureProfiles(list.map((m) => m['user_id'] as String));
+    await _ensureProfiles(list.map((m) => m['user_id']).whereType<String>());
 
     final me = myId;
     return list.map((m) {
       final likes = (m['comment_likes'] as List?) ?? const [];
-      final uid = m['user_id'] as String;
+      // null once the person who wrote it has deleted their account
+      final uid = m['user_id'] as String?;
       final profile = _profiles[uid];
       return ReaderComment(
         id: m['id'] as String,
         parentId: m['parent_id'] as String?,
-        userId: uid,
+        userId: uid ?? '',
         body: (m['body'] as String?) ?? '',
         mediaUrl: m['media_url'] as String?,
         mediaType: m['media_type'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String).toLocal(),
-        name: profile?.name ?? 'Reader',
+        name: profile?.name ?? (uid == null ? 'Deleted account' : 'Reader'),
         avatar: profile?.avatar,
         likes: likes.length,
         likedByMe: likes.any((l) => (l as Map)['user_id'] == me),
