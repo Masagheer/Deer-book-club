@@ -13,7 +13,8 @@ import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 ///  - [showCloseButton]: small round X in the top-right corner.
 ///  - [dismissOnOutsideTap]: tapping the dimmed area behaves exactly like Done.
 ///
-/// Done, the X and an outside tap all run [onPressed] — and only ONCE, so a
+/// Done, the X and an outside tap all run [onPressed] (unless [onDismissed]
+/// gives the X and outside tap their own action) — and only ONCE, so a
 /// double tap can never navigate twice. Swipe-down and the Android back button
 /// are blocked on purpose; the only way out is [onPressed].
 Future<void> SuccessBottomSheetPopup(
@@ -29,6 +30,8 @@ Future<void> SuccessBottomSheetPopup(
   IconData? icon,
   String? secondaryButtonText,
   VoidCallback? onSecondaryPressed,
+  // What the X and an outside tap do. Default: the same as the main button.
+  VoidCallback? onDismissed,
 }) {
   var handled = false;
   void handleOnce() {
@@ -41,6 +44,12 @@ Future<void> SuccessBottomSheetPopup(
     if (handled) return; // only ONE action can ever run
     handled = true;
     onSecondaryPressed?.call();
+  }
+
+  void handleDismissOnce() {
+    if (handled) return;
+    handled = true;
+    (onDismissed ?? onPressed)();
   }
 
   return showModalBottomSheet<void>(
@@ -57,6 +66,7 @@ Future<void> SuccessBottomSheetPopup(
         paragraph: paragraph,
         buttonText: buttonText,
         onDone: handleOnce,
+        onDismiss: handleDismissOnce,
         showCloseButton: showCloseButton,
         dismissOnOutsideTap: dismissOnOutsideTap,
         icon: icon,
@@ -72,6 +82,7 @@ class _SuccessSheet extends StatefulWidget {
   final String paragraph;
   final String buttonText;
   final VoidCallback onDone;
+  final VoidCallback onDismiss;
   final bool showCloseButton;
   final bool dismissOnOutsideTap;
   final IconData? icon;
@@ -83,6 +94,7 @@ class _SuccessSheet extends StatefulWidget {
     required this.paragraph,
     required this.buttonText,
     required this.onDone,
+    required this.onDismiss,
     required this.showCloseButton,
     required this.dismissOnOutsideTap,
     required this.icon,
@@ -141,7 +153,7 @@ class _SuccessSheetState extends State<_SuccessSheet>
         Positioned.fill(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: widget.dismissOnOutsideTap ? widget.onDone : null,
+            onTap: widget.dismissOnOutsideTap ? widget.onDismiss : null,
           ),
         ),
         Align(
@@ -248,7 +260,7 @@ class _SuccessSheetState extends State<_SuccessSheet>
                       dy: 0,
                       child: TapTarget(
                         minSize: 48,
-                        onTap: widget.onDone,
+                        onTap: widget.onDismiss,
                         child: Container(
                           width: 36,
                           height: 36,

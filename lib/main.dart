@@ -10,6 +10,7 @@ import 'package:deer_bookclub_app/screens/account/other_account.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 import 'package:deer_bookclub_app/services/account_switcher.dart';
+import 'package:deer_bookclub_app/services/goodreads/goodreads_import_announcer.dart';
 
 
 // lets us open pages from outside a widget (when a notification is tapped)
@@ -81,6 +82,9 @@ Future<void> main() async {
       systemNavigationBarColor: Colors.transparent,
     ),
   );
+
+  // tells the user when a Goodreads import finishes in the background
+  GoodreadsImportAnnouncer.instance.init(navigatorKey);
 
   // deeplinkservice
   DeepLinkService.init();

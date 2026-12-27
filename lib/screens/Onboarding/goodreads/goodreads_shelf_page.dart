@@ -9,13 +9,16 @@ import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart'
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/selectable_chip.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
-import 'goodreads_profile_page.dart';
+import 'goodreads_flow.dart';
 import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
 /// Screen G — "Your reading shelf": review before anything is added.
 class GoodreadsShelfPage extends StatefulWidget {
-  const GoodreadsShelfPage({super.key});
+  /// False when opened from account settings or the "books are ready" popup.
+  final bool onboarding;
+
+  const GoodreadsShelfPage({super.key, this.onboarding = true});
 
   @override
   State<GoodreadsShelfPage> createState() => _GoodreadsShelfPageState();
@@ -27,6 +30,9 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
   final _searchFocus = FocusNode();
 
   bool _adding = false;
+
+  void _leave() =>
+      leaveGoodreadsImport(context, onboarding: widget.onboarding);
 
   @override
   void initState() {
@@ -63,7 +69,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
         buttonText: 'Done',
         showCloseButton: true,
         dismissOnOutsideTap: true,
-        onPressed: () => openProfileStep(context),
+        onPressed: _leave,
       );
     } on GoodreadsImportError catch (e) {
       if (!mounted) return;
@@ -79,7 +85,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
           _add();
         },
         secondaryButtonText: 'Review later',
-        onSecondaryPressed: () => openProfileStep(context),
+        onSecondaryPressed: _leave,
       );
     } finally {
       if (mounted) setState(() => _adding = false);
@@ -240,7 +246,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
                           ),
                           PressableTextButton(
                             label: 'Review later',
-                            onPressed: _adding ? null : () => openProfileStep(context),
+                            onPressed: _adding ? null : _leave,
                           ),
                         ],
                       ),
@@ -251,8 +257,9 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
             ),
           ),
           goodreadsHeader(
+            onboarding: widget.onboarding,
             onBack: () => Navigator.pop(context),
-            onSkip: _adding ? null : () => openProfileStep(context),
+            onSkip: _adding ? null : _leave,
           ),
         ],
       ),

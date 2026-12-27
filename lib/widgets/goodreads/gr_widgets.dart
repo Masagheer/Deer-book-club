@@ -12,11 +12,20 @@ const kGoodreadsIntroRoute = 'goodreads-intro';
 
 /// The ONE shared header for the Goodreads steps (Go Back | progress | Skip).
 /// Step 3 = import the library, step 4 = add the profile link.
+/// Outside onboarding ([onboarding] = false) it shows a title and no Skip.
 GoBackHeaderTab goodreadsHeader({
   required VoidCallback onBack,
   required VoidCallback? onSkip, // null = disabled (e.g. while saving)
   int step = 3,
+  bool onboarding = true,
 }) {
+  if (!onboarding) {
+    return GoBackHeaderTab(
+      pageName: 'Goodreads Import',
+      goBackLabel: 'Go Back',
+      onPressed: onBack,
+    );
+  }
   return GoBackHeaderTab(
     goBackLabel: 'Go Back',
     onPressed: onBack,
