@@ -12,12 +12,15 @@ import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 import 'goodreads_export_sheet.dart';
 import 'goodreads_file_page.dart';
-import 'goodreads_profile_page.dart';
+import 'goodreads_flow.dart';
 import 'goodreads_shelf_page.dart';
 
 /// Onboarding step 3 of 4 — "Already tracking your books?" (import the Read shelf)
 class GoodreadsIntroPage extends StatefulWidget {
-  const GoodreadsIntroPage({super.key});
+  /// False when opened from account settings or the "books are ready" popup.
+  final bool onboarding;
+
+  const GoodreadsIntroPage({super.key, this.onboarding = true});
 
   @override
   State<GoodreadsIntroPage> createState() => _GoodreadsIntroPageState();
@@ -61,7 +64,7 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
     try {
       final picked = await pickGoodreadsCsv();
       if (!picked || !mounted) return;
-      Navigator.push(context, SlideRoute(page: const GoodreadsFilePage()));
+      Navigator.push(context, SlideRoute(page: GoodreadsFilePage(onboarding: widget.onboarding)));
     } catch (e) {
       debugPrint('PICK CSV ERROR: $e');
       _snack('Couldn\'t open that file. Please try again.');
@@ -202,7 +205,7 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
                   label: 'Review your books',
                   height: 46,
                   onPressed: () => Navigator.push(
-                      context, SlideRoute(page: const GoodreadsShelfPage())),
+                      context, SlideRoute(page: GoodreadsShelfPage(onboarding: widget.onboarding))),
                 ),
               ],
             ),
@@ -246,17 +249,19 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 20),
-                  child: PressableTextButton(
-                    label: 'Skip for now',
-                    onPressed: () => openProfileStep(context),
+                if (widget.onboarding)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: PressableTextButton(
+                      label: 'Skip for now',
+                      onPressed: () => openProfileStep(context),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
           goodreadsHeader(
+            onboarding: widget.onboarding,
             onBack: () => Navigator.pop(context),
             onSkip: () => openProfileStep(context),
           ),

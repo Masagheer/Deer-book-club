@@ -53,8 +53,13 @@ class GoodreadsImportController extends ChangeNotifier {
   int savedCount = 0;
   int saveTotal = 0;
 
+  /// True once the user has left the "Finding your books" screen while the
+  /// import was still going. GoodreadsImportAnnouncer then shows the result.
+  bool inBackground = false;
+
   String? _userId;
   int _run = 0; // bumps to cancel stale async work
+  Future<void>? _draftWrite; // the last queued one, null when idle
   DateTime _lastPersist = DateTime.fromMillisecondsSinceEpoch(0);
 
   SupabaseClient get _db => Supabase.instance.client;
@@ -69,6 +74,17 @@ class GoodreadsImportController extends ChangeNotifier {
   int get discoveredCount => _alive.length;
   int countStatus(ImportStatus s) => _alive.where((b) => b.status == s).length;
   int get totalToMatch => books.length;
+  bool get isRunning =>
+      phase == ImportPhase.parsing || phase == ImportPhase.matching;
+
+  /// A background import has ended and its owner hasn't been told yet.
+  bool get hasUnannouncedResult =>
+      inBackground &&
+      _userId != null &&
+      _userId == _uid &&
+      (phase == ImportPhase.ready ||
+          (phase == ImportPhase.failed && error != null));
+
   bool get hasResumable => phase == ImportPhase.ready && books.isNotEmpty;
 
   bool _canSave(GoodreadsBook b) =>
@@ -104,6 +120,7 @@ class GoodreadsImportController extends ChangeNotifier {
 
   void _clearMemory() {
     phase = ImportPhase.idle;
+    inBackground = false;
     error = null;
     filePath = null;
     fileName = null;
@@ -283,6 +300,29 @@ class GoodreadsImportController extends ChangeNotifier {
     }
   }
 
+  // ── background ─────────────────────────────────────────────────────────
+  /// The user moved on. Works during the import, and also when it ended in the
+  /// same moment: the listeners are told right away in that case.
+  void moveToBackground() {
+    if (inBackground) return;
+    if (!isRunning && phase != ImportPhase.ready && phase != ImportPhase.failed) {
+      return;
+    }
+    inBackground = true;
+    notifyListeners();
+    if (books.isNotEmpty) unawaited(_persist(force: true));
+  }
+
+  /// The user is watching the import again, or has been told how it ended.
+  void leaveBackground() {
+    if (!inBackground) return;
+    inBackground = false;
+    if (books.isNotEmpty) unawaited(_persist(force: true));
+  }
+
+  /// Picks up a background import that was cut off because the app was closed.
+  Future<void> resumeBackgroundImport() => restoreDraft(onlyBackground: true);
+
   // ── review edits ───────────────────────────────────────────────────────
   void toggle(GoodreadsBook b) {
     if (b.duplicate || b.status == null) return;
@@ -358,8 +398,10 @@ class GoodreadsImportController extends ChangeNotifier {
   }
 
   // ── persistence (per user, device only) ────────────────────────────────
+  // Uses the import's owner, not the active account: the import can still be
+  // running after switching to another account.
   Future<File?> _draftFile() async {
-    final uid = _uid;
+    final uid = _userId;
     if (uid == null) return null;
     final dir = await getApplicationDocumentsDirectory();
     return File('${dir.path}/goodreads_import_$uid.json');
@@ -371,45 +413,67 @@ class GoodreadsImportController extends ChangeNotifier {
       return;
     }
     _lastPersist = DateTime.now();
-    try {
-      final f = await _draftFile();
-      if (f == null) return;
-      await f.writeAsString(jsonEncode({
-        'v': 1,
-        'phase': phase.name,
-        'fileName': fileName,
-        'fileSize': fileSize,
-        'wantToRead': wantToRead,
-        'rowsTotal': rowsTotal,
-        'duplicatesInFile': duplicatesInFile,
-        'books': books.map((b) => b.toJson()).toList(),
-      }));
-    } catch (e) {
-      debugPrint('IMPORT DRAFT SAVE ERROR: $e');
-    }
+    // Everything is read before the first wait, so switching accounts can't
+    // mix one account's books into another account's draft.
+    final file = _draftFile();
+    final draft = jsonEncode({
+      'v': 1,
+      'phase': phase.name,
+      'inBackground': inBackground,
+      'fileName': fileName,
+      'fileSize': fileSize,
+      'wantToRead': wantToRead,
+      'rowsTotal': rowsTotal,
+      'duplicatesInFile': duplicatesInFile,
+      'books': books.map((b) => b.toJson()).toList(),
+    });
+    await _queued(() async {
+      try {
+        await (await file)?.writeAsString(draft);
+      } catch (e) {
+        debugPrint('IMPORT DRAFT SAVE ERROR: $e');
+      }
+    });
+  }
+
+  // Draft writes run one at a time, so two can't end up mixed in one file.
+  Future<void> _queued(Future<void> Function() job) {
+    final last = _draftWrite;
+    final next = last == null ? job() : last.then((_) => job());
+    _draftWrite = next;
+    return next.whenComplete(() {
+      if (identical(_draftWrite, next)) _draftWrite = null;
+    });
   }
 
   Future<void> _deleteDraft() async {
-    try {
-      final f = await _draftFile();
-      if (f != null && await f.exists()) await f.delete();
-    } catch (_) {}
+    final file = _draftFile();
+    await _queued(() async {
+      try {
+        final f = await file;
+        if (f != null && await f.exists()) await f.delete();
+      } catch (_) {}
+    });
   }
 
   /// Call when the import screen opens: resumes an unfinished import.
-  Future<void> restoreDraft() async {
+  Future<void> restoreDraft({bool onlyBackground = false}) async {
     _bindUser();
     if (phase != ImportPhase.idle) return; // memory wins
     try {
       final f = await _draftFile();
       if (f == null || !await f.exists()) return;
       final m = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      if (phase != ImportPhase.idle) return; // a new import started meanwhile
+      final background = m['inBackground'] == true;
+      if (onlyBackground && !background) return;
       books = (m['books'] as List)
           .map((e) => GoodreadsBook.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
       // drafts from older versions may hold other shelves: keep Read only
       books = books.where((b) => b.status == ImportStatus.read).toList();
       if (books.isEmpty) return;
+      inBackground = background;
       fileName = m['fileName'] as String?;
       fileSize = (m['fileSize'] as num?)?.toInt() ?? 0;
       wantToRead = (m['wantToRead'] as num?)?.toInt() ?? 0;

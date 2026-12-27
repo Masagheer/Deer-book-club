@@ -6,7 +6,7 @@ import 'package:deer_bookclub_app/services/goodreads/goodreads_picker.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
-import 'goodreads_profile_page.dart';
+import 'goodreads_flow.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 import 'goodreads_export_sheet.dart';
@@ -14,7 +14,10 @@ import 'goodreads_finding_page.dart';
 
 /// Screen C — file selected (and the file-level error screens F).
 class GoodreadsFilePage extends StatelessWidget {
-  const GoodreadsFilePage({super.key});
+  /// False when opened from account settings or the "books are ready" popup.
+  final bool onboarding;
+
+  const GoodreadsFilePage({super.key, this.onboarding = true});
 
   ({String title, String subtitle, String pill}) _copy(ImportErrorKind k) {
     switch (k) {
@@ -81,7 +84,10 @@ class GoodreadsFilePage extends StatelessWidget {
               listenable: ctrl,
               builder: (context, _) {
                 final err = ctrl.phase == ImportPhase.failed ? ctrl.error : null;
-                final ok = err == null && ctrl.phase == ImportPhase.fileReady;
+                final ok = err == null &&
+                    (ctrl.phase == ImportPhase.fileReady ||
+                        ctrl.isRunning ||
+                        ctrl.hasResumable);
                 final c = err == null ? null : _copy(err.kind);
 
                 return Column(
@@ -202,18 +208,23 @@ class GoodreadsFilePage extends StatelessWidget {
                             enabled: ok || err != null,
                             onPressed: () {
                               if (ok) {
-                                ctrl.start();
+                                // coming back to a running or finished import
+                                // shows it instead of starting over
+                                if (!ctrl.isRunning && !ctrl.hasResumable) {
+                                  ctrl.start();
+                                }
                                 Navigator.push(
-                                    context, SlideRoute(page: const GoodreadsFindingPage()));
+                                    context, SlideRoute(page: GoodreadsFindingPage(onboarding: onboarding)));
                               } else {
                                 _replace(context);
                               }
                             },
                           ),
-                          PressableTextButton(
-                            label: 'Skip for now',
-                            onPressed: () => openProfileStep(context),
-                          ),
+                          if (onboarding)
+                            PressableTextButton(
+                              label: 'Skip for now',
+                              onPressed: () => openProfileStep(context),
+                            ),
                         ],
                       ),
                     ),
@@ -223,6 +234,7 @@ class GoodreadsFilePage extends StatelessWidget {
             ),
           ),
           goodreadsHeader(
+            onboarding: onboarding,
             onBack: () => Navigator.pop(context),
             onSkip: () => openProfileStep(context),
           ),

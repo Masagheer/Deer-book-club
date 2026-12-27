@@ -6,7 +6,7 @@ import 'package:deer_bookclub_app/services/goodreads/goodreads_import_controller
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
-import 'goodreads_profile_page.dart';
+import 'goodreads_flow.dart';
 import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
@@ -16,7 +16,10 @@ import 'goodreads_shelf_page.dart';
 ///  - parsing:  bytes of the file read so far
 ///  - matching: books whose cover lookup has finished
 class GoodreadsFindingPage extends StatefulWidget {
-  const GoodreadsFindingPage({super.key});
+  /// False when opened from account settings or the "books are ready" popup.
+  final bool onboarding;
+
+  const GoodreadsFindingPage({super.key, this.onboarding = true});
 
   @override
   State<GoodreadsFindingPage> createState() => _GoodreadsFindingPageState();
@@ -35,6 +38,7 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
   @override
   void initState() {
     super.initState();
+    _ctrl.leaveBackground(); // this screen shows the result itself
     _ctrl.addListener(_onChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onChange());
   }
@@ -44,6 +48,28 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
     _ctrl.removeListener(_onChange);
     _loop.dispose();
     super.dispose();
+  }
+
+  /// Leaving this screen in any way (button, Skip, back gesture) never stops
+  /// the import. From here on the app-wide popup announces the result.
+  void _handOver() {
+    _popupShown = true;
+    _ctrl.removeListener(_onChange);
+    _ctrl.moveToBackground();
+  }
+
+  void _finishInBackground() {
+    if (_popupShown) return;
+    final messenger = ScaffoldMessenger.of(context);
+    leaveGoodreadsImport(context, onboarding: widget.onboarding);
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(const SnackBar(
+        duration: Duration(seconds: 3),
+        content: Text(
+            'Still importing. We\'ll let you know when your books are ready.'),
+      ));
+    _handOver();
   }
 
   void _onChange() {
@@ -72,10 +98,14 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
       dismissOnOutsideTap: true,
       onPressed: () {
         Navigator.pop(context); // the popup
-        Navigator.push(context, SlideRoute(page: const GoodreadsShelfPage()));
+        Navigator.push(
+            context,
+            SlideRoute(
+                page: GoodreadsShelfPage(onboarding: widget.onboarding)));
       },
       secondaryButtonText: 'Continue, review later',
-      onSecondaryPressed: () => openProfileStep(context),
+      onSecondaryPressed: () =>
+          leaveGoodreadsImport(context, onboarding: widget.onboarding),
     );
   }
 
@@ -94,13 +124,23 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
         Navigator.pop(context); // the popup
         Navigator.pop(context); // back to the file screen
       },
-      secondaryButtonText: 'Skip for now',
-      onSecondaryPressed: () => openProfileStep(context),
+      secondaryButtonText: widget.onboarding ? 'Skip for now' : 'Not now',
+      onSecondaryPressed: () =>
+          leaveGoodreadsImport(context, onboarding: widget.onboarding),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && !_popupShown) _handOver();
+      },
+      child: _page(),
+    );
+  }
+
+  Widget _page() {
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
@@ -196,15 +236,7 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
                           ),
                           PressableTextButton(
                             label: 'Finish in background',
-                            onPressed: () {
-                              ScaffoldMessenger.of(context)
-                                ..clearSnackBars()
-                                ..showSnackBar(const SnackBar(
-                                  content: Text(
-                                      'Matching continues while the app is open. Your books are saved to review later.'),
-                                ));
-                              openProfileStep(context);
-                            },
+                            onPressed: _finishInBackground,
                           ),
                         ],
                       ),
@@ -215,8 +247,9 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
             ),
           ),
           goodreadsHeader(
+            onboarding: widget.onboarding,
             onBack: () => Navigator.pop(context),
-            onSkip: () => openProfileStep(context),
+            onSkip: _finishInBackground,
           ),
         ],
       ),
