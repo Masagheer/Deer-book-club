@@ -128,6 +128,40 @@ class _SwitchSheetState extends State<_SwitchSheet>
         builder: (_) => const AuthPage(addingAccount: true)));
   }
 
+  /// Removes a saved profile from this phone. The account itself is kept.
+  Future<void> _remove(SavedAccount account) async {
+    HapticFeedback.mediumImpact();
+    // a logged-out profile has nothing to lose, so don't ask
+    if (!account.needsLogin) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          backgroundColor: Colors.white,
+          title: Text('Remove @${account.username}?',
+              style: GoogleFonts.breeSerif(fontSize: 20, color: _ink)),
+          content: Text(
+              'This only removes the profile from this phone. The account '
+              'is not deleted, and you can log in to it again.',
+              style: GoogleFonts.figtree(fontSize: 14, color: _muted)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text('Cancel', style: GoogleFonts.figtree(color: _muted)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text('Remove',
+                  style: GoogleFonts.figtree(
+                      fontWeight: FontWeight.w600, color: kBrandPink)),
+            ),
+          ],
+        ),
+      );
+      if (sure != true) return;
+    }
+    await _switcher.forget(account.id);
+  }
+
   Widget _entrance(int i, Widget child) {
     final start = (0.08 * i).clamp(0.0, 0.5).toDouble();
     return StaggeredEntrance(
@@ -262,10 +296,8 @@ class _SwitchSheetState extends State<_SwitchSheet>
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () => _select(account),
-      // hold a logged-out profile to remove it from this phone
-      onLongPress: account.needsLogin && !_busy
-          ? () => _switcher.forget(account.id)
-          : null,
+      // hold any profile except the active one to remove it from this phone
+      onLongPress: active || _busy ? null : () => _remove(account),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(
@@ -298,7 +330,11 @@ class _SwitchSheetState extends State<_SwitchSheet>
                   Text(
                     account.needsLogin
                         ? 'Log in again · hold to remove'
-                        : '@${account.username}',
+                        : active
+                            ? '@${account.username}'
+                            : '@${account.username} · hold to remove',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.figtree(fontSize: 12, color: _muted),
                   ),
                   if (count > 0)
