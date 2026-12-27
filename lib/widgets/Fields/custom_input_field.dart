@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 // InputFormField Widget
@@ -94,6 +95,9 @@ class PlainInputField extends StatefulWidget {
   final bool? maxLengthError;
   final ValueChanged<bool>? onValidationChanged;
 
+  /// Stops typing past this many characters. Null = no limit while typing.
+  final int? maxLength;
+
   const PlainInputField({
     super.key,
     required this.placeholder,
@@ -102,6 +106,7 @@ class PlainInputField extends StatefulWidget {
     this.controller,
     this.maxLengthError,
     this.onValidationChanged,
+    this.maxLength,
   });
 
   @override
@@ -138,6 +143,10 @@ class _PlainInputFieldState extends State<PlainInputField> {
       children: [
         TextFormField(
           controller: _controller,
+          inputFormatters: [
+            if (widget.maxLength != null)
+              LengthLimitingTextInputFormatter(widget.maxLength),
+          ],
           // onChanged: widget.onChanged,
           onChanged: (value) {
             widget.onChanged?.call(value);

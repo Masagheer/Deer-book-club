@@ -16,6 +16,8 @@ import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_settings_page.dart'; // PendingRequestsPage
 import 'package:deer_bookclub_app/widgets/cards/activity_card.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart'; // openBookclub(context, id)
+import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart'; // BookclubLeavePopup
+import 'package:deer_bookclub_app/services/bookclub_service.dart';
 
 // Map<String, Map<String, dynamic>> profilesById = {};
 // Map<String, Map<String, dynamic>> clubsById = {};
@@ -598,6 +600,21 @@ class _NotificationState extends State<NotificationPage> {
       }
     }
 
+    // someone added me to their bookclub: I'm in already, and can stay or leave
+    if (n.type == 'bookclub_added' && !n.isRead && n.bookclubId != null) {
+      return NotificationCard(
+        title: n.title,
+        paragraph: n.body,
+        time: ago(n.createdAt),
+        firstAction: 'View Bookclub',
+        onFirstAction: () => openClub(n.bookclubId!),
+        approveLabel: 'Stay',
+        denyLabel: 'Leave',
+        onApprove: () => stayInClub(n),
+        onDeny: () => confirmLeaveClub(n),
+      );
+    }
+
     if (isRequest && !n.isRead) {
       final r = n.joinRequestId == null ? null : requestsById[n.joinRequestId!];
 
@@ -606,6 +623,7 @@ class _NotificationState extends State<NotificationPage> {
           username: (r['username'] as String?) ?? 'Someone',
           avatarUrl: r['avatar_url'] as String?,
           bookclubName: (r['bookclub_name'] as String?) ?? 'your bookclub',
+          message: r['message'] as String?,
           time: ago(n.createdAt),
           busy: busyRequestId == n.joinRequestId,
           onApprove: () => review(n, true),
@@ -646,7 +664,11 @@ class _NotificationState extends State<NotificationPage> {
     //   (isApproved || n.type == 'bookclub_invite' || n.type == 'bookclub_book_added');
 
     // notifications about a person (they left / were removed): their picture, opens their profile
-    const personTypes = {'bookclub_member_left', 'bookclub_member_removed'};
+    const personTypes = {
+      'bookclub_member_left',
+      'bookclub_member_removed',
+      'bookclub_member_joined',
+    };
     final senderId = (raw['${n.id}'] ?? {})['sender_id'] as String?;
 
     if (personTypes.contains(n.type) && senderId != null) {
@@ -692,6 +714,58 @@ class _NotificationState extends State<NotificationPage> {
     //   firstAction: canOpenClub ? 'View Bookclub' : null,
     //   onFirstAction: canOpenClub ? () => openBookclub(n.bookclubId!) : null,
     // );
+  }
+
+  Future<void> stayInClub(AppNotification n) async {
+    try {
+      await _service.markAsRead(n.id); // the card loses its buttons
+      await load();
+    } catch (e) {
+      debugPrint('STAY IN CLUB ERROR: $e');
+    }
+  }
+
+  void confirmLeaveClub(AppNotification n) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) => BookclubLeavePopup(
+        question: 'Are you sure you wanna leave this bookclub?',
+        firstButtonText: 'Leave Bookclub',
+        secondButtonText: 'Stay in Bookclub',
+        imageUrl: clubsById[n.bookclubId!]?['image_url'] as String?,
+        firstButtonOnPressed: () {
+          Navigator.pop(sheetContext);
+          leaveClub(n);
+        },
+        secondButtonOnPressed: () {
+          Navigator.pop(sheetContext);
+          stayInClub(n);
+        },
+      ),
+    );
+  }
+
+  Future<void> leaveClub(AppNotification n) async {
+    if (busyRequestId != null) return;
+    final online = await NetworkGuard.ensureOnline(context);
+    if (!online || !mounted) return;
+
+    setState(() => busyRequestId = n.id);
+    try {
+      await BookclubService.leave(n.bookclubId!);
+      await _service.markAsRead(n.id);
+      await load();
+    } catch (e) {
+      debugPrint('LEAVE CLUB ERROR: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not leave the bookclub.')),
+      );
+    } finally {
+      if (mounted) setState(() => busyRequestId = null);
+    }
   }
 
   Future<void> respondInvite(String inviteId, bool accept, AppNotification n) async {
