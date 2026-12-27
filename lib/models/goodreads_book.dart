@@ -167,14 +167,19 @@ class GoodreadsBook {
 
 /// Pulls a profile id out of any Goodreads profile link.
 class GoodreadsUrl {
+  // Not anchored: the Goodreads app's share text looks like
+  // "Check out my profile on Goodreads! https://www.goodreads.com/user/show/123-name"
   static final _re = RegExp(
-      r'^(?:https?://)?(?:www\.)?goodreads\.com/user/show/(\d+)',
+      r'(?:https?://)?(?:www\.)?goodreads\.com/user/show/(\d+)',
       caseSensitive: false);
 
-  /// Returns the canonical URL, or null if it isn't a profile link.
-  static String? canonical(String input) {
+  /// Returns the clean profile URL found ANYWHERE in [input], or null.
+  static String? extract(String input) {
     final m = _re.firstMatch(input.trim());
     if (m == null) return null;
     return 'https://www.goodreads.com/user/show/${m.group(1)}';
   }
+
+  /// Same as [extract] (kept so older callers keep working).
+  static String? canonical(String input) => extract(input);
 }

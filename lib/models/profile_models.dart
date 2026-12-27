@@ -1,0 +1,95 @@
+/// Small plain classes for the profile page. Each one can turn itself into a
+/// Map and back, so a whole profile can be saved on the phone and shown
+/// instantly the next time it is opened.
+
+class ProfileBook {
+  final String title;
+  final String author;
+  final String? coverUrl;
+  final double? rating;
+  final String? dateRead; // 'YYYY-MM-DD'
+  final int? pages;
+
+  const ProfileBook({
+    required this.title,
+    required this.author,
+    this.coverUrl,
+    this.rating,
+    this.dateRead,
+    this.pages,
+  });
+
+  factory ProfileBook.fromMap(Map<String, dynamic> m) => ProfileBook(
+        title: (m['title'] as String?) ?? '',
+        author: (m['author'] as String?) ?? '',
+        coverUrl: m['cover_url'] as String?,
+        rating: (m['rating'] as num?)?.toDouble(),
+        dateRead: m['date_read'] as String?,
+        pages: (m['pages'] as num?)?.toInt(),
+      );
+
+  Map<String, dynamic> toMap() => {
+        'title': title,
+        'author': author,
+        'cover_url': coverUrl,
+        'rating': rating,
+        'date_read': dateRead,
+        'pages': pages,
+      };
+}
+
+class ReadingBook {
+  final String bookId;
+  final String title;
+  final String author;
+  final String? coverUrl;
+  final double progress; // 0..1
+  final String clubId;
+  final String clubName;
+
+  const ReadingBook({
+    required this.bookId,
+    required this.title,
+    required this.author,
+    this.coverUrl,
+    required this.progress,
+    required this.clubId,
+    required this.clubName,
+  });
+
+  factory ReadingBook.fromMap(Map<String, dynamic> m) => ReadingBook(
+        bookId: '${m['book_id']}',
+        title: (m['title'] as String?) ?? '',
+        author: (m['author'] as String?) ?? '',
+        coverUrl: m['cover_url'] as String?,
+        progress: ((m['progress'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0),
+        clubId: '${m['bookclub_id']}',
+        clubName: (m['bookclub_name'] as String?) ?? '',
+      );
+
+  Map<String, dynamic> toMap() => {
+        'book_id': bookId,
+        'title': title,
+        'author': author,
+        'cover_url': coverUrl,
+        'progress': progress,
+        'bookclub_id': clubId,
+        'bookclub_name': clubName,
+      };
+}
+
+class ProfileClub {
+  final String id;
+  final String name;
+  final String? imageUrl;
+
+  const ProfileClub({required this.id, required this.name, this.imageUrl});
+
+  factory ProfileClub.fromMap(Map<String, dynamic> m) => ProfileClub(
+        id: '${m['id']}',
+        name: (m['name'] as String?) ?? 'Unnamed',
+        imageUrl: m['image_url'] as String?,
+      );
+
+  Map<String, dynamic> toMap() => {'id': id, 'name': name, 'image_url': imageUrl};
+}
