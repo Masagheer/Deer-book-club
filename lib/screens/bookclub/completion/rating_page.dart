@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 
 import 'book_completion_service.dart';
+import 'past_book_cover.dart';
 
 /// Returns true when a rating was saved.
 Future<bool> showRatingPage(
@@ -80,8 +81,6 @@ class _RatingPageState extends State<_RatingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final url = widget.book.coverUrl;
-
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -106,14 +105,7 @@ class _RatingPageState extends State<_RatingPage> {
                       child: SizedBox(
                         width: 150,
                         height: 230,
-                        child: (url != null && url.isNotEmpty)
-                            ? Image.network(url,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Image.asset(
-                                    'assets/bookcover.png',
-                                    fit: BoxFit.cover))
-                            : Image.asset('assets/bookcover.png',
-                                fit: BoxFit.cover),
+                        child: PastBookCover(widget.book),
                       ),
                     ),
                     const SizedBox(height: 14),

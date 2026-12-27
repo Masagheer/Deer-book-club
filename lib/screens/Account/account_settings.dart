@@ -20,6 +20,7 @@ import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'connect_goodreads.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/goodreads/goodreads_flow.dart';
 import 'package:deer_bookclub_app/widgets/cards/streak_card.dart';
 import 'package:flutter/services.dart';
@@ -489,6 +490,14 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                   SettingsListItem(
                     title: "Import Goodreads Library",
                     onPressed: () => openGoodreadsImport(context),
+                  ),
+                  SettingsListItem(
+                    title: "Saved Books",
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const SavedBooksPage()),
+                    ),
                   ),
                   SettingsListItem(
                     title: "Report an Issue",

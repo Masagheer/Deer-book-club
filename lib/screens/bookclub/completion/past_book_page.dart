@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -11,6 +12,8 @@ import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 import 'book_completion_service.dart';
 import 'rating_page.dart';
+import 'past_book_cover.dart';
+import 'past_book_stats.dart';
 import 'past_books_cache.dart';
 
 class PastBookPage extends StatefulWidget {
@@ -29,7 +32,9 @@ class _PastBookPageState extends State<PastBookPage> {
   List<MemberResult> _results = [];
   ({int stars, String review})? _mine;
   bool _saved = false;
-  bool _loading = true;
+  bool _checked = false; // looked for a saved copy on this phone
+  bool _loading = true; // ratings and results, from the server
+  bool _busy = false; // packing or opening a shared copy
 
   PastBook get past => widget.past;
 
@@ -43,16 +48,22 @@ class _PastBookPageState extends State<PastBookPage> {
     try {
       final id = past.book.id!;
       final club = past.book.bookclubId!;
-      final results = await Future.wait<Object?>([
-        BookCompletionService.loadResults(id, club, imported: past.source == 'imported'),
-        BookCompletionService.myRating(id),
-        SavedCopyService.isSaved(id),
-      ]);
+      // first, and on its own: a saved copy opens without internet
+      final saved = await SavedCopyService.isSaved(id);
       if (!mounted) return;
       setState(() {
-        _results = results[0] as List<MemberResult>;
-        _mine = results[1] as ({int stars, String review})?;
-        _saved = results[2] as bool;
+        _saved = saved;
+        _checked = true;
+      });
+      final (results, mine) = await (
+        BookCompletionService.loadResults(id, club,
+            imported: past.source == 'imported', closedAt: past.completedAt),
+        BookCompletionService.myRating(id),
+      ).wait;
+      if (!mounted) return;
+      setState(() {
+        _results = results;
+        _mine = mine;
         _loading = false;
       });
     } catch (e) {
@@ -94,8 +105,50 @@ class _PastBookPageState extends State<PastBookPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(past.source == 'imported'
           ? 'This book was added without a file.'
-          : 'The shared copy was deleted. Only members who saved a copy can open it.'),
+          : 'The shared copy was deleted. A member who saved one can share it with you.'),
     ));
+  }
+
+  void _say(String text) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _shareCopy(BuildContext button) async {
+    if (_busy) return;
+    final box = button.findRenderObject() as RenderBox?;
+    setState(() => _busy = true);
+    try {
+      await SavedCopyService.share(
+        past.book.id!,
+        past.book.title,
+        // iPads need to know where the popover points
+        origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+      );
+    } catch (e) {
+      debugPrint('SHARE COPY ERROR: $e');
+      if (mounted) _say('Could not share the copy.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _receiveCopy() async {
+    if (_busy) return;
+    final picked = await FilePicker.pickFiles(type: FileType.any);
+    final path = picked?.files.single.path;
+    if (path == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await SavedCopyService.receive(past.book.id!, path);
+      if (!mounted) return;
+      _say('Saved. It\'s on your phone now.');
+      await _load();
+    } catch (e) {
+      debugPrint('RECEIVE COPY ERROR: $e');
+      if (!mounted) return;
+      _say(e is WrongCopyException ? e.message : 'Could not open that file.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Widget _stars(num value, double size) {
@@ -152,16 +205,13 @@ class _PastBookPageState extends State<PastBookPage> {
     final avg = rated.isEmpty
         ? null
         : rated.fold<int>(0, (s, r) => s + r.stars!) / rated.length;
-    final url = book.coverUrl;
 
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
         children: [
           SafeArea(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
+            child: RefreshIndicator(
                     onRefresh: _load,
                     child: SingleChildScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -177,15 +227,7 @@ class _PastBookPageState extends State<PastBookPage> {
                                   child: SizedBox(
                                     width: 180,
                                     height: 270,
-                                    child: (url != null && url.isNotEmpty)
-                                        ? Image.network(url,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) =>
-                                                Image.asset(
-                                                    'assets/bookcover.png',
-                                                    fit: BoxFit.cover))
-                                        : Image.asset('assets/bookcover.png',
-                                            fit: BoxFit.cover),
+                                    child: PastBookCover(book),
                                   ),
                                 ),
                                 if (_saved || past.canSaveCopy)
@@ -235,7 +277,9 @@ class _PastBookPageState extends State<PastBookPage> {
                           const SizedBox(height: 16),
 
                           // club rating
-                          if (avg != null)
+                          if (_loading)
+                            const SizedBox.shrink()
+                          else if (avg != null)
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -254,7 +298,7 @@ class _PastBookPageState extends State<PastBookPage> {
                           const SizedBox(height: 10),
 
                           // my rating
-                          Row(
+                          if (!_loading) Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text('Your rating  ',
@@ -272,8 +316,11 @@ class _PastBookPageState extends State<PastBookPage> {
                             ],
                           ),
                           const SizedBox(height: 16),
-                          // _copyBox(),
-                          if (past.source != 'imported') _copyBox(),
+                          if (past.source != 'imported') ...[
+                            if (_checked) _copyBox(),
+                            const SizedBox(height: 24),
+                            PastBookStats(BookSummary.of(_results)),
+                          ],
                           const SizedBox(height: 24),
 
                           Align(
@@ -282,7 +329,12 @@ class _PastBookPageState extends State<PastBookPage> {
                                 style: GoogleFonts.breeSerif(fontSize: 16)),
                           ),
                           const SizedBox(height: 8),
-                          if (_results.isEmpty)
+                          if (_loading)
+                            const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: CircularProgressIndicator(color: pink),
+                            )
+                          else if (_results.isEmpty)
                             Padding(
                               padding: const EdgeInsets.all(16),
                               child: Text(
@@ -317,22 +369,23 @@ class _PastBookPageState extends State<PastBookPage> {
     );
   }
 
+  static final _outlined = OutlinedButton.styleFrom(
+    foregroundColor: pink,
+    side: const BorderSide(color: pink),
+  );
+
   Widget _copyBox() {
     String text;
-    String? button;
     if (_saved) {
       text =
           'Saved on this phone with all comments, pictures and profiles. Tap the cover to open it.';
-      button = 'Open saved copy';
     } else if (past.canSaveCopy) {
       final d = past.cleanupAfter!;
       text =
           'Save a copy with every comment, picture and GIF before ${d.day}/${d.month}/${d.year}. After that the shared copy is deleted.';
-      button = 'Save a copy';
     } else {
-      text = past.source == 'imported'
-          ? 'This book was added without a file.'
-          : 'The shared copy has been deleted. Only members who saved a copy can open it.';
+      text =
+          'The shared copy has been deleted. If a member shares their saved copy with you, open it here.';
     }
 
     return Container(
@@ -346,14 +399,33 @@ class _PastBookPageState extends State<PastBookPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(text, style: GoogleFonts.figtree(fontSize: 13, height: 1.4)),
-          if (button != null) ...[
-            const SizedBox(height: 10),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: pink),
-              onPressed: _openCopy,
-              child: Text(button),
-            ),
-          ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              if (_saved || past.canSaveCopy)
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: pink),
+                  onPressed: _openCopy,
+                  child: Text(_saved ? 'Open saved copy' : 'Save a copy'),
+                ),
+              if (_saved)
+                Builder(
+                  builder: (button) => OutlinedButton(
+                    style: _outlined,
+                    onPressed: _busy ? null : () => _shareCopy(button),
+                    child: Text(_busy ? 'Packing...' : 'Share with members'),
+                  ),
+                )
+              else if (!past.canSaveCopy)
+                OutlinedButton(
+                  style: _outlined,
+                  onPressed: _busy ? null : _receiveCopy,
+                  child: Text(_busy ? 'Opening...' : 'Open a shared copy'),
+                ),
+            ],
+          ),
         ],
       ),
     );

@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/widgets/headers/section_header.dart';
 
 import 'book_completion_service.dart';
+import 'past_book_cover.dart';
 
 class PastBooksSection extends StatelessWidget {
   final List<PastBook> books;
@@ -44,25 +44,7 @@ class PastBooksSection extends StatelessWidget {
     );
   }
 
-  Widget _coverImage(PastBook p) {
-    Widget placeholder() =>
-        Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover);
-
-    final local = p.book.coverPath;
-    if (local != null && File(local).existsSync()) {
-      return Image.file(File(local), fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => placeholder());
-    }
-    final url = p.book.coverUrl;
-    if (url != null && url.isNotEmpty) {
-      return Image.network(url, fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => placeholder());
-    }
-    return placeholder();
-  }
-
   Widget _cover(PastBook p) {
-    final url = p.book.coverUrl;
     return GestureDetector(
       onTap: () => onOpen(p),
       child: SizedBox(
@@ -77,15 +59,7 @@ class PastBooksSection extends StatelessWidget {
                   child: SizedBox(
                     width: 98,
                     height: 152,
-                    child: _coverImage(p),
-                    // child: (url != null && url.isNotEmpty)
-                    //     ? Image.network(url,
-                    //         fit: BoxFit.cover,
-                    //         errorBuilder: (_, __, ___) => Image.asset(
-                    //             'assets/bookplaceholder.png',
-                    //             fit: BoxFit.cover))
-                    //     : Image.asset('assets/bookplaceholder.png',
-                    //         fit: BoxFit.cover),
+                    child: PastBookCover(p.book),
                   ),
                 ),
                 if (p.avgRating != null)

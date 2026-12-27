@@ -7,6 +7,8 @@ import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
+import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
+import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_page.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/save_copy_sheet.dart';
@@ -411,6 +413,29 @@ class _NotificationState extends State<NotificationPage> {
   //   );
   // }
 
+  /// The finished book: how everyone did, your rating and the copy to save.
+  Future<void> openPastBook(AppNotification n) async {
+    final online = await NetworkGuard.ensureOnline(context);
+    if (!online || !mounted) return;
+    final bookId = (raw['${n.id}'] ?? {})['book_id'] as String?;
+    if (bookId == null) return;
+    try {
+      final past = await BookCompletionService.loadPastBook(bookId);
+      if (past == null) throw Exception('book not found');
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => PastBookPage(past: past)),
+      );
+    } catch (error) {
+      debugPrint('OPEN PAST BOOK ERROR: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open that book.')),
+      );
+    }
+  }
+
   Future<void> openSaveCopy(AppNotification n) async {
     final online = await NetworkGuard.ensureOnline(context);
     if (!online || !mounted) return;
@@ -550,6 +575,16 @@ class _NotificationState extends State<NotificationPage> {
     final isComment = n.type == 'book_comment' || n.type == 'book_reply';
 
     if (n.type == 'book_completed') {
+      return NotificationCard(
+        title: n.title,
+        paragraph: n.body,
+        time: ago(n.createdAt),
+        firstAction: 'See the book',
+        onFirstAction: () => openPastBook(n),
+      );
+    }
+
+    if (n.type == 'book_save_reminder') {
       return NotificationCard(
         title: n.title,
         paragraph: n.body,
