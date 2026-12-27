@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:deer_bookclub_app/services/image_crop_service.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 class CircleImagePicker extends StatefulWidget {
   final double imageWidth;
@@ -59,8 +60,8 @@ class _CircleImagePickerState extends State<CircleImagePicker> {
                 child: selectedImage != null
                     ? Image.file(selectedImage!, fit: BoxFit.cover)
                     : (widget.imageUrl != null && widget.imageUrl!.isNotEmpty)
-                        ? Image.network(
-                            widget.imageUrl!,
+                        ? Image(
+                            image: netImage(widget.imageUrl!, width: kCoverWidth),
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => _placeholder(),
                           )

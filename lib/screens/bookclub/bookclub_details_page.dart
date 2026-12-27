@@ -46,6 +46,7 @@ import 'package:deer_bookclub_app/services/streak_service.dart';
 import 'package:deer_bookclub_app/services/social_links_service.dart';
 import 'package:deer_bookclub_app/widgets/social/social_widgets.dart';
 import 'package:deer_bookclub_app/widgets/year_end/year_end_card.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 //I get an error: target of URI doesnt exist: package:deer_bookclub_app/screens/completion/past_book_cache.dart
 class BookclubDetailsPage extends StatefulWidget {
   final String bookclubId;
@@ -255,40 +256,26 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
   //       });
   // }
 
-  Future<String?> getJoinRequestStatus(String bookclubId) async {
-    final user = Supabase.instance.client.auth.currentUser;
-
-    if (user == null) {
+  /// Owner, member count and my join status. Null when it can't be loaded.
+  Future<Map<String, dynamic>?> _loadCard() async {
+    try {
+      final rows = await supabase
+          .rpc('get_bookclub_card', params: {'p_id': widget.bookclubId}) as List;
+      return rows.isEmpty ? null : Map<String, dynamic>.from(rows.first as Map);
+    } catch (e) {
+      debugPrint('BOOKCLUB CARD ERROR: $e');
       return null;
     }
-
-    final data = await Supabase.instance.client
-        .from('bookclub_join_requests')
-        .select('status')
-        .eq('bookclub_id', bookclubId)
-        .eq('requester_id', user.id)
-        .maybeSingle();
-
-    return data?['status'] as String?;
   }
 
-  Future<void> _loadJoinStatus() async {
-    var status = await getJoinRequestStatus(widget.bookclubId);
+  void _showJoinStatus(Map<String, dynamic>? card) {
     // this screen only runs for non-members, so a stale
     // approved/denied row must not hide the button
-    if (status == 'approved' || status == 'denied') status = null;
-    var open = false;
-    try {
-      final card = await supabase
-          .rpc('get_bookclub_card', params: {'p_id': widget.bookclubId}) as List;
-      open = card.isNotEmpty && (card.first as Map)['approval_required'] == false;
-    } catch (e) {
-      debugPrint('JOIN TYPE ERROR: $e');
-    }
+    final pending = card?['request_status'] == 'pending';
     if (!mounted) return;
     setState(() {
-      _joinStatus = status;
-      _openToJoin = open;
+      _joinStatus = pending ? 'pending' : null;
+      _openToJoin = card?['approval_required'] == false;
     });
   }
 
@@ -668,11 +655,23 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         });
       }
 
-      final clubResponse = await supabase
-          .from('bookclubs')
-          .select('id, name, bio, image_url, owner_id, created_at, rules_enabled, rules')
-          .eq('id', widget.bookclubId)
-          .maybeSingle();
+      // the club, its members and its card (owner + join status), all at once
+      final (clubResponse, memberRows, card) = await (
+        supabase
+            .from('bookclubs')
+            .select('id, name, bio, image_url, owner_id, created_at, rules_enabled, rules')
+            .eq('id', widget.bookclubId)
+            .maybeSingle()
+            .then((row) => row),
+        // only members may read this list, so it is empty for everyone else
+        supabase
+            .from('bookclub_members')
+            .select('user_id, role, rules_seen, social_seen')
+            .eq('bookclub_id', widget.bookclubId)
+            .eq('status', 'active')
+            .then(List<Map<String, dynamic>>.from),
+        _loadCard(),
+      ).wait;
 
       if (clubResponse == null) {
         debugPrint('Bookclub not found.');
@@ -691,13 +690,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
 
       final freshBookclub = Map<String, dynamic>.from(clubResponse);
 
-      final membershipResponse = await supabase
-        .from('bookclub_members')
-        .select('role, rules_seen, social_seen')
-        .eq('bookclub_id', widget.bookclubId)
-        .eq('user_id', user.id)
-        .eq('status', 'active')
-        .maybeSingle();
+      final mine = memberRows.where((m) => m['user_id'] == user.id);
+      final membershipResponse = mine.isEmpty ? null : mine.first;
 
       final String? role = membershipResponse?['role'] as String?;
       final bool userCanEdit = role == 'owner' || role == 'admin';
@@ -721,42 +715,17 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         });
       }
 
-      final memberCountResponse = await supabase
-          .from('bookclub_members')
-          .select('user_id')
-          .eq('bookclub_id', widget.bookclubId)
-          .eq('status', 'active');
+      final int totalMembers = userIsMember
+          ? memberRows.length
+          : (card?['member_count'] as int?) ?? 0;
 
-      final int totalMembers = (memberCountResponse as List).length;
-
-      final ownerId = freshBookclub['owner_id'] as String;
-      // final ownerResponse = await supabase
-      //     .from('profiles')
-      //     .select('username, avatar_url')
-      //     .eq('id', ownerId)
-      //     .maybeSingle();
-
-      // final ownerRows = await supabase.rpc(
-      //   'get_public_profile',
-      //   params: {'p_user_id': ownerId},
-      // );
-
-      Map<String, dynamic>? ownerResponse;
-        try {
-          final ownerRows = await supabase.rpc(
-            'get_public_profile',
-            params: {'p_user_id': ownerId},
-          );
-          if ((ownerRows as List).isNotEmpty) {
-            ownerResponse = Map<String, dynamic>.from(ownerRows.first as Map);
-          }
-        } catch (e) {
-          debugPrint('OWNER PROFILE ERROR: $e');
-        }
-
+      final savedAvatar = localOwner?['avatar_url'] as String?;
       final refreshedOwner = {
-        'username': ownerResponse?['username'] as String? ?? 'Unknown',
-        'avatar_url': ownerResponse?['avatar_url'] as String?,
+        'username': card?['owner_username'] as String? ??
+            localOwner?['username'] as String? ??
+            'Unknown',
+        'avatar_url':
+            card == null ? savedAvatar : card['owner_avatar_url'] as String?,
       };
 
       // show the fresh owner immediately (remote URL, your card already handles http)
@@ -780,7 +749,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         });
         await _localStorage.deleteBookclub(widget.bookclubId);
         await PastBooksCache.clear(widget.bookclubId); // error: undefined PastBooksCache
-        await _loadJoinStatus();
+        _showJoinStatus(card);
         return;
       }
 
@@ -812,7 +781,6 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
         );
 
         if (localOwnerAvatarPath != null) {
-          await FileImage(File(localOwnerAvatarPath)).evict();   // <- add
           refreshedOwner['avatar_url'] = localOwnerAvatarPath;
           await _localStorage.saveOwner(widget.bookclubId, refreshedOwner);
         }
@@ -2010,8 +1978,8 @@ class BookclubBasicInfoCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: hasBookclubImage
               ? (imageUrl!.startsWith('http://') || imageUrl!.startsWith('https://'))
-                  ? Image.network(
-                      imageUrl!,
+                  ? Image(
+                      image: netImage(imageUrl!),
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
                         return Image.file(

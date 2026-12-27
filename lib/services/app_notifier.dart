@@ -12,7 +12,10 @@ class AppNotifier {
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
 
     await _plugin.initialize(
-      settings: const InitializationSettings(android: android),
+      settings: const InitializationSettings(
+        android: android,
+        iOS: DarwinInitializationSettings(), // iPhone and iPad need this
+      ),
       onDidReceiveNotificationResponse: (_) => onTap(),
     );
 

@@ -9,6 +9,7 @@ import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 /// Members open the club page. Everyone else gets the join popup.
 Future<void> openBookclub(BuildContext context, String bookclubId) async {
@@ -219,8 +220,8 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
               ),
               child: ClipOval(
                 child: (image != null && image.isNotEmpty)
-                    ? Image.network(
-                        image,
+                    ? Image(
+                        image: netImage(image),
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Image.asset(
                             'assets/default_bookclub.png',

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 // Bookclub card
 class BookclubCard extends StatelessWidget {
@@ -59,8 +60,8 @@ class BookclubCard extends StatelessWidget {
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: isNetworkImage
-                      ? Image.network(
-                          bookclubImage,
+                      ? Image(
+                          image: netImage(bookclubImage),
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
                             return Image.asset(

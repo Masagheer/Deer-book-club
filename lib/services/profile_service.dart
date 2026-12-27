@@ -25,7 +25,7 @@ class ProfileService {
           fileOptions: const FileOptions(
             upsert: true,
             contentType: 'image/jpeg',
-            cacheControl: '60',
+            cacheControl: '604800', // a week: a new picture gets a new URL
           ),
         );
 

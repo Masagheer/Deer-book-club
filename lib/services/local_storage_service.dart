@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/painting.dart';
 import 'package:path_provider/path_provider.dart';
 
 class LocalStorageService {
@@ -180,6 +181,8 @@ class LocalStorageService {
     return targetFile;
   }
 
+  /// Saves a picture for offline use. The URL it came from is written next to
+  /// it, so the same picture isn't downloaded again on every visit.
   Future<String?> saveRemoteImageToFile(
     String filePath,
     String remoteUrl,
@@ -188,9 +191,17 @@ class LocalStorageService {
       return null;
     }
 
+    final client = HttpClient();
     try {
+      final file = File(filePath);
+      final source = File('$filePath.url');
+      if (await file.exists() &&
+          await source.exists() &&
+          await source.readAsString() == remoteUrl) {
+        return file.path;
+      }
+
       final uri = Uri.parse(remoteUrl);
-      final client = HttpClient();
       final request = await client.getUrl(uri);
       final response = await request.close();
       if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -202,12 +213,16 @@ class LocalStorageService {
         (previous, chunk) => previous..addAll(chunk),
       );
 
-      final file = File(filePath);
       await file.parent.create(recursive: true);
       await file.writeAsBytes(bytes);
+      await source.writeAsString(remoteUrl);
+      // same file path as the old picture, so drop the one in memory
+      await FileImage(file).evict();
       return file.path;
     } catch (_) {
       return null;
+    } finally {
+      client.close();
     }
   }
 

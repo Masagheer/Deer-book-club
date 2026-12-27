@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 class BookclubRulesPopup extends StatelessWidget {
   final String? imageUrl;
@@ -125,8 +126,8 @@ class BookclubRulesPopup extends StatelessWidget {
                 child: imageUrl != null && imageUrl!.isNotEmpty
                     ? (imageUrl!.startsWith('http://') ||
                             imageUrl!.startsWith('https://'))
-                        ? Image.network(
-                            imageUrl!,
+                        ? Image(
+                            image: netImage(imageUrl!),
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
                               return Image.asset(
@@ -314,8 +315,8 @@ class BookclubLeavePopup extends StatelessWidget {
                 child: imageUrl != null && imageUrl!.isNotEmpty
                     ? (imageUrl!.startsWith('http://') ||
                             imageUrl!.startsWith('https://'))
-                        ? Image.network(
-                            imageUrl!,
+                        ? Image(
+                            image: netImage(imageUrl!),
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
                               return Image.asset(

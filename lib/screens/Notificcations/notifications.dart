@@ -64,7 +64,8 @@ class NotificationService {
         .from('notifications')
         .select()
         .eq('recipient_id', user.id)
-        .order('created_at', ascending: false);
+        .order('created_at', ascending: false)
+        .limit(100);
     return List<Map<String, dynamic>>.from(data);
   }
 
@@ -215,63 +216,66 @@ class _NotificationState extends State<NotificationPage> {
     super.dispose();
   }
   
-  // final prog = await _service.myProgress(bookIds)
+  Future<Map<String, Map<String, dynamic>>?> _pendingRequests() async {
+    try {
+      return {
+        for (final r in await JoinRequestService.allMine())
+          r['request_id'] as String: r,
+      };
+    } catch (e) {
+      debugPrint('PENDING REQUESTS ERROR: $e');
+      return null;
+    }
+  }
+
+  /// Rows by id. A failure only means the cards show without these.
+  Future<Map<String, Map<String, dynamic>>> _entities(
+    List<String> ids,
+    Future<List> Function(List<String> ids) fetch,
+  ) async {
+    if (ids.isEmpty) return {};
+    try {
+      return {
+        for (final row in await fetch(ids))
+          row['id'] as String: Map<String, dynamic>.from(row as Map),
+      };
+    } catch (e) {
+      debugPrint('NOTIFICATION ENTITIES ERROR: $e');
+      return {};
+    }
+  }
+
   Future<void> load() async {
     try {
-      final rows = await _service.fetchRows();
+      // the notifications, and the join requests still waiting for an answer
+      final (rows, pending) =
+          await (_service.fetchRows(), _pendingRequests()).wait;
       var result =
           rows.map<AppNotification>((r) => AppNotification.fromMap(r)).toList();
-      final bookIds =
-          rows.map((r) => r['book_id']).whereType<String>().toSet().toList();
-      final prog = await _service.myProgress(bookIds);
-
-      final byId = <String, Map<String, dynamic>>{};
-      bool pendingLoaded = false;
-      try {
-        for (final r in await JoinRequestService.allMine()) {
-          byId[r['request_id'] as String] = r;
-        }
-        pendingLoaded = true;
-      } catch (e) {
-        debugPrint('PENDING REQUESTS ERROR: $e');
-      }
 
       // hide join-request notifications that are no longer pending
-      if (pendingLoaded) {
+      if (pending != null) {
         result = result
             .where((n) =>
                 n.type != 'bookclub_join_request' ||
-                (n.joinRequestId != null && byId.containsKey(n.joinRequestId)))
+                (n.joinRequestId != null && pending.containsKey(n.joinRequestId)))
             .toList();
       }
+      final byId = pending ?? <String, Map<String, dynamic>>{};
 
-      // pictures + names for the cards
-      final userIds =
-          rows.map((r) => r['sender_id']).whereType<String>().toSet().toList();
-      final clubIds =
-          rows.map((r) => r['bookclub_id']).whereType<String>().toSet().toList();
-      final profs = <String, Map<String, dynamic>>{};
-      final clubs = <String, Map<String, dynamic>>{};
-      try {
-        if (userIds.isNotEmpty) {
-          final res = await supabase_client
-              .rpc('get_profiles_basic', params: {'p_ids': userIds});
-          for (final p in res as List) {
-            profs[p['id'] as String] = Map<String, dynamic>.from(p as Map);
-          }
-        }
-        if (clubIds.isNotEmpty) {
-          final res = await supabase_client
-              .from('bookclubs')
-              .select('id, name, image_url')
-              .inFilter('id', clubIds);
-          for (final c in res) {
-            clubs[c['id'] as String] = Map<String, dynamic>.from(c);
-          }
-        }
-      } catch (e) {
-        debugPrint('NOTIFICATION ENTITIES ERROR: $e');
-      }
+      List<String> ids(String column) =>
+          rows.map((r) => r[column]).whereType<String>().toSet().toList();
+
+      // progress, pictures and names for the cards
+      final (prog, profs, clubs) = await (
+        _service.myProgress(ids('book_id')),
+        _entities(ids('sender_id'), (ids) async => await supabase_client
+            .rpc('get_profiles_basic', params: {'p_ids': ids}) as List),
+        _entities(ids('bookclub_id'), (ids) => supabase_client
+            .from('bookclubs')
+            .select('id, name, image_url')
+            .inFilter('id', ids)),
+      ).wait;
 
       if (!mounted) return;
       setState(() {

@@ -226,7 +226,10 @@ class CommentService {
     await _db.storage.from(mediaBucket).uploadBinary(
           path,
           bytes,
-          fileOptions: FileOptions(contentType: _mime(ext)),
+          fileOptions: FileOptions(
+            contentType: _mime(ext),
+            cacheControl: '604800', // a week: these files never change
+          ),
         );
     return _db.storage.from(mediaBucket).getPublicUrl(path);
   }
@@ -278,7 +281,10 @@ class CommentService {
     await _db.storage.from(stickerBucket).uploadBinary(
           path,
           bytes,
-          fileOptions: FileOptions(contentType: _mime(ext)),
+          fileOptions: FileOptions(
+            contentType: _mime(ext),
+            cacheControl: '604800', // a week: these files never change
+          ),
         );
     final url = _db.storage.from(stickerBucket).getPublicUrl(path);
     await _db.from('stickers').insert({
@@ -312,21 +318,22 @@ class CommentService {
     final missing =
         ids.where((i) => !_profiles.containsKey(i)).toSet().toList();
 
-    await Future.wait(missing.map((id) async {
-      try {
-        final rows =
-            await _db.rpc('get_public_profile', params: {'p_user_id': id});
-        if ((rows as List).isNotEmpty) {
-          final m = Map<String, dynamic>.from(rows.first as Map);
-          _profiles[id] = (
-            name: (m['username'] as String?) ?? 'Reader',
-            avatar: m['avatar_url'] as String?,
-          );
-        }
-      } catch (e) {
-        debugPrint('PROFILE ERROR: $e'); // not cached, so it retries later
+    if (missing.isEmpty) return;
+
+    try {
+      // one request for everyone in the thread
+      final rows =
+          await _db.rpc('get_profiles_basic', params: {'p_ids': missing});
+      for (final row in rows as List) {
+        final m = Map<String, dynamic>.from(row as Map);
+        _profiles[m['id'] as String] = (
+          name: (m['username'] as String?) ?? 'Reader',
+          avatar: m['avatar_url'] as String?,
+        );
       }
-    }));
+    } catch (e) {
+      debugPrint('PROFILE ERROR: $e'); // not cached, so it retries later
+    }
   }
 
   // ---- live updates ----

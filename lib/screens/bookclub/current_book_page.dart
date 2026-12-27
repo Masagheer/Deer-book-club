@@ -16,6 +16,7 @@ import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 import 'completion/book_completion_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 class CurrentBookPage extends StatefulWidget {
   final String bookclubId;
@@ -49,15 +50,22 @@ class _CurrentBookState extends State<CurrentBookPage> {
 
   Future<void> _loadMembers() async {
     try {
-      // 1. Active members of this bookclub
-      final memberRows = List<Map<String, dynamic>>.from(
-        await _supabase
+      // 1. Active members of this bookclub, and at the same time everyone's
+      // progress on THIS book (members with no row = 0%)
+      final (memberRows, progressRows) = await (
+        _supabase
             .from('bookclub_members')
             .select('user_id, role, joined_at')
             .eq('bookclub_id', widget.bookclubId)
             .eq('status', 'active')
-            .order('joined_at', ascending: true),
-      );
+            .order('joined_at', ascending: true)
+            .then(List<Map<String, dynamic>>.from),
+        _supabase
+            .from('bookclub_book_progress')
+            .select('user_id, progress')
+            .eq('bookclub_book_id', widget.currentBook.id!)
+            .then(List<Map<String, dynamic>>.from),
+      ).wait;
 
       if (memberRows.isEmpty) {
         if (!mounted) return;
@@ -76,14 +84,6 @@ class _CurrentBookState extends State<CurrentBookPage> {
             .from('profiles')
             .select('id, username, avatar_url')
             .inFilter('id', userIds),
-      );
-
-      // 3. Their progress on THIS book (members with no row = 0%)
-      final progressRows = List<Map<String, dynamic>>.from(
-        await _supabase
-            .from('bookclub_book_progress')
-            .select('user_id, progress')
-            .eq('bookclub_book_id', widget.currentBook.id!),
       );
 
       final profilesById = {for (final p in profileRows) p['id']: p};
@@ -257,8 +257,8 @@ class _CurrentBookState extends State<CurrentBookPage> {
       return Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover);
     }
 
-    return Image.network(
-      coverUrl,
+    return Image(
+      image: netImage(coverUrl, width: kCoverWidth),
       fit: BoxFit.cover,
       loadingBuilder: (context, child, loadingProgress) {
         if (loadingProgress == null) return child;

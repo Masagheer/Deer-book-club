@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/image_crop_service.dart';
 import 'package:deer_bookclub_app/models/book.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 class CurrentBookSettingsPage extends StatefulWidget {
   final String bookclubId;
@@ -155,7 +156,7 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
     }
 
     if (oldUrl != null && oldUrl.isNotEmpty) {
-      await NetworkImage(oldUrl).evict();
+      await evictNetImage(oldUrl);
     }
   }
 
@@ -212,6 +213,7 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
               _selectedCover!,
               fileOptions: const FileOptions(
                 contentType: 'image/jpeg',
+                cacheControl: '604800', // a week: a new picture gets a new URL
               ),
             );
 
@@ -357,8 +359,8 @@ class _CurrentBookSettingsPageState extends State<CurrentBookSettingsPage> {
     }
 
     if (widget.currentBook.coverUrl != null) {
-      return Image.network(
-        widget.currentBook.coverUrl!,
+      return Image(
+        image: netImage(widget.currentBook.coverUrl!, width: kCoverWidth),
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) =>
             Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover),

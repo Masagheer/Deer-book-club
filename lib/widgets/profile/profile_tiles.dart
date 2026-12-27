@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/models/profile_models.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 /// Decoded at this width (about 3x the tile) so a long grid stays light on
 /// memory and scrolls smoothly.
@@ -25,10 +26,9 @@ Widget _fadeImage(
     fit: StackFit.expand,
     children: [
       const ColoredBox(color: kSoftGrey),
-      Image.network(
-        url,
+      Image(
+        image: netImage(url, width: kTileDecodeWidth),
         fit: BoxFit.cover,
-        cacheWidth: kTileDecodeWidth,
         gaplessPlayback: true,
         errorBuilder: (_, __, ___) => fallback(),
         frameBuilder: (context, child, frame, sync) => AnimatedOpacity(

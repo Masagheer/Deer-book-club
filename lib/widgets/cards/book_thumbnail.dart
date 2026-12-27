@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 class BookThumbnail extends StatefulWidget {
   final String bookPath; // identity used for selection/drag — book.path
@@ -150,8 +151,8 @@ class _BookThumbnailState extends State<BookThumbnail>
 
     // Supabase / any web image
     if (url.startsWith('http://') || url.startsWith('https://')) {
-      return Image.network(
-        url,
+      return Image(
+        image: netImage(url),
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) {
           return Image.asset(

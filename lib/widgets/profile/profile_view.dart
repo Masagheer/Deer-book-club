@@ -11,6 +11,7 @@ import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart' show pretty
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_tiles.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 /// TikTok-style profile: avatar, name, stats, buttons, bio, then icon tabs
 /// (Read / Bookclubs / Reading) with swipeable edge-to-edge grids.
@@ -83,7 +84,7 @@ class _ProfileViewState extends State<ProfileView>
         final u = b.coverUrl;
         if (u == null || u.isEmpty) continue;
         precacheImage(
-          ResizeImage(NetworkImage(u), width: kTileDecodeWidth),
+          netImage(u, width: kTileDecodeWidth),
           context,
           onError: (_, __) {},
         );
@@ -561,9 +562,8 @@ class _BookSheet extends StatelessWidget {
                   height: 144,
                   child: (url == null || url.isEmpty)
                       ? TitlePlaceholder(book.title)
-                      : Image.network(url,
+                      : Image(image: netImage(url, width: kTileDecodeWidth),
                           fit: BoxFit.cover,
-                          cacheWidth: kTileDecodeWidth,
                           errorBuilder: (_, __, ___) =>
                               TitlePlaceholder(book.title)),
                 ),

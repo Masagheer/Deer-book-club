@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/models/year_end.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 /// A book's cover, or a plain coloured one with its title when it has none.
 class BookCover extends StatelessWidget {
@@ -24,7 +25,7 @@ class BookCover extends StatelessWidget {
   /// Null when there is no picture. Bundled ones are for the sample recap.
   static ImageProvider? image(YearEndBook b) {
     final url = b.coverUrl ?? '';
-    if (url.startsWith('http')) return NetworkImage(url);
+    if (url.startsWith('http')) return netImage(url, width: kCoverWidth);
     if (url.startsWith('assets/')) return AssetImage(url);
     return null;
   }

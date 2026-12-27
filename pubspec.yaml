@@ -44,6 +44,8 @@ dependencies:
   share_plus: ^10.0.0
   font_awesome_flutter: ^11.0.0
   flutter_secure_storage: ^10.3.4
+  cached_network_image: ^4.1.2
+  flutter_cache_manager: ^3.6.0
 
 dev_dependencies:
   flutter_test:
@@ -61,6 +63,7 @@ flutter:
     - assets/svgs/Navbar-bg.svg
     - assets/onboarding/
     - assets/pfp_defaults/
+    - assets/fonts/ # google_fonts uses these instead of downloading them
 
 flutter_launcher_icons:
   android: true

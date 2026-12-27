@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/services/app_notifier.dart';
 import 'package:deer_bookclub_app/screens/Auth/onboarding_page.dart';
 import 'package:deer_bookclub_app/screens/Notificcations/notifications.dart';
+import 'package:deer_bookclub_app/screens/homepage.dart';
 import 'package:deer_bookclub_app/screens/account/other_account.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
@@ -33,15 +34,6 @@ Future<void> main() async {
 
   // remembers signed-in accounts (must come after initialize)
   await AccountSwitcher.instance.init(url: supabaseUrl, anonKey: supabaseKey);
-
-  // phone notifications
-  await AppNotifier.init(
-    onTap: () {
-      navigatorKey.currentState?.push(
-        MaterialPageRoute(builder: (_) => const NotificationPage()),
-      );
-    },
-  );
 
   // restart notifications whenever the account changes.
   // This also runs for a user who is already logged in when the app opens.
@@ -90,11 +82,26 @@ Future<void> main() async {
   DeepLinkService.init();
 
   // run app
-  runApp(const MyApp());
+  runApp(MyApp(
+    signedIn: Supabase.instance.client.auth.currentSession != null,
+  ));
+
+  // phone notifications. This can wait for the user to answer the permission
+  // question, so it must come after the first screen is up.
+  unawaited(AppNotifier.init(
+    onTap: () {
+      navigatorKey.currentState?.push(
+        MaterialPageRoute(builder: (_) => const NotificationPage()),
+      );
+    },
+  ).catchError((Object e) => debugPrint('NOTIFICATIONS SETUP ERROR: $e')));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.signedIn = false});
+
+  /// Someone is already logged in: open their home page, skip the intro.
+  final bool signedIn;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +113,7 @@ class MyApp extends StatelessWidget {
           seedColor: const Color(0xFFE74265),
         ),
       ),
-      home: OnBoardingPage(),
+      home: signedIn ? const HomePage() : const OnBoardingPage(),
       debugShowCheckedModeBanner: false,
       // home: const MyHomePage(),
     );

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 /// Round bookclub picture with the default one as fallback.
 class ClubAvatar extends StatelessWidget {
@@ -17,7 +18,7 @@ class ClubAvatar extends StatelessWidget {
         width: size,
         height: size,
         child: url.startsWith('http')
-            ? Image.network(url,
+            ? Image(image: netImage(url),
                 fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback())
             : url.startsWith('/')
                 ? Image.file(File(url),

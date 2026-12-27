@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
 
 /// How avatars are stored in profiles.avatar_url (no schema change needed):
 ///   null / ''          -> nothing chosen, shown as the first default (pfp1)
@@ -27,7 +28,7 @@ ImageProvider avatarProvider(String? value) {
 
   if (value == null || value.isEmpty) return fallback();
   if (AvatarRef.isDefault(value)) return AssetImage(AvatarRef.assetPath(value));
-  if (value.startsWith('http')) return NetworkImage(value);
+  if (value.startsWith('http')) return netImage(value);
   if (value.startsWith('/')) {
     final f = File(value);
     return f.existsSync() ? FileImage(f) : fallback();
