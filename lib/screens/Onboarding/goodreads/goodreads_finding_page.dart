@@ -6,6 +6,7 @@ import 'package:deer_bookclub_app/services/goodreads/goodreads_import_controller
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
+import 'goodreads_profile_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
@@ -61,15 +62,11 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
   // Screen E — success / partial (the same popup used after OTP verification)
   void _showResult() {
     final eligible = _ctrl.eligibleCount;
-    final review = _ctrl.reviewCount;
-    final partial = review > 0;
 
     SuccessBottomSheetPopup(
       context,
-      title: partial ? 'Mostly done' : 'Import successful',
-      paragraph: partial
-          ? '$eligible books found. $review need a quick look before they can be added.'
-          : '$eligible books found. Review them before adding them to your library.',
+      title: 'Import successful',
+      paragraph: '$eligible read books found. Review them before adding them to your library.',
       buttonText: 'Review your books',
       showCloseButton: true,
       dismissOnOutsideTap: true,
@@ -78,7 +75,7 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
         Navigator.push(context, SlideRoute(page: const GoodreadsShelfPage()));
       },
       secondaryButtonText: 'Continue, review later',
-      onSecondaryPressed: () => finishOnboarding(context),
+      onSecondaryPressed: () => openProfileStep(context),
     );
   }
 
@@ -98,7 +95,7 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
         Navigator.pop(context); // back to the file screen
       },
       secondaryButtonText: 'Skip for now',
-      onSecondaryPressed: () => finishOnboarding(context),
+      onSecondaryPressed: () => openProfileStep(context),
     );
   }
 
@@ -142,7 +139,7 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
                             const PageTitle('Finding your books...'),
                             const SizedBox(height: 8),
                             const PageSubtitle(
-                                'We\'re picking out the books you\'ve read, are reading, or didn\'t finish.'),
+                                'We\'re picking out the books on your Read shelf.'),
                             const SizedBox(height: 22),
                             SizedBox(
                               height: 210,
@@ -206,7 +203,7 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
                                   content: Text(
                                       'Matching continues while the app is open. Your books are saved to review later.'),
                                 ));
-                              finishOnboarding(context);
+                              openProfileStep(context);
                             },
                           ),
                         ],
@@ -219,7 +216,7 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
           ),
           goodreadsHeader(
             onBack: () => Navigator.pop(context),
-            onSkip: () => finishOnboarding(context),
+            onSkip: () => openProfileStep(context),
           ),
         ],
       ),

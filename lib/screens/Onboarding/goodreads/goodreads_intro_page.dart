@@ -1,22 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:deer_bookclub_app/models/goodreads_book.dart';
-import 'package:deer_bookclub_app/screens/Auth/auth_widgets.dart'; // AuthTextField
+import 'package:url_launcher/url_launcher.dart';
+import 'package:deer_bookclub_app/screens/Auth/auth_widgets.dart'; // SocialAuthButton
 import 'package:deer_bookclub_app/services/goodreads/goodreads_import_controller.dart';
 import 'package:deer_bookclub_app/services/goodreads/goodreads_picker.dart';
-import 'package:deer_bookclub_app/services/network_guard.dart';
-import 'package:deer_bookclub_app/services/profile_service.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
+import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 import 'goodreads_export_sheet.dart';
 import 'goodreads_file_page.dart';
+import 'goodreads_profile_page.dart';
 import 'goodreads_shelf_page.dart';
 
-/// Screen A — "Already tracking your books?"
+/// Onboarding step 3 of 4 — "Already tracking your books?" (import the Read shelf)
 class GoodreadsIntroPage extends StatefulWidget {
   const GoodreadsIntroPage({super.key});
 
@@ -27,14 +26,7 @@ class GoodreadsIntroPage extends StatefulWidget {
 class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
     with SingleTickerProviderStateMixin {
   final _ctrl = GoodreadsImportController.instance;
-  final _urlCtrl = TextEditingController();
-  final _urlFocus = FocusNode();
-
-  String? _urlError;
-  bool _urlSaved = false;
-  bool _savingUrl = false;
   bool _picking = false;
-  bool _showProfile = false;
 
   late final AnimationController _intro = AnimationController(
     vsync: this,
@@ -53,8 +45,6 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
   @override
   void dispose() {
     _intro.dispose();
-    _urlCtrl.dispose();
-    _urlFocus.dispose();
     super.dispose();
   }
 
@@ -77,38 +67,6 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
       _snack('Couldn\'t open that file. Please try again.');
     } finally {
       if (mounted) setState(() => _picking = false);
-    }
-  }
-
-  /// Profile LINK only. It does not import books (Goodreads has no public
-  /// API for a user's library).
-  Future<void> _saveUrl() async {
-    if (_savingUrl) return;
-    final canonical = GoodreadsUrl.canonical(_urlCtrl.text);
-    if (canonical == null) {
-      setState(() => _urlError =
-          'Enter a link like goodreads.com/user/show/12345678');
-      return;
-    }
-    FocusScope.of(context).unfocus();
-    setState(() => _savingUrl = true);
-    try {
-      final online = await NetworkGuard.ensureOnline(
-        context,
-        message: 'You\'re not connected to the internet.',
-      );
-      if (!online || !mounted) return;
-      await ProfileService.applyUpdates({'goodreads_url': canonical});
-      if (!mounted) return;
-      setState(() {
-        _urlCtrl.text = canonical;
-        _urlSaved = true;
-      });
-    } catch (e) {
-      debugPrint('SAVE GOODREADS URL ERROR: $e');
-      _snack('Couldn\'t save your profile link. Please try again.');
-    } finally {
-      if (mounted) setState(() => _savingUrl = false);
     }
   }
 
@@ -188,7 +146,7 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
           ),
           const SizedBox(height: 12),
           Text(
-            'Goodreads doesn\'t allow apps to connect to your account, so we use the file it lets you download. Read, Currently Reading and Did Not Finish books come over with ratings and dates when available.',
+            'Goodreads doesn\'t let apps connect to your account, so we use the file it lets you download. Every book on your Read shelf comes over, with your rating and reading date when you have them.',
             style: GoogleFonts.figtree(
                 fontSize: 13.5, height: 1.4, color: const Color(0xFF6E6E6E)),
           ),
@@ -200,6 +158,12 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
             label: 'Open Goodreads',
             onPressed: _openGoodreads,
           ),
+          const SizedBox(height: 8),
+          Text(
+            'Not downloading? Try goodreads.com in your phone\'s browser instead of the Goodreads app.',
+            style: GoogleFonts.figtree(
+                fontSize: 12.5, height: 1.35, color: const Color(0xFF8A8A8A)),
+          ),
           const SizedBox(height: 14),
           _stepLabel(2, 'Upload the file you downloaded'),
           AnimatedGradientButton(
@@ -209,65 +173,6 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
           ),
           TextLink('How do I export my Goodreads library?',
               onTap: () => showGoodreadsExportSheet(context)),
-        ],
-      ),
-    );
-  }
-
-  Widget _profileCard() {
-    return TintCard(
-      plain: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Add your Goodreads profile',
-              style: GoogleFonts.breeSerif(fontSize: 17)),
-          const SizedBox(height: 4),
-          Text(
-            'This only links your profile. It doesn\'t import your books.',
-            style: GoogleFonts.figtree(fontSize: 13, color: const Color(0xFF7C7C7C)),
-          ),
-          const SizedBox(height: 14),
-          AuthTextField(
-            label: 'Goodreads profile URL',
-            hint: 'goodreads.com/user/show/…',
-            controller: _urlCtrl,
-            focusNode: _urlFocus,
-            keyboardType: TextInputType.url,
-            textInputAction: TextInputAction.done,
-            verticalPadding: 13,
-            errorText: _urlError,
-            success: _urlSaved && _urlError == null,
-            footer: _urlSaved
-                ? Row(
-                    key: const ValueKey('url-saved'),
-                    children: [
-                      const Icon(Icons.check_rounded,
-                          size: 16, color: kSuccessGreen),
-                      const SizedBox(width: 6),
-                      Text('Profile link saved',
-                          style: GoogleFonts.figtree(
-                              fontSize: 12.5, color: kSuccessGreen)),
-                    ],
-                  )
-                : null,
-            onChanged: (_) {
-              if (_urlError != null || _urlSaved) {
-                setState(() {
-                  _urlError = null;
-                  _urlSaved = false;
-                });
-              }
-            },
-            onSubmitted: (_) => _saveUrl(),
-          ),
-          const SizedBox(height: 12),
-          AnimatedGradientButton(
-            label: 'Save profile link',
-            loading: _savingUrl,
-            height: 46,
-            onPressed: _saveUrl,
-          ),
         ],
       ),
     );
@@ -314,71 +219,46 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
       body: Stack(
         children: [
           SafeArea(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: () => FocusScope.of(context).unfocus(),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.fromLTRB(22, kHeaderClear + 8, 22, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _enter(0.0, 0.4, const Eyebrow('Reading history')),
-                          const SizedBox(height: 6),
-                          _enter(0.04, 0.44,
-                              const PageTitle('Already tracking your books?')),
-                          const SizedBox(height: 8),
-                          _enter(
-                              0.08,
-                              0.48,
-                              const PageSubtitle(
-                                  'Bring your reading history to Deer Bookclub. Your past reads deserve a place here, too.')),
-                          const SizedBox(height: 20),
-                          _resumeCard(),
-                          _enter(0.2, 0.6, _csvCard()),
-                          _enter(
-                            0.3,
-                            0.7,
-                            Center(
-                              child: TextLink(
-                                _showProfile
-                                    ? 'Hide profile link'
-                                    : 'Just link my Goodreads profile',
-                                onTap: () =>
-                                    setState(() => _showProfile = !_showProfile),
-                              ),
-                            ),
-                          ),
-                          Reveal(
-                            show: _showProfile,
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: _profileCard(),
-                            ),
-                          ),
-                        ],
-                      ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    padding:
+                        const EdgeInsets.fromLTRB(22, kHeaderClear + 8, 22, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _enter(0.0, 0.4, const Eyebrow('Reading history')),
+                        const SizedBox(height: 6),
+                        _enter(0.04, 0.44,
+                            const PageTitle('Already tracking your books?')),
+                        const SizedBox(height: 8),
+                        _enter(
+                            0.08,
+                            0.48,
+                            const PageSubtitle(
+                                'Bring your reading history to Deer Bookclub. Your past reads deserve a place here, too.')),
+                        const SizedBox(height: 20),
+                        _resumeCard(),
+                        _enter(0.2, 0.6, _csvCard()),
+                      ],
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: PressableTextButton(
-                      label: 'Skip for now',
-                      onPressed: () => finishOnboarding(context),
-                    ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: PressableTextButton(
+                    label: 'Skip for now',
+                    onPressed: () => openProfileStep(context),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           goodreadsHeader(
             onBack: () => Navigator.pop(context),
-            onSkip: () => finishOnboarding(context),
+            onSkip: () => openProfileStep(context),
           ),
         ],
       ),

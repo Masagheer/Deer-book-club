@@ -6,17 +6,21 @@ import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/step_progress_bar.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
-/// The ONE shared header, set up for the Goodreads step: identical to the
-/// interests page (Go Back | progress | Skip). This is step 3 of 4, so the
-/// first two segments start full and the third fills in.
+/// Name of the Goodreads intro route. The profile-link step keeps the stack
+/// down to this page, so "Go Back" from step 4 lands here.
+const kGoodreadsIntroRoute = 'goodreads-intro';
+
+/// The ONE shared header for the Goodreads steps (Go Back | progress | Skip).
+/// Step 3 = import the library, step 4 = add the profile link.
 GoBackHeaderTab goodreadsHeader({
   required VoidCallback onBack,
   required VoidCallback? onSkip, // null = disabled (e.g. while saving)
+  int step = 3,
 }) {
   return GoBackHeaderTab(
     goBackLabel: 'Go Back',
     onPressed: onBack,
-    center: const StepProgressBar(step: 3, total: 4, previousStep: 2),
+    center: StepProgressBar(step: step, total: 4, previousStep: step - 1),
     actionLabel: 'Skip',
     onActionPressed: onSkip,
   );

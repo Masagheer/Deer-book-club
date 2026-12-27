@@ -9,6 +9,7 @@ import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart'
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/selectable_chip.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
+import 'goodreads_profile_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
@@ -25,7 +26,6 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
 
-  ShelfFilter _filter = ShelfFilter.all;
   bool _adding = false;
 
   @override
@@ -63,7 +63,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
         buttonText: 'Done',
         showCloseButton: true,
         dismissOnOutsideTap: true,
-        onPressed: () => finishOnboarding(context),
+        onPressed: () => openProfileStep(context),
       );
     } on GoodreadsImportError catch (e) {
       if (!mounted) return;
@@ -79,7 +79,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
           _add();
         },
         secondaryButtonText: 'Review later',
-        onSecondaryPressed: () => finishOnboarding(context),
+        onSecondaryPressed: () => openProfileStep(context),
       );
     } finally {
       if (mounted) setState(() => _adding = false);
@@ -93,51 +93,15 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${c.discoveredCount} discovered · ${c.eligibleCount} eligible',
+            '${c.eligibleCount} read books found',
             style: GoogleFonts.breeSerif(fontSize: 19),
           ),
           const SizedBox(height: 4),
           Text(
-            '${c.countStatus(ImportStatus.read)} Read  ·  ${c.countStatus(ImportStatus.reading)} Reading  ·  ${c.countStatus(ImportStatus.dnf)} Did Not Finish',
-            style: GoogleFonts.figtree(fontSize: 12.5, color: const Color(0xFF6E6E6E)),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            c.reviewCount > 0
-                ? 'Want to Read is excluded  ·  ${c.reviewCount} need your review'
-                : 'Want to Read is excluded.',
+            'Only your Read shelf is imported. Other shelves are skipped.',
             style: GoogleFonts.figtree(fontSize: 12.5, color: kHintGrey),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _filters() {
-    final items = <(ShelfFilter, String)>[
-      (ShelfFilter.all, 'All'),
-      (ShelfFilter.read, 'Read'),
-      (ShelfFilter.reading, 'Reading'),
-      (ShelfFilter.dnf, 'Did Not Finish'),
-      if (_ctrl.reviewCount > 0) (ShelfFilter.review, 'Needs review'),
-    ];
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
-        itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final (f, label) = items[i];
-          return SelectableChip(
-            label: '$label (${_ctrl.countFor(f)})',
-            height: 40,
-            horizontalPadding: 16,
-            selected: _filter == f,
-            onTap: () => setState(() => _filter = f),
-          );
-        },
       ),
     );
   }
@@ -155,7 +119,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
             child: ListenableBuilder(
               listenable: _ctrl,
               builder: (context, _) {
-                final list = _ctrl.filtered(_filter, _search.text);
+                final list = _ctrl.filtered(ShelfFilter.all, _search.text);
 
                 return Column(
                   children: [
@@ -171,12 +135,12 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Eyebrow('Reading history / Review'),
+                                  const Eyebrow('Reading history'),
                                   const SizedBox(height: 6),
                                   const PageTitle('Your reading shelf'),
                                   const SizedBox(height: 8),
                                   const PageSubtitle(
-                                      'Review your matches before adding them to your library.'),
+                                      'Uncheck any book you don\'t want, then add the rest to your library.'),
                                   const SizedBox(height: 16),
                                   _summary(),
                                   const SizedBox(height: 14),
@@ -190,12 +154,11 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
                                     onChanged: (_) => setState(() {}),
                                   ),
                                   const SizedBox(height: 12),
-                                  _filters(),
-                                  const SizedBox(height: 14),
+                                  const SizedBox(height: 2),
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Eyebrow('Review copies'),
+                                      const Eyebrow('Your read books'),
                                       Text('${_ctrl.selectedCount} selected',
                                           style: GoogleFonts.figtree(
                                               fontSize: 12.5, color: kHintGrey)),
@@ -277,7 +240,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
                           ),
                           PressableTextButton(
                             label: 'Review later',
-                            onPressed: _adding ? null : () => finishOnboarding(context),
+                            onPressed: _adding ? null : () => openProfileStep(context),
                           ),
                         ],
                       ),
@@ -289,7 +252,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
           ),
           goodreadsHeader(
             onBack: () => Navigator.pop(context),
-            onSkip: _adding ? null : () => finishOnboarding(context),
+            onSkip: _adding ? null : () => openProfileStep(context),
           ),
         ],
       ),
@@ -501,7 +464,7 @@ class ImportedBookTile extends StatelessWidget {
           textAlign: TextAlign.center,
           style: GoogleFonts.figtree(fontSize: 12, color: const Color(0xFF6E6E6E)),
         ),
-        TextLink(book.status == null ? 'Choose status' : 'Edit book', onTap: onEdit),
+        TextLink('Details', onTap: onEdit),
       ],
     );
   }
@@ -533,7 +496,6 @@ class _EditBookSheet extends StatefulWidget {
 }
 
 class _EditBookSheetState extends State<_EditBookSheet> {
-  late ImportStatus? _status = widget.book.status;
 
   String get _meta {
     final b = widget.book;
@@ -581,7 +543,6 @@ class _EditBookSheetState extends State<_EditBookSheet> {
   @override
   Widget build(BuildContext context) {
     final b = widget.book;
-    final changed = _status != b.status;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -636,45 +597,11 @@ class _EditBookSheetState extends State<_EditBookSheet> {
                 ),
               ],
             ),
-            if (b.reviewReason != null) ...[
-              const SizedBox(height: 14),
-              TintCard(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  '${b.reviewReason} Pick the right status to include it.',
-                  style: GoogleFonts.figtree(fontSize: 13, height: 1.35),
-                ),
-              ),
-            ],
-            const SizedBox(height: 18),
-            const FieldLabel('Reading status'),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final s in ImportStatus.values)
-                  SelectableChip(
-                    label: s.label,
-                    height: 42,
-                    selected: _status == s,
-                    onTap: () => setState(() => _status = s),
-                  ),
-              ],
-            ),
             const SizedBox(height: 20),
-            AnimatedGradientButton(
-              label: 'Save changes',
-              enabled: _status != null && changed,
-              onPressed: () {
-                GoodreadsImportController.instance.setStatus(b, _status!);
-                Navigator.pop(context);
-              },
-            ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                PressableTextButton(label: 'Cancel', onPressed: () => Navigator.pop(context)),
+                PressableTextButton(label: 'Close', onPressed: () => Navigator.pop(context)),
                 TextLink('Remove from import', center: false, onTap: _remove),
               ],
             ),

@@ -75,6 +75,9 @@ class _AccountHeaderState extends State<AccountHeader> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          // same width as the arrow + dot on the right, so the
+                          // word "Account" itself sits in the exact centre
+                          const SizedBox(width: 35),
                           Text('Account',
                               style: GoogleFonts.figtree(
                                   fontSize: 17, fontWeight: FontWeight.bold)),

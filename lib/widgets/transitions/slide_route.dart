@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 /// Use it for every onboarding step:
 ///   Navigator.push(context, SlideRoute(page: const NextStepPage()));
 class SlideRoute<T> extends PageRouteBuilder<T> {
-  SlideRoute({required Widget page})
+  SlideRoute({required Widget page, String? name})
       : super(
+          settings: RouteSettings(name: name),
           transitionDuration: const Duration(milliseconds: 380),
           reverseTransitionDuration: const Duration(milliseconds: 320),
           pageBuilder: (context, animation, secondaryAnimation) => page,

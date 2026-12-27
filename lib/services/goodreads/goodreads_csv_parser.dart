@@ -263,13 +263,10 @@ Future<void> _parseEntry(List<Object> args) async {
 class _Classifier {
   Map<String, int>? _header;
   int rows = 0; // data rows
-  int _wantToRead = 0;
+  int _wantToRead = 0; // books on any shelf other than "read" (skipped)
   int _dupes = 0;
   final _seen = <String>{};
   final _books = <GoodreadsBook>[];
-
-  // Names people give their DNF shelf. Matched on the EXCLUSIVE shelf.
-  static const _dnfAliases = {'did-not-finish', 'dnf', 'abandoned'};
 
   static String _slug(String s) => s
       .toLowerCase()
@@ -307,44 +304,17 @@ class _Classifier {
       return;
     }
 
-    final rawShelf = _col(row, 'Exclusive Shelf');
-    final shelf = _slug(rawShelf);
-    final tags = _col(row, 'Bookshelves')
-        .split(',')
-        .map((t) => _slug(t.replaceAll(RegExp(r'\(#\d+\)'), '')))
-        .where((t) => t.isNotEmpty)
-        .toSet();
-    final hasDnfTag = tags.any(_dnfAliases.contains);
+    // Only the Read shelf is imported. Want to Read, Currently Reading,
+    // Did Not Finish and custom exclusive shelves are skipped.
+    final shelf = _slug(_col(row, 'Exclusive Shelf'));
+    if (shelf != 'read') {
+      _wantToRead++;
+      return;
+    }
     final readCount = int.tryParse(_col(row, 'Read Count')) ?? 0;
     final ratingRaw = double.tryParse(_col(row, 'My Rating')) ?? 0;
-
-    ImportStatus? status;
-    String? reason;
-
-    if (shelf == 'read') {
-      if (hasDnfTag) {
-        reason = 'Marked Read, but also on a Did Not Finish shelf.';
-      } else {
-        status = ImportStatus.read;
-      }
-    } else if (shelf == 'currently-reading') {
-      if (hasDnfTag) {
-        reason = 'Marked Currently Reading, but also on a Did Not Finish shelf.';
-      } else {
-        status = ImportStatus.reading;
-      }
-    } else if (_dnfAliases.contains(shelf)) {
-      status = ImportStatus.dnf;
-    } else if (shelf == 'to-read') {
-      if (readCount > 0 || ratingRaw > 0 || hasDnfTag) {
-        reason = 'On Want to Read, but it has a rating, read count or DNF shelf.';
-      } else {
-        _wantToRead++;
-        return; // excluded
-      }
-    } else {
-      reason = 'Unrecognized shelf "$rawShelf".';
-    }
+    const ImportStatus status = ImportStatus.read;
+    const String? reason = null;
 
     _books.add(_buildBook(row, id, status, reason, readCount, ratingRaw));
   }

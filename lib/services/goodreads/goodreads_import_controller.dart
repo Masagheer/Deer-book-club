@@ -185,7 +185,7 @@ class GoodreadsImportController extends ChangeNotifier {
 
       if (books.isEmpty) {
         throw const GoodreadsImportError(ImportErrorKind.noEligible,
-            'This export only has Want to Read books, which we don\'t import.');
+            'We couldn\'t find any books on your Read shelf in this file.');
       }
 
       phase = ImportPhase.matching;
@@ -407,6 +407,8 @@ class GoodreadsImportController extends ChangeNotifier {
       books = (m['books'] as List)
           .map((e) => GoodreadsBook.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
+      // drafts from older versions may hold other shelves: keep Read only
+      books = books.where((b) => b.status == ImportStatus.read).toList();
       if (books.isEmpty) return;
       fileName = m['fileName'] as String?;
       fileSize = (m['fileSize'] as num?)?.toInt() ?? 0;

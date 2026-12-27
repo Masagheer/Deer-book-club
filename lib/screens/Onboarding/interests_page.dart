@@ -7,6 +7,7 @@ import 'package:deer_bookclub_app/services/profile_service.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
+import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/step_progress_bar.dart';
 import 'package:deer_bookclub_app/widgets/interests/interest_chips.dart';
@@ -85,7 +86,7 @@ class _InterestsPageState extends State<InterestsPage>
   /// Next: Goodreads import (shown as 4/4 in the design).
   /// TODO: when a "suggested clubs / people" step exists, push it first.
   void _goToNextStep() {
-    Navigator.push(context, SlideRoute(page: const GoodreadsIntroPage()));
+    Navigator.push(context, SlideRoute(page: const GoodreadsIntroPage(), name: kGoodreadsIntroRoute));
   }
 
   Widget _enter(double start, double end, Widget child) =>

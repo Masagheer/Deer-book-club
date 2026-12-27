@@ -100,6 +100,14 @@ class _ExportSheet extends StatelessWidget {
                   _step(3, 'Download the CSV',
                       'Wait for the export to finish, download goodreads_library_export.csv and come back here.'),
                   const SizedBox(height: 14),
+                  TintCard(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      'Not downloading? Try Goodreads in your phone\'s browser (goodreads.com) instead of the app. The export is most reliable on the website.',
+                      style: GoogleFonts.figtree(fontSize: 13, height: 1.35),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Text(
                     'Your file is read on this phone and is never uploaded.',
                     style: GoogleFonts.figtree(fontSize: 12.5, color: kHintGrey),

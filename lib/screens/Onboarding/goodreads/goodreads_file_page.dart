@@ -6,6 +6,7 @@ import 'package:deer_bookclub_app/services/goodreads/goodreads_picker.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
+import 'goodreads_profile_page.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 import 'goodreads_export_sheet.dart';
@@ -44,8 +45,8 @@ class GoodreadsFilePage extends StatelessWidget {
       case ImportErrorKind.noEligible:
         return (
           title: 'No books to import',
-          subtitle: 'This export has no Read, Currently Reading or Did Not Finish books.',
-          pill: 'Only Want to Read'
+          subtitle: 'We couldn\'t find any books on your Read shelf in this file.',
+          pill: 'No read books'
         );
       default:
         return (
@@ -101,7 +102,7 @@ class GoodreadsFilePage extends StatelessWidget {
                               PageTitle(ok ? 'Your file is ready' : (c?.title ?? 'Checking your file…')),
                               const SizedBox(height: 8),
                               PageSubtitle(ok
-                                  ? 'We\'ll look for Read, Currently Reading and Did Not Finish books.'
+                                  ? 'We\'ll pick out the books on your Read shelf.'
                                   : (c?.subtitle ?? 'One moment.')),
                               const SizedBox(height: 20),
                               TintCard(
@@ -174,7 +175,7 @@ class GoodreadsFilePage extends StatelessWidget {
                                               style: GoogleFonts.breeSerif(fontSize: 16)),
                                           const SizedBox(height: 4),
                                           Text(
-                                            'Download it again from the Goodreads website and upload the file without editing it.',
+                                            'Download it again from the Goodreads website (not the app) and upload the file without editing it.',
                                             style: GoogleFonts.figtree(
                                                 fontSize: 13.5,
                                                 height: 1.4,
@@ -211,7 +212,7 @@ class GoodreadsFilePage extends StatelessWidget {
                           ),
                           PressableTextButton(
                             label: 'Skip for now',
-                            onPressed: () => finishOnboarding(context),
+                            onPressed: () => openProfileStep(context),
                           ),
                         ],
                       ),
@@ -223,7 +224,7 @@ class GoodreadsFilePage extends StatelessWidget {
           ),
           goodreadsHeader(
             onBack: () => Navigator.pop(context),
-            onSkip: () => finishOnboarding(context),
+            onSkip: () => openProfileStep(context),
           ),
         ],
       ),
