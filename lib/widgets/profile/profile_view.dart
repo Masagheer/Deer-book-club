@@ -6,8 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:deer_bookclub_app/models/profile_models.dart';
 import 'package:deer_bookclub_app/screens/profile/profile_controller.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
+import 'package:deer_bookclub_app/services/share_origin.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart' show prettyDate;
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_tiles.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
@@ -97,7 +99,8 @@ class _ProfileViewState extends State<ProfileView>
   Future<void> _share() async {
     final name = (c.profile?['username'] as String?) ?? '';
     await Share.share(
-        'Check out @$name on Deer Bookclub: https://deerbookclub.com/user/${c.userId}');
+        'Check out @$name on Deer Bookclub: https://deerbookclub.com/user/${c.userId}',
+        sharePositionOrigin: shareOrigin(context));
   }
 
   Future<void> _openGoodreads(String url) async {
@@ -431,8 +434,10 @@ class _ProfileViewState extends State<ProfileView>
           return _message('Couldn\'t load this profile.', retry: c.refresh);
         }
 
+        // a column in the middle on iPads, like every other page
+        final side = (MediaQuery.sizeOf(context).width - pageWidth(context)) / 2;
         return Padding(
-          padding: EdgeInsets.only(top: widget.topInset),
+          padding: EdgeInsets.fromLTRB(side, widget.topInset, side, 0),
           child: NestedScrollView(
             headerSliverBuilder: (context, innerBoxIsScrolled) => [
               SliverToBoxAdapter(child: _header()),

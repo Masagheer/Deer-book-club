@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/widgets/headers/unread_dot.dart';
 import 'package:deer_bookclub_app/widgets/popups/account_switch_sheet.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 
 /// Account page header: Go Back, "Account" with a dropdown arrow, settings.
 class AccountHeader extends StatefulWidget {
@@ -41,7 +42,7 @@ class _AccountHeaderState extends State<AccountHeader> {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 40, 22, 10),
+            padding: EdgeInsets.fromLTRB(22, headerTop(context), 22, 10),
             child: SizedBox(
               height: 48,
               child: Stack(

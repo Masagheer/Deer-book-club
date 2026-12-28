@@ -145,6 +145,8 @@ class _NotificationState extends State<NotificationPage> {
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
+          left: false,
+          right: false,
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),

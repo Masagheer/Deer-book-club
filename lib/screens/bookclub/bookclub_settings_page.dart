@@ -1104,6 +1104,8 @@ class _ManageMembersState extends State<ManageMembersPage> {
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: SafeArea(
+            left: false,
+            right: false,
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),

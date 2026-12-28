@@ -6,6 +6,7 @@ import 'package:deer_bookclub_app/screens/homepage.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclubs_page.dart';
 import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart';
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
+import 'package:deer_bookclub_app/widgets/navbar_background.dart';
 
 class CurvedNavbar extends StatefulWidget {
   final int selectedIndex;
@@ -107,12 +108,7 @@ class _CustomNavbarState extends State<CurvedNavbar>
             data: MediaQuery.of(context).copyWith(textScaleFactor: 1.0),
             child: SizedBox(
               width: double.infinity,
-              child: SvgPicture.asset(
-                'assets/svgs/Curved-Navbar.svg',
-                width: MediaQuery.of(context).size.width,
-                fit: BoxFit.fill,
-                alignment: Alignment.center,
-              ),
+              child: const NavbarBackground(),
             ),
           ),
         ),

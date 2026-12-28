@@ -84,6 +84,8 @@ class _ReaderDrawerState extends State<ReaderDrawer> {
           : MediaQuery.of(context).size.width * 0.9,
       backgroundColor: p.bar,
       child: SafeArea(
+        left: false,
+        right: false,
         child: Column(
           children: [
             Row(

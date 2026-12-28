@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 import 'package:deer_bookclub_app/services/account_switcher.dart';
 import 'package:deer_bookclub_app/services/goodreads/goodreads_import_announcer.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 
 
 // lets us open pages from outside a widget (when a notification is tapped)
@@ -113,6 +114,8 @@ class MyApp extends StatelessWidget {
           seedColor: const Color(0xFFE74265),
         ),
       ),
+      // makes every page fit iPads and iPhones with a notch
+      builder: (_, child) => ScreenFit(child: child!),
       home: signedIn ? const HomePage() : const OnBoardingPage(),
       debugShowCheckedModeBanner: false,
       // home: const MyHomePage(),

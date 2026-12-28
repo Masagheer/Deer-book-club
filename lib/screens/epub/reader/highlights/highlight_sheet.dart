@@ -21,6 +21,8 @@ Future<void> showHighlightSheet({
     ),
     builder: (ctx) {
       return SafeArea(
+        left: false,
+        right: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 14, 12),
           child: Column(

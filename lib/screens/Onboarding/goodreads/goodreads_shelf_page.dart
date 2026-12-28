@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'goodreads_flow.dart';
 import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 
 /// Screen G — "Your reading shelf": review before anything is added.
 class GoodreadsShelfPage extends StatefulWidget {
@@ -114,7 +115,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
+    final width = pageWidth(context);
     final tileW = (width - 44 - 24) / 3;
 
     return Scaffold(

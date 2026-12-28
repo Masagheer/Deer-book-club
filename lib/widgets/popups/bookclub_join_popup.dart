@@ -10,6 +10,7 @@ import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 
 /// Members open the club page. Everyone else gets the join popup.
 Future<void> openBookclub(BuildContext context, String bookclubId) async {
@@ -111,7 +112,7 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
     final bio = (c['bio'] as String?)?.trim() ?? '';
     final pending = status == 'pending';
 
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = pageWidth(context);
     final headerHeight = screenWidth * (66 / 402);
 
     return Stack(

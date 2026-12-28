@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 
 class BookclubRulesPopup extends StatelessWidget {
   final String? imageUrl;
@@ -17,7 +18,7 @@ class BookclubRulesPopup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = pageWidth(context);
     final headerHeight = screenWidth * (66/402);
 
     // final List<String> rules = [
@@ -224,7 +225,7 @@ class BookclubLeavePopup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenWidth = pageWidth(context);
     final headerHeight = screenWidth * (66/402);
 
     return 

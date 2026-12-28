@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../buttons/go_back_button.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 
 /// The ONE header used everywhere. Turn parts on/off with the parameters:
 ///
@@ -110,8 +111,8 @@ class GoBackHeaderTab extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
           child: Container(
-            padding: const EdgeInsets.only(
-                left: 0, right: 0, top: 40 - _hitPadV, bottom: 0),
+            padding: EdgeInsets.only(
+                left: 0, right: 0, top: headerTop(context) - _hitPadV, bottom: 0),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [

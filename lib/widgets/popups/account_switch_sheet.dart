@@ -178,6 +178,8 @@ class _SwitchSheetState extends State<_SwitchSheet>
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
+          left: false,
+          right: false,
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 10, 22, 12),

@@ -33,6 +33,7 @@ import 'package:deer_bookclub_app/widgets/Fields/animated_text_area.dart';
 import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
 import 'package:deer_bookclub_app/models/interest_catalog.dart';
 import 'package:deer_bookclub_app/widgets/interests/interest_chips.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 
 class AccountSettingsPage extends StatefulWidget{
   const AccountSettingsPage({
@@ -405,7 +406,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                       selection: _avatar,
                       avatarSize: 130,
                       gap: 18,
-                      availableWidth: MediaQuery.sizeOf(context).width - 44,
+                      availableWidth: pageWidth(context) - 44,
                       onChanged: (v) {
                         setState(() => _avatar = v);
                         _checkForChanges();
