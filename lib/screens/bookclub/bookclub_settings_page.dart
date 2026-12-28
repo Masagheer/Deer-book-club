@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -363,6 +364,11 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage>{
       debugPrint('Failed to upload bookclub image: ${error.message}');
     } on PostgrestException catch (error) {
       debugPrint('Failed to save bookclub: ${error.message}');
+      if (SafetyService.isBlockedWords(error) && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(SafetyService.blockedWordsMessage)),
+        );
+      }
     } catch (error) {
       debugPrint('ERROR SAVING BOOKCLUB: $error');
     } finally {

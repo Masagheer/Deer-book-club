@@ -2,26 +2,83 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'auth_widgets.dart';
+import 'legal_text.dart';
 
-/// Slides up from the bottom over the auth page; drag down, tap the X, tap the
-/// dimmed area or press "I agree" to slide it back down.
-Future<bool?> showPrivacyPolicySheet(BuildContext context) {
+/// The community rules and the privacy policy, one tab each. Slides up over the
+/// page. Returns true when the person pressed "I agree".
+///
+/// [mustAgree]: agreeing is the only way out.
+/// [readOnly]: only for reading (Account Settings), so there is nothing to agree to.
+Future<bool?> showPrivacyPolicySheet(
+  BuildContext context, {
+  bool mustAgree = false,
+  bool readOnly = false,
+  bool startOnPrivacy = false,
+}) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    isDismissible: !mustAgree,
+    enableDrag: !mustAgree,
     backgroundColor: Colors.white,
     barrierColor: Colors.black.withValues(alpha: 0.35),
     clipBehavior: Clip.antiAlias,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
     ),
-    builder: (_) => const _PrivacyPolicySheet(),
+    builder: (_) => PopScope(
+      canPop: !mustAgree,
+      child: _PrivacyPolicySheet(
+        mustAgree: mustAgree,
+        readOnly: readOnly,
+        startOnPrivacy: startOnPrivacy,
+      ),
+    ),
   );
 }
 
-class _PrivacyPolicySheet extends StatelessWidget {
-  const _PrivacyPolicySheet();
+class _PrivacyPolicySheet extends StatefulWidget {
+  final bool mustAgree, readOnly, startOnPrivacy;
+  const _PrivacyPolicySheet({
+    required this.mustAgree,
+    required this.readOnly,
+    required this.startOnPrivacy,
+  });
+
+  @override
+  State<_PrivacyPolicySheet> createState() => _PrivacyPolicySheetState();
+}
+
+class _PrivacyPolicySheetState extends State<_PrivacyPolicySheet> {
+  late bool _privacy = widget.startOnPrivacy;
+
+  Widget _tab(String label, bool privacy) {
+    final on = _privacy == privacy;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _privacy = privacy),
+        child: Container(
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                  color: on ? kBrandPink : kFieldBorder, width: on ? 2 : 1),
+            ),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.figtree(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+              color: on ? kBrandPink : kHintGrey,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +106,10 @@ class _PrivacyPolicySheet extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Row(
                   children: [
-                    TapTarget(
+                    if (widget.mustAgree)
+                      const SizedBox(width: 48)
+                    else
+                      TapTarget(
                       minSize: 48,
                       onTap: () => Navigator.of(context).pop(false),
                       child: Container(
@@ -80,17 +140,26 @@ class _PrivacyPolicySheet extends StatelessWidget {
                 ),
               ),
 
+              Row(
+                children: [
+                  _tab('Community Rules', false),
+                  _tab('Privacy Policy', true),
+                ],
+              ),
+
               Expanded(
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(24, 12, 24, 130 + bottomInset),
-                  child: const _PolicyText(),
+                  key: ValueKey(_privacy), // each tab starts at the top
+                  padding: EdgeInsets.fromLTRB(24, 20, 24, 130 + bottomInset),
+                  child: _PolicyText(privacy: _privacy),
                 ),
               ),
             ],
           ),
 
           // Floating "I agree" button over a white fade
-          Align(
+          if (!widget.readOnly)
+            Align(
             alignment: Alignment.bottomCenter,
             child: Container(
               padding: EdgeInsets.fromLTRB(22, 36, 22, 20 + bottomInset),
@@ -118,15 +187,8 @@ class _PrivacyPolicySheet extends StatelessWidget {
 }
 
 class _PolicyText extends StatelessWidget {
-  const _PolicyText();
-
-  Widget _h(String t) => Padding(
-        padding: const EdgeInsets.only(top: 26, bottom: 8),
-        child: Text(
-          t,
-          style: GoogleFonts.breeSerif(fontSize: 20, color: Colors.black),
-        ),
-      );
+  final bool privacy;
+  const _PolicyText({required this.privacy});
 
   Widget _p(String t) => Text(
         t,
@@ -143,7 +205,7 @@ class _PolicyText extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'LAST UPDATED: DECEMBER 2026',
+          'LAST UPDATED: ${kLegalUpdated.toUpperCase()}',
           style: GoogleFonts.figtree(
             fontSize: 11,
             letterSpacing: 1.4,
@@ -153,50 +215,21 @@ class _PolicyText extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          'Privacy Policy',
+          privacy ? 'Privacy Policy' : 'Community Rules',
           style: GoogleFonts.breeSerif(fontSize: 32, color: Colors.black),
         ),
         const SizedBox(height: 12),
-        _p('At Deer Bookclub, we believe reading together should feel safe '
-            'and cozy. This policy explains what we collect, how we use it '
-            'and the choices you have.'),
-
-        _h('1. Information we collect'),
-        _p('Account details you give us when you sign up, such as your '
-            'username, email address and password. Optional profile details '
-            'like your bio, avatar and Goodreads link. Your bookclub '
-            'activity, such as the clubs you join, your reading progress and '
-            'messages you post. Basic device information, including your '
-            'time zone, so reading times show correctly.'),
-
-        _h('2. How we use your information'),
-        _p('To create and secure your account, run your bookclubs, show '
-            'your profile to other members, send verification codes and '
-            'important service emails, and improve the app. We only use '
-            'what we need to do these things.'),
-
-        _h('3. Data protection & security'),
-        _p('Your data is stored with our backend provider and encrypted in '
-            'transit. Passwords are never stored in plain text. No system '
-            'is perfectly secure, but we work to protect your information '
-            'and limit who can access it.'),
-
-        _h('4. Sharing of information'),
-        _p('We do not sell your personal data. Your username, bio and '
-            'avatar are visible to other members. Your email address is not '
-            'shown to them. We share data with trusted service providers '
-            'only to operate the app, and only under confidentiality '
-            'obligations, or when the law requires it.'),
-
-        _h('5. Your rights & choices'),
-        _p('You can review and edit your profile at any time, and you can '
-            'ask us to delete your account and associated data. When an '
-            'account is deleted, your profile and personal details are '
-            'removed.'),
-
-        _h('6. Contact us'),
-        _p('Questions about this policy? Reach out through the Help section '
-            'in the app and we will get back to you.'),
+        _p(privacy ? kPrivacyIntro : kTermsIntro),
+        for (final s in privacy ? kPrivacy : kTerms) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 26, bottom: 8),
+            child: Text(
+              s.title,
+              style: GoogleFonts.breeSerif(fontSize: 20, color: Colors.black),
+            ),
+          ),
+          _p(s.body),
+        ],
       ],
     );
   }

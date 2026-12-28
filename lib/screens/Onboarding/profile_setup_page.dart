@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'interests_page.dart';
 import '../Auth/auth_page.dart';
+import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_service.dart';
 import 'package:deer_bookclub_app/widgets/Fields/animated_text_area.dart';
@@ -117,7 +118,9 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
       _goToNextStep();
     } catch (e) {
       debugPrint('PROFILE SETUP ERROR: $e');
-      _snack('Couldn\'t save your profile. Please try again.');
+      _snack(SafetyService.isBlockedWords(e)
+            ? SafetyService.blockedWordsMessage
+            : 'Couldn\'t save your profile. Please try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

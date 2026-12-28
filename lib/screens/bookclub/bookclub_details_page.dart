@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:deer_bookclub_app/services/safety_service.dart';
+import 'package:deer_bookclub_app/widgets/popups/report_sheet.dart';
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
@@ -1499,6 +1501,24 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                               )
                               :
                               SizedBox(),
+
+                              if (isMember && !canEdit)
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: TextButton.icon(
+                                    onPressed: () => showReportSheet(
+                                      context,
+                                      kind: ReportKind.bookclub,
+                                      id: widget.bookclubId,
+                                    ),
+                                    icon: const Icon(Icons.flag_outlined,
+                                        size: 18, color: Color(0xFF8A8A8A)),
+                                    label: Text('Report bookclub',
+                                        style: GoogleFonts.figtree(
+                                            fontSize: 14,
+                                            color: const Color(0xFF8A8A8A))),
+                                  ),
+                                ),
 
                               // ------------------------------------------------
                               // LEAVE BOOKCLUB

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/models/club_draft.dart';
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
@@ -33,7 +34,9 @@ class _ClubRulesPageState extends State<ClubRulesPage> {
       if (mounted) _next();
     } catch (e) {
       debugPrint('CLUB RULES ERROR: $e');
-      if (mounted) showNote(context, 'Couldn\'t save the rules. Please try again.');
+      if (mounted) showNote(context, SafetyService.isBlockedWords(e)
+            ? SafetyService.blockedWordsMessage
+            : 'Couldn\'t save the rules. Please try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

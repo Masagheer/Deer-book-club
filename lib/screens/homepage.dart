@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'dart:convert';
+import 'package:deer_bookclub_app/services/safety_service.dart';
+import 'package:deer_bookclub_app/screens/Auth/privacy_policy_sheet.dart';
 import 'package:deer_bookclub_app/services/goodreads/goodreads_import_announcer.dart';
 import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart';
 import 'package:flutter/material.dart';
@@ -103,6 +105,22 @@ class _HomePageState extends State<HomePage> {
     _loadBooks();
     _loadProfile();
     GoodreadsImportAnnouncer.instance.homeOpened();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkSafety());
+  }
+
+  /// People who signed up before the community rules existed agree to them here.
+  Future<void> _checkSafety() async {
+    if (_userId == 'guest' || !mounted) return;
+    SafetyService.loadBlocked().then<void>((_) {}, onError: (Object e) {
+      debugPrint('BLOCKED PEOPLE ERROR: $e'); // offline: tried again next time
+    });
+    if (SafetyService.hasAcceptedTerms) return;
+    if (await showPrivacyPolicySheet(context, mustAgree: true) != true) return;
+    try {
+      await SafetyService.acceptTerms();
+    } catch (e) {
+      debugPrint('ACCEPT TERMS ERROR: $e'); // offline: asked again next time
+    }
   }
 
   Future<void> _loadProfile() async {

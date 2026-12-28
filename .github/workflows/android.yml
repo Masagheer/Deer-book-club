@@ -1,0 +1,37 @@
+# Checks that the Android app still builds the way Google Play needs it.
+# It has no signing key, so this file can't be uploaded to the store.
+name: Android build
+on:
+  pull_request:
+    paths: ['android/**', 'lib/**', 'assets/**', 'pubspec.*', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 -b 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Match folder names (imports use lower case, which only Windows and Mac accept)
+        run: |
+          ln -s Account lib/screens/account
+          ln -s Profile lib/screens/profile
+      - run: flutter pub get
+      - name: Make room for Gradle on this small machine
+        run: sed -i 's/-Xmx8G/-Xmx5G/' android/gradle.properties
+      - run: flutter build appbundle --release
+      - name: Show what the store will see
+        run: |
+          grep -E 'uses-permission|package=|targetSdkVersion|minSdkVersion|android:label' \
+            build/app/intermediates/merged_manifests/release/*/AndroidManifest.xml
+          ls -lh build/app/outputs/bundle/release/

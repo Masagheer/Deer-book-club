@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/models/year_end.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/open_library_service.dart';
 
@@ -96,6 +97,7 @@ class YearEndService {
         'Someone already voted, so the questions can\'t change now.',
       'bad_schedule' =>
         'Voting has to open, then close, then premiere, before February.',
+      'blocked_words' => SafetyService.blockedWordsMessage,
       'bad_questions' => 'Pick between 1 and 10 questions.',
       'not_in_season' => 'Year-end voting starts in December.',
       _ => 'Could not save. Check your connection and try again.',

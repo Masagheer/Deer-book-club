@@ -8,6 +8,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'contact_us_page.dart';
 import 'report_an_issue.dart';
+import 'blocked_people_page.dart';
+import 'package:deer_bookclub_app/screens/Auth/privacy_policy_sheet.dart';
+import 'package:deer_bookclub_app/services/safety_service.dart';
 // import 'package:table_calendar/table_calendar.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
@@ -273,6 +276,10 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('That username is already taken.')),
         );
+      } else if (SafetyService.isBlockedWords(error) && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(SafetyService.blockedWordsMessage)),
+        );
       }
     } catch (error) {
       print("ERROR SAVING PROFILE: $error");
@@ -514,6 +521,19 @@ class _AccountSettingsPage extends State<AccountSettingsPage>{
                         MaterialPageRoute(builder: 
                           (context) => ContactUsPage()));
                     },
+                  ),
+                  SettingsListItem(
+                    title: "Blocked People",
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const BlockedPeoplePage()),
+                    ),
+                  ),
+                  SettingsListItem(
+                    title: "Community Rules & Privacy Policy",
+                    onPressed: () =>
+                        showPrivacyPolicySheet(context, readOnly: true),
                   ),
                   SettingsListItem(
                     title: "Log Out",

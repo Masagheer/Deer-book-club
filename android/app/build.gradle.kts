@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -5,8 +7,15 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// The upload key for Google Play. android/key.properties and the key file it
+// names stay on your computer: git ignores both. Never commit or share them.
+val keyFile = rootProject.file("key.properties")
+val uploadKey = Properties().apply {
+    if (keyFile.exists()) keyFile.inputStream().use { load(it) }
+}
+
 android {
-    namespace = "com.example.deer_bookclub_app"
+    namespace = "com.deerbookclub.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -23,8 +32,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.deer_bookclub_app"
+        // Permanent: Google Play never lets an app change it after the first upload.
+        applicationId = "com.deerbookclub.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -33,11 +42,22 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keyFile.exists()) {
+            create("upload") {
+                storeFile = rootProject.file(uploadKey.getProperty("storeFile"))
+                storePassword = uploadKey.getProperty("storePassword")
+                keyAlias = uploadKey.getProperty("keyAlias")
+                keyPassword = uploadKey.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the upload key this still builds, so `flutter run --release`
+            // works anywhere, but Google Play refuses a debug-signed file.
+            signingConfig = signingConfigs.getByName(if (keyFile.exists()) "upload" else "debug")
         }
     }
 }

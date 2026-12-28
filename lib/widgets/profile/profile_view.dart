@@ -9,6 +9,8 @@ import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart' show prettyDate;
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
+import 'package:deer_bookclub_app/widgets/popups/report_sheet.dart';
+import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_tiles.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
@@ -108,6 +110,28 @@ class _ProfileViewState extends State<ProfileView>
     }
   }
 
+  Future<void> _reportOrBlock() async {
+    await showSafetyMenu(
+      context,
+      kind: ReportKind.user,
+      id: c.userId,
+      userId: c.userId,
+      username: c.profile?['username'] as String?,
+    );
+  }
+
+  Future<void> _unblock() async {
+    try {
+      await SafetyService.unblock(c.userId);
+    } catch (e) {
+      debugPrint('UNBLOCK ERROR: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Couldn\'t unblock them. Please try again.')),
+      );
+    }
+  }
+
   void _openBook(ProfileBook b) {
     showModalBottomSheet<void>(
       context: context,
@@ -203,6 +227,25 @@ class _ProfileViewState extends State<ProfileView>
                 const SizedBox(width: 8),
               ],
               _pill('Share profile', _share),
+              if (!c.isMe) ...[
+                const SizedBox(width: 8),
+                Tooltip(
+                  message: 'Report or block',
+                  child: Material(
+                    color: kSoftGrey,
+                    borderRadius: BorderRadius.circular(9),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(9),
+                      onTap: _reportOrBlock,
+                      child: const SizedBox(
+                        width: 48,
+                        height: 42,
+                        child: Icon(Icons.more_horiz, size: 22),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               if (goodreads.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 Material(
@@ -399,7 +442,8 @@ class _ProfileViewState extends State<ProfileView>
     );
   }
 
-  Widget _message(String text, {VoidCallback? retry}) {
+  Widget _message(String text,
+      {VoidCallback? retry, String action = 'Try again'}) {
     return Padding(
       padding: EdgeInsets.only(top: widget.topInset),
       child: Center(
@@ -410,7 +454,7 @@ class _ProfileViewState extends State<ProfileView>
             if (retry != null)
               TextButton(
                 onPressed: retry,
-                child: Text('Try again',
+                child: Text(action,
                     style: GoogleFonts.figtree(
                         color: kBrandPink, fontWeight: FontWeight.w600)),
               ),
@@ -423,8 +467,12 @@ class _ProfileViewState extends State<ProfileView>
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: c,
+      listenable: Listenable.merge([c, SafetyService.blockedIds]),
       builder: (context, _) {
+        if (SafetyService.blockedIds.value.contains(c.userId)) {
+          return _message('You blocked this person.',
+              action: 'Unblock', retry: _unblock);
+        }
         if (c.loading) return _skeleton();
         if (c.notFound) return _message('Profile not found.');
         if (c.failed) {

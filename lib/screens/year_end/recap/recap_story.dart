@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:deer_bookclub_app/models/year_end.dart';
+import 'package:deer_bookclub_app/services/safety_service.dart';
 
 /// Turns a saved recap into slides. Two rules live here and apply to every
 /// stat, award and vote:
@@ -430,7 +431,8 @@ List<RecapSlide> buildStory(YearEndRound round) {
   }
   final top = leaders([
     for (final b in books)
-      for (final c in b.topComments) (b, c),
+      for (final c in b.topComments)
+        if (!SafetyService.blockedIds.value.contains(c['user'])) (b, c),
   ], (x) => _positive(_int(x.$2['likes'])));
   if (top.isNotEmpty) {
     final (b, c) = top.first;

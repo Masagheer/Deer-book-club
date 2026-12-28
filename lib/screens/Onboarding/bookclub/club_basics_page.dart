@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/models/club_draft.dart';
 import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart'
     show BookclubImagePicker;
@@ -70,7 +71,9 @@ class _ClubBasicsPageState extends State<ClubBasicsPage> {
     } catch (e) {
       debugPrint('CLUB BASICS ERROR: $e');
       if (mounted) {
-        showNote(context, 'Couldn\'t save your bookclub. Please try again.');
+        showNote(context, SafetyService.isBlockedWords(e)
+            ? SafetyService.blockedWordsMessage
+            : 'Couldn\'t save your bookclub. Please try again.');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
