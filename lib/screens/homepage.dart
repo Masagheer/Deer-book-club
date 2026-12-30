@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:convert';
 import 'package:deer_bookclub_app/services/safety_service.dart';
+import 'package:deer_bookclub_app/services/auth_social_service.dart';
+import 'package:deer_bookclub_app/screens/Auth/choose_username_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/privacy_policy_sheet.dart';
 import 'package:deer_bookclub_app/services/goodreads/goodreads_import_announcer.dart';
 import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart';
@@ -112,6 +114,15 @@ class _HomePageState extends State<HomePage> {
   /// People who signed up before the community rules existed agree to them here.
   Future<void> _checkSafety() async {
     if (_userId == 'guest' || !mounted) return;
+    // The app was closed before a new Google or Apple account got its username.
+    if (SocialAuthService.needsUsername) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const ChooseUsernamePage()),
+        (route) => false,
+      );
+      return;
+    }
     SafetyService.loadBlocked().then<void>((_) {}, onError: (Object e) {
       debugPrint('BLOCKED PEOPLE ERROR: $e'); // offline: tried again next time
     });
