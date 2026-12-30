@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,7 +24,7 @@ class ProfileCacheService {
         return decodedProfile;
       }
     } catch (error) {
-      print('PROFILE CACHE READ ERROR: $error');
+      debugPrint('PROFILE CACHE READ ERROR: $error');
     }
 
     return null;
@@ -64,7 +65,7 @@ class ProfileCacheService {
       await cachedFile.writeAsBytes(bytes, flush: true);
       return cachedFile.path;
     } catch (error) {
-      print('AVATAR CACHE DOWNLOAD ERROR: $error');
+      debugPrint('AVATAR CACHE DOWNLOAD ERROR: $error');
       return null;
     }
   }
