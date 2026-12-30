@@ -16,7 +16,8 @@ import 'package:deer_bookclub_app/services/safety_service.dart';
 /// secret. The Web one is what Supabase checks, on Android too. An iPhone also
 /// needs the iOS one written backwards in ios/Runner/Info.plist
 /// (CFBundleURLSchemes), or the app closes when Google opens.
-const kGoogleWebClientId = '';
+const kGoogleWebClientId =
+    '716254964705-7ni287mlmils5f83ttn3a9ganc2ckfbo.apps.googleusercontent.com';
 const kGoogleIosClientId = '';
 
 /// True once "Sign in with Apple" is ticked for com.deerbookclub.app in the
