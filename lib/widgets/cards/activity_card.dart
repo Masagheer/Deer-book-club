@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class ActivityCard extends StatelessWidget {
   final String title;
@@ -26,7 +27,7 @@ class ActivityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pink =
-        GoogleFonts.figtree(fontSize: 14, color: const Color(0xFFE74265));
+        GoogleFonts.figtree(fontSize: 14, color: context.colors.accent);
     final hasImage = imageUrl != null && imageUrl!.isNotEmpty;
 
     // Clubs use their own picture; people can be a URL OR a bundled 'pfpN'.
@@ -60,13 +61,13 @@ class ActivityCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(time,
                           style: GoogleFonts.figtree(
-                              fontSize: 12, color: const Color(0xFFA2A2A2))),
+                              fontSize: 12, color: context.colors.textFaint)),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(body,
                       style: GoogleFonts.figtree(
-                          fontSize: 12, color: const Color(0xFFA2A2A2))),
+                          fontSize: 12, color: context.colors.textFaint)),
                   if (actionLabel != null) ...[
                     const SizedBox(height: 12),
                     Text(actionLabel!, style: pink),

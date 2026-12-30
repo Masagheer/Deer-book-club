@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/services/avatar_image.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class MemberReadingCard extends StatelessWidget{
   final String username;
@@ -73,7 +74,7 @@ class MemberReadingCard extends StatelessWidget{
                       child: LinearProgressIndicator(
                         value: progress,
                         minHeight: 5,
-                        backgroundColor: const Color(0xFFE8E8E8),
+                        backgroundColor: context.colors.track,
                         valueColor: const AlwaysStoppedAnimation(
                           Color(0xFFF5A9BA),
                         ),

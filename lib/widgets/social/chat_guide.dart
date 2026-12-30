@@ -5,7 +5,7 @@ import 'package:deer_bookclub_app/widgets/animations/reveal.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'package:deer_bookclub_app/widgets/social/social_widgets.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// How to make a group chat for the club, one per app.
 class ChatGuideInfo {
@@ -98,15 +98,15 @@ class _ChatGuideCardState extends State<ChatGuideCard> {
                         const SizedBox(height: 2),
                         Text(g.subtitle,
                             style: GoogleFonts.figtree(
-                                fontSize: 13, color: const Color(0xFF7C7C7C))),
+                                fontSize: 13, color: context.colors.textSoft)),
                       ],
                     ),
                   ),
                   AnimatedRotation(
                     turns: _open ? 0.5 : 0,
                     duration: const Duration(milliseconds: 220),
-                    child: const Icon(Icons.keyboard_arrow_down_rounded,
-                        color: kBrandPink),
+                    child: Icon(Icons.keyboard_arrow_down_rounded,
+                        color: context.colors.accent),
                   ),
                 ],
               ),
@@ -128,11 +128,11 @@ class _ChatGuideCardState extends State<ChatGuideCard> {
                             width: 26,
                             height: 26,
                             alignment: Alignment.center,
-                            decoration: const BoxDecoration(
-                                color: kPinkTint, shape: BoxShape.circle),
+                            decoration: BoxDecoration(
+                                color: context.colors.pinkTint, shape: BoxShape.circle),
                             child: Text('${i + 1}',
                                 style: GoogleFonts.breeSerif(
-                                    fontSize: 13, color: kBrandPink)),
+                                    fontSize: 13, color: context.colors.accent)),
                           ),
                           const SizedBox(width: 10),
                           Expanded(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The space left and right of everything on a bookclub's page.
 const double kClubSide = 20;
@@ -71,7 +71,7 @@ class SectionLink extends StatelessWidget {
               style: GoogleFonts.figtree(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: kBrandPink)),
+                  color: context.colors.accent)),
         ),
       );
 }
@@ -93,14 +93,14 @@ class QuietAction extends StatelessWidget {
             Text(text,
                 textAlign: TextAlign.center,
                 style: GoogleFonts.figtree(
-                    fontSize: 12.5, height: 1.4, color: kHintGrey)),
+                    fontSize: 12.5, height: 1.4, color: context.colors.textHint)),
             TextButton(
               onPressed: onTap,
               child: Text(link,
                   style: GoogleFonts.figtree(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: kBrandPink)),
+                      color: context.colors.accent)),
             ),
           ],
         ),

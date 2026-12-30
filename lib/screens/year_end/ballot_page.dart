@@ -15,6 +15,7 @@ import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/year_end/avatar_pile.dart' show PopIn;
 import 'package:deer_bookclub_app/widgets/year_end/book_cover.dart';
 import 'package:deer_bookclub_app/widgets/year_end/flip_book.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The ballot: a book with one question on each page, and the review on the
 /// last one. Picking a cover stamps it and turns the page. Pops true once the
@@ -170,7 +171,7 @@ class _BallotPageState extends State<BallotPage> {
             controller: _book,
             count: n + 1,
             radius: 15,
-            paper: (_) => const Color(0xFFFFF4EC),
+            paper: (_) => context.colors.cream,
             onPageChanged: (p) => setState(() {
               _page = p;
               if (p == n) _editing = false;
@@ -209,19 +210,19 @@ class _Paper extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: kCream,
+      color: context.colors.cream,
       borderRadius: BorderRadius.circular(15),
-      border: Border.all(color: kInkLine, width: 0.8),
+      border: Border.all(color: context.colors.inkLine, width: 0.8),
     ),
     child: Stack(
       children: [
         // the margin line near the spine
-        const Positioned(
+        Positioned(
           left: 10,
           top: 13,
           bottom: 13,
           width: 1,
-          child: ColoredBox(color: kBlush),
+          child: ColoredBox(color: context.colors.blush),
         ),
         Positioned.fill(child: child),
       ],
@@ -249,8 +250,8 @@ class _Dots extends StatelessWidget {
             color: i == page
                 ? kBrandPink
                 : i < page
-                ? kBlush
-                : kInkLine,
+                ? context.colors.blush
+                : context.colors.inkLine,
           ),
         ),
     ],
@@ -327,7 +328,7 @@ class _QuestionPage extends StatelessWidget {
                 Text(
                   'Only one book was finished this year. You can still skip.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.figtree(fontSize: 13, color: kInkSoft),
+                  style: GoogleFonts.figtree(fontSize: 13, color: context.colors.inkSoft),
                 ),
               ],
             ],
@@ -425,7 +426,7 @@ class _Choice extends StatelessWidget {
                 style: GoogleFonts.figtree(
                   fontSize: 12.5,
                   height: 1.25,
-                  color: kInk,
+                  color: context.colors.ink,
                 ),
               ),
             ],
@@ -464,8 +465,8 @@ class _Review extends StatelessWidget {
             onTap: () => onEdit(i),
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 9),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: kFieldBorder)),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: context.colors.fieldBorder)),
               ),
               child: Row(
                 children: [
@@ -477,7 +478,7 @@ class _Review extends StatelessWidget {
                       height: 26 * BookCover.ratio,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: kInkLine),
+                        border: Border.all(color: context.colors.inkLine),
                       ),
                     ),
                   const SizedBox(width: 12),
@@ -490,7 +491,7 @@ class _Review extends StatelessWidget {
                           style: GoogleFonts.figtree(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w600,
-                            color: kInk,
+                            color: context.colors.ink,
                           ),
                         ),
                         Text(
@@ -499,7 +500,7 @@ class _Review extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.figtree(
                             fontSize: 13,
-                            color: kInkSoft,
+                            color: context.colors.inkSoft,
                           ),
                         ),
                       ],
@@ -508,7 +509,7 @@ class _Review extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     votes[q.id] == null ? 'Answer' : 'Edit',
-                    style: GoogleFonts.figtree(fontSize: 13, color: kBrandDark),
+                    style: GoogleFonts.figtree(fontSize: 13, color: context.colors.accentDeep),
                   ),
                 ],
               ),

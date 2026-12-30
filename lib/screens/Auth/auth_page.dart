@@ -15,6 +15,7 @@ import 'forget_password_page.dart';
 import 'privacy_policy_sheet.dart';
 import 'verify_email_page.dart';
 import '../homepage.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 const _kRememberMeKey = 'remember_me';
 
@@ -518,7 +519,7 @@ class _AuthPageState extends State<AuthPage>
           style: GoogleFonts.breeSerif(
             fontSize: titleSize,
             height: 1.18,
-            color: Colors.black,
+            color: context.colors.text,
           ),
         ),
         const SizedBox(height: 8),
@@ -528,7 +529,7 @@ class _AuthPageState extends State<AuthPage>
               : 'Your next favourite story is better shared.',
           style: GoogleFonts.figtree(
             fontSize: 15,
-            color: const Color(0xFF7C7C7C),
+            color: context.colors.textSoft,
           ),
         ),
       ],
@@ -542,18 +543,18 @@ class _AuthPageState extends State<AuthPage>
           key: const ValueKey('uname-checking'),
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            const SizedBox(
+            SizedBox(
               width: 13,
               height: 13,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: kBrandPink,
+                color: context.colors.accent,
               ),
             ),
             const SizedBox(width: 8),
             Text(
               'Checking...',
-              style: GoogleFonts.figtree(fontSize: 12.5, color: kHintGrey),
+              style: GoogleFonts.figtree(fontSize: 12.5, color: context.colors.textHint),
             ),
           ],
         );
@@ -562,14 +563,14 @@ class _AuthPageState extends State<AuthPage>
           key: const ValueKey('uname-available'),
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            const Icon(Icons.check_rounded, size: 16, color: kSuccessGreen),
+            Icon(Icons.check_rounded, size: 16, color: context.colors.success),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
                 '@${_usernameCtrl.text.trim()} is available',
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.figtree(
-                    fontSize: 12.5, color: kSuccessGreen),
+                    fontSize: 12.5, color: context.colors.success),
               ),
             ),
           ],
@@ -601,7 +602,7 @@ class _AuthPageState extends State<AuthPage>
                       Text(
                         'Try one of these',
                         style: GoogleFonts.figtree(
-                            fontSize: 12.5, color: kHintGrey),
+                            fontSize: 12.5, color: context.colors.textHint),
                       ),
                       const SizedBox(height: 8),
                       Wrap(
@@ -627,7 +628,7 @@ class _AuthPageState extends State<AuthPage>
 
   Widget _orDivider() {
     final line = Expanded(
-      child: Container(height: 1, color: const Color(0xFFE6E6E6)),
+      child: Container(height: 1, color: context.colors.fieldBorder),
     );
     return Row(
       children: [
@@ -636,7 +637,7 @@ class _AuthPageState extends State<AuthPage>
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
             'or continue with',
-            style: GoogleFonts.figtree(fontSize: 12.5, color: kHintGrey),
+            style: GoogleFonts.figtree(fontSize: 12.5, color: context.colors.textHint),
           ),
         ),
         line,
@@ -666,7 +667,7 @@ class _AuthPageState extends State<AuthPage>
             : null);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: SafeArea(
         child: Stack(
           children: [
@@ -852,7 +853,7 @@ class _AuthPageState extends State<AuthPage>
                                       child: Text(
                                         'Forgot password?',
                                         style: GoogleFonts.figtree(
-                                          color: Colors.black,
+                                          color: context.colors.text,
                                           fontSize: 14,
                                         ),
                                       ),
@@ -900,9 +901,9 @@ class _AuthPageState extends State<AuthPage>
                                         const SizedBox(width: 12),
                                         Expanded(
                                           child: SocialAuthButton(
-                                            icon: const Icon(Icons.apple,
+                                            icon: Icon(Icons.apple,
                                                 size: 24,
-                                                color: Colors.black),
+                                                color: context.colors.text),
                                             label: 'Apple',
                                             height: controlH,
                                             onPressed: () =>
@@ -921,7 +922,7 @@ class _AuthPageState extends State<AuthPage>
                                           TextSpan(
                                             style: GoogleFonts.figtree(
                                               fontSize: 12.5,
-                                              color: kHintGrey,
+                                              color: context.colors.textHint,
                                             ),
                                             children: [
                                               const TextSpan(
@@ -933,7 +934,7 @@ class _AuthPageState extends State<AuthPage>
                                                 style: GoogleFonts.figtree(
                                                   fontSize: 12.5,
                                                   fontWeight: FontWeight.w600,
-                                                  color: kBrandPink,
+                                                  color: context.colors.accent,
                                                   decoration: TextDecoration
                                                       .underline,
                                                   decorationColor: kBrandPink,
@@ -966,7 +967,7 @@ class _AuthPageState extends State<AuthPage>
                 child: IconButton(
                   tooltip: 'Cancel',
                   onPressed: () => Navigator.maybePop(context),
-                  icon: const Icon(Icons.close_rounded, color: kHintGrey),
+                  icon: Icon(Icons.close_rounded, color: context.colors.textHint),
                 ),
               ),
           ],

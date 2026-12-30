@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 
 class InviteLink extends StatefulWidget{
@@ -46,7 +47,7 @@ class _InviteLinkState extends State<InviteLink>{
                 "Invite Members via Link",
                 style: GoogleFonts.figtree(
                   fontSize: 13,
-                  color: const Color(0xFFE74265),
+                  color: context.colors.accent,
                   decoration: TextDecoration.underline,
                   decorationColor:
                       const Color(0xFFE74265),
@@ -58,12 +59,12 @@ class _InviteLinkState extends State<InviteLink>{
               copied
               ? Icon(
                 Icons.done_all_rounded,
-                color: Color(0xFFE74265),
+                color: context.colors.accent,
                 size: 17,
               )
             : Icon(
                 Icons.content_copy_rounded,
-                color: Color(0xFFE74265),
+                color: context.colors.accent,
                 size: 17,
               ),
             ],

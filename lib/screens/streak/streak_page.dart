@@ -10,6 +10,7 @@ import 'package:deer_bookclub_app/widgets/streak/animated_flame.dart';
 import 'package:deer_bookclub_app/widgets/streak/today_reading.dart';
 import 'package:deer_bookclub_app/widgets/streak/week_row.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class StreakPage extends StatefulWidget {
   final StreakSummary summary;
@@ -25,7 +26,6 @@ class StreakPage extends StatefulWidget {
 
 class _StreakPageState extends State<StreakPage> {
   static const pink = Color(0xFFE74265);
-  static const grey = Color(0xFFA2A2A2);
 
   bool _month = false;
   late Future<List<PeriodBook>> _books;
@@ -68,7 +68,7 @@ class _StreakPageState extends State<StreakPage> {
         widget.celebrate && s.readToday && s.current > 0 ? s.current - 1 : s.current;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -84,7 +84,7 @@ class _StreakPageState extends State<StreakPage> {
                     builder: (_, v, __) => Text(
                       '$v',
                       style: GoogleFonts.breeSerif(
-                          fontSize: 84, color: pink, height: 1.05),
+                          fontSize: 84, color: context.colors.accent, height: 1.05),
                     ),
                   ),
                   Text('Current streak',
@@ -115,7 +115,7 @@ class _StreakPageState extends State<StreakPage> {
                   const SizedBox(height: 6),
                   Text(
                     'Longest streak: ${s.longest} ${s.longest == 1 ? 'day' : 'days'}',
-                    style: GoogleFonts.figtree(fontSize: 12, color: grey),
+                    style: GoogleFonts.figtree(fontSize: 12, color: context.colors.textFaint),
                   ),
                   const SizedBox(height: 30),
                   const TodayReading(),
@@ -151,15 +151,15 @@ class _StreakPageState extends State<StreakPage> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
             decoration: BoxDecoration(
-              color: selected ? pink : Colors.white,
+              color: selected ? pink : context.colors.card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: pink),
+              border: Border.all(color: context.colors.accent),
             ),
             child: Text(label,
                 style: GoogleFonts.figtree(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: selected ? Colors.white : pink)),
+                    color: selected ? Colors.white : context.colors.accent)),
           ),
         );
 
@@ -178,9 +178,9 @@ class _StreakPageState extends State<StreakPage> {
           future: _books,
           builder: (context, snap) {
             if (snap.connectionState != ConnectionState.done) {
-              return const Padding(
+              return Padding(
                 padding: EdgeInsets.all(20),
-                child: Center(child: CircularProgressIndicator(color: pink)),
+                child: Center(child: CircularProgressIndicator(color: context.colors.accent)),
               );
             }
             final list = snap.data ?? const <PeriodBook>[];
@@ -191,7 +191,7 @@ class _StreakPageState extends State<StreakPage> {
                   snap.hasError
                       ? 'Could not load your books.'
                       : 'No reading ${_month ? 'this month' : 'this week'} yet.',
-                  style: GoogleFonts.figtree(fontSize: 13, color: grey),
+                  style: GoogleFonts.figtree(fontSize: 13, color: context.colors.textFaint),
                 ),
               );
             }
@@ -233,11 +233,11 @@ class _StreakPageState extends State<StreakPage> {
                 Text(b.author,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.figtree(fontSize: 11, color: grey)),
+                    style: GoogleFonts.figtree(fontSize: 11, color: context.colors.textFaint)),
                 const SizedBox(height: 6),
                 Text(
                   '${b.daysRead} ${b.daysRead == 1 ? 'day' : 'days'}  •  ${(b.progress * 100).round()}%',
-                  style: GoogleFonts.figtree(fontSize: 12, color: pink),
+                  style: GoogleFonts.figtree(fontSize: 12, color: context.colors.accent),
                 ),
               ],
             ),

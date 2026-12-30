@@ -4,7 +4,7 @@ import 'package:deer_bookclub_app/screens/Onboarding/welcome_page.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/step_progress_bar.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Name of the Goodreads intro route. The profile-link step keeps the stack
 /// down to this page, so "Go Back" from step 4 lands here.
@@ -58,7 +58,7 @@ class Eyebrow extends StatelessWidget {
           fontSize: 12,
           letterSpacing: 0.8,
           fontWeight: FontWeight.w500,
-          color: kBrandPink,
+          color: context.colors.accent,
         ),
       );
 }
@@ -71,7 +71,7 @@ class PageTitle extends StatelessWidget {
   Widget build(BuildContext context) => Text(
         text,
         style: GoogleFonts.breeSerif(
-            fontSize: 28, height: 1.15, color: Colors.black),
+            fontSize: 28, height: 1.15, color: context.colors.text),
       );
 }
 
@@ -83,7 +83,7 @@ class PageSubtitle extends StatelessWidget {
   Widget build(BuildContext context) => Text(
         text,
         style: GoogleFonts.figtree(
-            fontSize: 15, height: 1.35, color: const Color(0xFF7C7C7C)),
+            fontSize: 15, height: 1.35, color: context.colors.textSoft),
       );
 }
 
@@ -104,9 +104,9 @@ class TintCard extends StatelessWidget {
         width: double.infinity,
         padding: padding,
         decoration: BoxDecoration(
-          color: plain ? Colors.white : kPinkTint,
+          color: plain ? context.colors.card : context.colors.pinkTint,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: plain ? kFieldBorder : kPinkTintBorder),
+          border: Border.all(color: plain ? context.colors.fieldBorder : context.colors.pinkTintBorder),
         ),
         child: child,
       );
@@ -129,7 +129,7 @@ class TextLink extends StatelessWidget {
         textAlign: TextAlign.center,
         style: GoogleFonts.figtree(
           fontSize: 13.5,
-          color: kBrandPink,
+          color: context.colors.accent,
           fontWeight: FontWeight.w500,
         ),
       ),

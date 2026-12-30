@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class AccountBasicInfoCard extends StatelessWidget{
   final String username;
@@ -45,7 +46,7 @@ class AccountBasicInfoCard extends StatelessWidget{
           username,
           style: GoogleFonts.breeSerif(
             fontSize: 18,
-            color: Colors.black,
+            color: context.colors.text,
           ),
         ),
 
@@ -76,7 +77,7 @@ class AccountBasicInfoCard extends StatelessWidget{
             textAlign: TextAlign.center,
             style: GoogleFonts.breeSerif(
               fontSize: 12,
-              color: Colors.black,
+              color: context.colors.text,
             ),
           ),
         ),
@@ -126,7 +127,7 @@ class BookclubThumbnail extends StatelessWidget{
           bookclubName,
           style: GoogleFonts.breeSerif(
             fontSize: 12,
-            color: Colors.black,
+            color: context.colors.text,
           ),
         ),
       ],

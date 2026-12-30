@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/step_progress_bar.dart';
 import 'package:deer_bookclub_app/widgets/interests/interest_chips.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Onboarding — Step 2 of 4: "What do you love to read?"
 class InterestsPage extends StatefulWidget {
@@ -95,7 +96,7 @@ class _InterestsPageState extends State<InterestsPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -124,7 +125,7 @@ class _InterestsPageState extends State<InterestsPage>
                           'What do you love to read?',
                           style: GoogleFonts.breeSerif(
                             fontSize: 26,
-                            color: Colors.black,
+                            color: context.colors.text,
                           ),
                         ),
                       ),
@@ -136,7 +137,7 @@ class _InterestsPageState extends State<InterestsPage>
                           'Pick at least ${InterestSelection.min}. We\'ll use this to suggest clubs and people to follow.',
                           style: GoogleFonts.figtree(
                             fontSize: 15,
-                            color: const Color(0xFF7C7C7C),
+                            color: context.colors.textSoft,
                           ),
                         ),
                       ),

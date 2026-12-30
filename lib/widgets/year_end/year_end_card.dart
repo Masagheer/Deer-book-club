@@ -9,6 +9,7 @@ import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart'
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/year_end/avatar_pile.dart';
 import 'package:deer_bookclub_app/widgets/year_end/book_cover.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// "Year-end voting is open" on the home page and on a bookclub's page. Loads
 /// itself, and takes no room when there is nothing to vote on.
@@ -93,7 +94,7 @@ class _YearEndCardsState extends State<YearEndCards>
                           width: i == _shown ? 16 : 6,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: i == _shown ? kBrandPink : kInkLine,
+                            color: i == _shown ? kBrandPink : context.colors.inkLine,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -163,9 +164,9 @@ class YearEndCard extends StatelessWidget {
         height: height,
         padding: const EdgeInsets.fromLTRB(8, 12, 14, 12),
         decoration: BoxDecoration(
-          color: kBlushSoft,
+          color: context.colors.blushSoft,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: kPinkTintBorder),
+          border: Border.all(color: context.colors.pinkTintBorder),
         ),
         child: Row(
           children: [
@@ -179,7 +180,7 @@ class YearEndCard extends StatelessWidget {
                     '${round.clubName}  /  ${round.year}'.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.figtree(fontSize: 11, color: kBrandDark),
+                    style: GoogleFonts.figtree(fontSize: 11, color: context.colors.accentDeep),
                   ),
                   const SizedBox(height: 2),
                   Expanded(
@@ -192,7 +193,7 @@ class YearEndCard extends StatelessWidget {
                         style: GoogleFonts.breeSerif(
                           fontSize: 18,
                           height: 1.15,
-                          color: kInk,
+                          color: context.colors.ink,
                         ),
                       ),
                     ),
@@ -201,7 +202,7 @@ class YearEndCard extends StatelessWidget {
                   Row(
                     children: [
                       if (voters.isNotEmpty) ...[
-                        AvatarPile(voters, size: 22, ring: kBlushSoft),
+                        AvatarPile(voters, size: 22, ring: context.colors.blushSoft),
                         const SizedBox(width: 6),
                       ],
                       Expanded(
@@ -212,7 +213,7 @@ class YearEndCard extends StatelessWidget {
                           style: GoogleFonts.figtree(
                             fontSize: 12,
                             height: 1.6,
-                            color: kInkSoft,
+                            color: context.colors.inkSoft,
                           ),
                         ),
                       ),

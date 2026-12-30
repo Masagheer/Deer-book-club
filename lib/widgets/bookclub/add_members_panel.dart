@@ -8,7 +8,7 @@ import 'package:deer_bookclub_app/widgets/Fields/search_bar.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/cards/club_result_card.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart' show showNote;
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Search people by username as you type and add them with one tap.
 class AddMembersPanel extends StatefulWidget {
@@ -107,7 +107,7 @@ class _AddMembersPanelState extends State<AddMembersPanel> {
                     Text(
                       '${p.shared} ${p.shared == 1 ? 'interest' : 'interests'} in common',
                       style:
-                          GoogleFonts.figtree(fontSize: 12.5, color: kHintGrey),
+                          GoogleFonts.figtree(fontSize: 12.5, color: context.colors.textHint),
                     ),
                 ],
               ),
@@ -134,7 +134,7 @@ class _AddMembersPanelState extends State<AddMembersPanel> {
           child: Text(text,
               textAlign: TextAlign.center,
               style: GoogleFonts.figtree(
-                  fontSize: 14.5, height: 1.4, color: kHintGrey)),
+                  fontSize: 14.5, height: 1.4, color: context.colors.textHint)),
         ),
       );
 
@@ -148,9 +148,9 @@ class _AddMembersPanelState extends State<AddMembersPanel> {
             placeholder: 'Search by username', onSearch: _search),
         const SizedBox(height: 18),
         if (people == null)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(36),
-            child: Center(child: CircularProgressIndicator(color: kBrandPink)),
+            child: Center(child: CircularProgressIndicator(color: context.colors.accent)),
           )
         else if (_failed)
           _message('Couldn\'t search right now. Check your connection.')

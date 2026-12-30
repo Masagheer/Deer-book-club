@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class EmptyState extends StatelessWidget{
   final String message;
@@ -28,7 +29,7 @@ class EmptyState extends StatelessWidget{
           style: GoogleFonts.breeSerif(
             fontSize: 22,
             height: 1.0,
-            color: Colors.black,
+            color: context.colors.text,
           ),
         ),
       ],

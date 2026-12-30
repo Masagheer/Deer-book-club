@@ -5,13 +5,13 @@ import 'package:deer_bookclub_app/models/book.dart';
 
 import '../../epub_reader_page.dart';
 import 'saved_copy_service.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 Future<void> showSaveCopySheet(BuildContext context, Book book) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     isDismissible: false,
-    backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
     ),
@@ -115,13 +115,13 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
   }
 
   List<Widget> _body() {
-    final grey = GoogleFonts.figtree(fontSize: 13, color: const Color(0xFF6B6B6B));
+    final grey = GoogleFonts.figtree(fontSize: 13, color: context.colors.textSoft);
 
     switch (_stage) {
       case _Stage.preparing:
         return [
           const SizedBox(height: 20),
-          const Center(child: CircularProgressIndicator(color: pink)),
+          Center(child: CircularProgressIndicator(color: context.colors.accent)),
           const SizedBox(height: 20),
         ];
 
@@ -152,7 +152,7 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
                 child: TextButton(
                   onPressed: () => Navigator.pop(context),
                   child: Text('Skip',
-                      style: GoogleFonts.figtree(color: Colors.black87)),
+                      style: GoogleFonts.figtree(color: context.colors.text)),
                 ),
               ),
               Expanded(
@@ -172,7 +172,7 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
           LinearProgressIndicator(
             value: _progress,
             color: pink,
-            backgroundColor: const Color(0xFFEFE7E7),
+            backgroundColor: context.colors.track,
             minHeight: 6,
             borderRadius: BorderRadius.circular(4),
           ),
@@ -200,7 +200,7 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
                   onPressed:
                       _missing == 0 ? () => Navigator.pop(context) : _save,
                   child: Text(_missing == 0 ? 'Close' : 'Try again',
-                      style: GoogleFonts.figtree(color: Colors.black87)),
+                      style: GoogleFonts.figtree(color: context.colors.text)),
                 ),
               ),
               Expanded(
@@ -223,7 +223,7 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
 
       case _Stage.error:
         return [
-          Text(_error, style: grey.copyWith(color: pink)),
+          Text(_error, style: grey.copyWith(color: context.colors.accent)),
           const SizedBox(height: 18),
           Row(
             children: [
@@ -231,7 +231,7 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
                 child: TextButton(
                   onPressed: () => Navigator.pop(context),
                   child: Text('Close',
-                      style: GoogleFonts.figtree(color: Colors.black87)),
+                      style: GoogleFonts.figtree(color: context.colors.text)),
                 ),
               ),
               if (_prepared == null)

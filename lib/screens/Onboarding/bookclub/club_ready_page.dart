@@ -8,8 +8,8 @@ import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import '../welcome_page.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Ends onboarding with a club open: the homepage underneath, the club on top.
 void goToClub(BuildContext context, String clubId) {
@@ -54,7 +54,7 @@ class _ClubReadyPageState extends State<ClubReadyPage>
                 curve: Curves.easeOutBack),
           ),
           child: Icon(Icons.auto_awesome_rounded,
-              size: size, color: kBrandPink.withValues(alpha: 0.75)),
+              size: size, color: context.colors.accent.withValues(alpha: 0.75)),
         ),
       );
 
@@ -65,7 +65,7 @@ class _ClubReadyPageState extends State<ClubReadyPage>
   Widget build(BuildContext context) {
     final d = widget.draft;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 24, 22, 10),
@@ -90,8 +90,8 @@ class _ClubReadyPageState extends State<ClubReadyPage>
                                 ),
                                 child: Container(
                                   padding: const EdgeInsets.all(12),
-                                  decoration: const BoxDecoration(
-                                      color: kPinkTint, shape: BoxShape.circle),
+                                  decoration: BoxDecoration(
+                                      color: context.colors.pinkTint, shape: BoxShape.circle),
                                   child: ClubAvatar(
                                       imageUrl: d.imageUrl, size: 140),
                                 ),
@@ -121,7 +121,7 @@ class _ClubReadyPageState extends State<ClubReadyPage>
                             style: GoogleFonts.figtree(
                                 fontSize: 15.5,
                                 height: 1.4,
-                                color: const Color(0xFF7C7C7C)),
+                                color: context.colors.textSoft),
                           ),
                         ),
                         const SizedBox(height: 26),

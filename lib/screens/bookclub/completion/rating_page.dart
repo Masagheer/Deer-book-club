@@ -5,6 +5,7 @@ import 'package:deer_bookclub_app/models/book.dart';
 
 import 'book_completion_service.dart';
 import 'past_book_cover.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Returns true when a rating was saved.
 Future<bool> showRatingPage(
@@ -82,7 +83,7 @@ class _RatingPageState extends State<_RatingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: SafeArea(
         child: Column(
           children: [
@@ -92,7 +93,7 @@ class _RatingPageState extends State<_RatingPage> {
                 onPressed: () => Navigator.pop(context, false),
                 child: Text('Skip',
                     style: GoogleFonts.figtree(
-                        fontSize: 13, color: const Color(0xFF8A8A8A))),
+                        fontSize: 13, color: context.colors.textHint)),
               ),
             ),
             Expanded(
@@ -114,7 +115,7 @@ class _RatingPageState extends State<_RatingPage> {
                         style: GoogleFonts.breeSerif(fontSize: 18)),
                     Text(widget.book.author,
                         style: GoogleFonts.figtree(
-                            fontSize: 13, color: const Color(0xFFA2A2A2))),
+                            fontSize: 13, color: context.colors.textFaint)),
                     const SizedBox(height: 16),
                     Text(
                       widget.finished
@@ -138,7 +139,7 @@ class _RatingPageState extends State<_RatingPage> {
                               i <= _stars
                                   ? Icons.star_rounded
                                   : Icons.star_outline_rounded,
-                              color: pink,
+                              color: context.colors.accent,
                             ),
                           ),
                       ],
@@ -150,7 +151,7 @@ class _RatingPageState extends State<_RatingPage> {
                       maxLines: 8,
                       maxLength: 2000,
                       textCapitalization: TextCapitalization.sentences,
-                      cursorColor: pink,
+                      cursorColor: context.colors.accent,
                       decoration: InputDecoration(
                         labelText: 'Book Review (Optional)',
                         alignLabelWithHint: true,
@@ -160,7 +161,7 @@ class _RatingPageState extends State<_RatingPage> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: pink),
+                          borderSide: BorderSide(color: context.colors.accent),
                         ),
                       ),
                     ),

@@ -5,6 +5,7 @@ import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Thrown by onSave to show [message] instead of the usual one, or nothing
 /// when the page itself already says what is wrong.
@@ -93,7 +94,6 @@ class _SettingsFormPageState extends State<SettingsFormPage> {
 /// true = leave without saving.
 Future<bool?> showDiscardSheet(BuildContext context) => showModalBottomSheet<bool>(
       context: context,
-      backgroundColor: Colors.white,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -115,7 +115,7 @@ Future<bool?> showDiscardSheet(BuildContext context) => showModalBottomSheet<boo
                   style: GoogleFonts.figtree(
                       fontSize: 15,
                       height: 1.45,
-                      color: const Color(0xFF6E6E6E))),
+                      color: context.colors.textSoft)),
               const SizedBox(height: 22),
               AnimatedGradientButton(
                 label: 'Keep editing',

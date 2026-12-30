@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class CustomRadio extends StatelessWidget{
   final VoidCallback onTap;
@@ -52,7 +53,7 @@ class CustomRadio extends StatelessWidget{
                 height: radioSize() - 2.0,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white,
+                  color: context.colors.page,
                 ),
               ),
             )

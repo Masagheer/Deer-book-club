@@ -11,6 +11,7 @@ import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 import 'goodreads_shelf_page.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Screen D — "Finding your books". The numbers are REAL:
 ///  - parsing:  bytes of the file read so far
@@ -142,7 +143,7 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
 
   Widget _page() {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -187,7 +188,15 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
                               child: AnimatedBuilder(
                                 animation: _loop,
                                 builder: (context, _) => CustomPaint(
-                                  painter: _ShelfPainter(_loop.value, done),
+                                  painter: _ShelfPainter(
+                                    _loop.value,
+                                    done,
+                                    circle: context.colors.pinkTint,
+                                    shelf: context.pick(
+                                      const Color(0xFFE6D6CB),
+                                      const Color(0xFF6B5E55),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -208,7 +217,7 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
                                           style: GoogleFonts.figtree(
                                               fontSize: 13.5,
                                               fontWeight: FontWeight.w600,
-                                              color: kBrandPink)),
+                                              color: context.colors.accent)),
                                     ],
                                   ),
                                   const SizedBox(height: 10),
@@ -216,7 +225,7 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
                                   const SizedBox(height: 8),
                                   Text(detail,
                                       style: GoogleFonts.figtree(
-                                          fontSize: 13, color: kHintGrey)),
+                                          fontSize: 13, color: context.colors.textHint)),
                                 ],
                               ),
                             ),
@@ -270,7 +279,7 @@ class _Bar extends StatelessWidget {
       builder: (context, v, _) => Container(
         height: 8,
         decoration: BoxDecoration(
-          color: kSoftGrey,
+          color: context.colors.softFill,
           borderRadius: BorderRadius.circular(4),
         ),
         alignment: Alignment.centerLeft,
@@ -292,7 +301,9 @@ class _Bar extends StatelessWidget {
 class _ShelfPainter extends CustomPainter {
   final double t;
   final bool done;
-  _ShelfPainter(this.t, this.done);
+  final Color circle;
+  final Color shelf;
+  _ShelfPainter(this.t, this.done, {required this.circle, required this.shelf});
 
   static const _colors = [
     Color(0xFFDCD0F0),
@@ -309,13 +320,13 @@ class _ShelfPainter extends CustomPainter {
     final pulse = 1 + 0.04 * math.sin(2 * math.pi * t);
 
     canvas.drawCircle(Offset(w / 2, h * 0.45), h * 0.4 * pulse,
-        Paint()..color = kPinkTint);
+        Paint()..color = circle);
 
     final shelfY = h * 0.84;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
           Rect.fromLTWH(w * 0.14, shelfY, w * 0.72, 9), const Radius.circular(4)),
-      Paint()..color = const Color(0xFFE6D6CB),
+      Paint()..color = shelf,
     );
 
     final bookW = w * 0.11;
@@ -347,5 +358,5 @@ class _ShelfPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ShelfPainter old) => old.t != t || old.done != done;
+  bool shouldRepaint(_ShelfPainter old) => old.t != t || old.done != done || old.shelf != shelf;
 }

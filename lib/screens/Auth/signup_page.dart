@@ -11,6 +11,7 @@ import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 // import 'package:deer_bookclub_app/widgets/buttons/connect_with_google_button.dart';
 
 // Sign Up Page
@@ -177,7 +178,7 @@ class _SignPageState extends State<SignUpPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: SafeArea(
         child: Padding(padding: EdgeInsets.symmetric(horizontal: 20),
           child: Column(
@@ -322,7 +323,7 @@ class _SignPageState extends State<SignUpPage> {
                           TextSpan(
                             text: "I already have an account, ",
                             style: GoogleFonts.figtree(
-                              color: Colors.black,
+                              color: context.colors.text,
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                             )
@@ -330,7 +331,7 @@ class _SignPageState extends State<SignUpPage> {
                           TextSpan(
                             text: "Sign In",
                             style: GoogleFonts.figtree(
-                              color: Color(0xFFEC3E60),
+                              color: context.colors.accent,
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
                             )

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Loading, empty or failed state under a search or a list of clubs.
 class ClubListStatus extends StatelessWidget {
@@ -22,9 +22,9 @@ class ClubListStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(48),
-        child: Center(child: CircularProgressIndicator(color: kBrandPink)),
+        child: Center(child: CircularProgressIndicator(color: context.colors.accent)),
       );
     }
     return Padding(
@@ -38,7 +38,7 @@ class ClubListStatus extends StatelessWidget {
           Text(body,
               textAlign: TextAlign.center,
               style: GoogleFonts.figtree(
-                  fontSize: 14.5, height: 1.4, color: kHintGrey)),
+                  fontSize: 14.5, height: 1.4, color: context.colors.textHint)),
           if (actionLabel != null) TextLink(actionLabel!, onTap: onAction),
         ],
       ),

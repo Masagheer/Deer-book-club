@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // Add Button
 class PlusButton extends StatelessWidget {
@@ -23,12 +24,12 @@ class PlusButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 22),
 
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.colors.card,
 
           borderRadius: BorderRadius.circular(10),
 
           border: Border.all(
-            color: Colors.black.withOpacity(0.08),
+            color: context.colors.text.withOpacity(0.08),
             width: 1.2,
           ),
         ),
@@ -44,7 +45,7 @@ class PlusButton extends StatelessWidget {
               label,
               style: GoogleFonts.breeSerif(
                 fontSize: 15,
-                color: Colors.black,
+                color: context.colors.text,
               ),
             ),
 

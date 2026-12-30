@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class AnnouncementCard extends StatelessWidget {
   final String title;
@@ -21,10 +22,10 @@ class AnnouncementCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.colors.card,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: Colors.black.withOpacity(0.1),
+          color: context.colors.text.withOpacity(0.1),
         ),
       ),
       child: IntrinsicHeight(
@@ -51,7 +52,7 @@ class AnnouncementCard extends StatelessWidget {
                     title,
                     style: GoogleFonts.breeSerif(
                       fontSize: 14,
-                      color: Colors.black,
+                      color: context.colors.text,
                     ),
                   ),
 
@@ -61,7 +62,7 @@ class AnnouncementCard extends StatelessWidget {
                     message,
                     style: GoogleFonts.figtree(
                       fontSize: 12,
-                      color: const Color(0xFFA2A2A2),
+                      color: context.colors.textFaint,
                     ),
                   ),
                 ],
@@ -78,7 +79,7 @@ class AnnouncementCard extends StatelessWidget {
                   date,
                   style: GoogleFonts.figtree(
                     fontSize: 11,
-                    color: const Color(0xFFA2A2A2),
+                    color: context.colors.textFaint,
                   ),
                 ),
 
@@ -88,7 +89,7 @@ class AnnouncementCard extends StatelessWidget {
                   time,
                   style: GoogleFonts.figtree(
                     fontSize: 11,
-                    color: const Color(0xFFA2A2A2),
+                    color: context.colors.textFaint,
                   ),
                 ),
               ],

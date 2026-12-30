@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:deer_bookclub_app/services/app_theme.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -72,7 +73,14 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   int _anchorChar = 0; // where the reader is, measured in characters
 
   // settings (font, colors, brightness...)
-  ReaderSettings _settings = const ReaderSettings();
+  // The settings are already in memory, so the first frame has the right
+  // colours. The app's mode when the book was opened decides which are used.
+  final bool _dark = AppTheme.isDark;
+  late ReaderSettings _settings = switch (AppTheme.prefs) {
+    final p? => ReaderSettings.read(p, dark: _dark),
+    null => ReaderSettings(
+        theme: _dark ? ReaderTheme.dark : ReaderTheme.light),
+  };
   ReaderSettings? _laidOut; // the settings the current pages were built with
   Timer? _relayoutTimer;
 
@@ -725,7 +733,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
   void _applySettings(ReaderSettings next) {
     setState(() => _settings = next); // colors + brightness change instantly
-    next.save();
+    next.save(dark: _dark);
 
     // font / size / spacing change how pages break, so re-measure the book,
     // after a short pause so quick taps on + / - don't each re-measure it
@@ -758,7 +766,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       _anchorChar = prefs.getInt(_posKey) ?? 0;
       _footerMode =
           FooterMode.values[(prefs.getInt(_footerKey) ?? 0).clamp(0, 2)];
-      _settings = await ReaderSettings.load();
+      _settings = await ReaderSettings.load(dark: _dark);
       _bookmarks = await BookmarkStore.load(_bookId);
       _highlights = await HighlightStore.load(_bookId);
       _totalChars = parsed.chapters.fold<int>(

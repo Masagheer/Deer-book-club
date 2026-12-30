@@ -5,6 +5,7 @@ import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart'
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Success popup that slides up from the bottom.
 ///
@@ -162,8 +163,8 @@ class _SuccessSheetState extends State<_SuccessSheet>
             width: double.infinity,
             height: sheetH + bottom,
             padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + bottom),
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: context.colors.sheet,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             ),
             child: Stack(
@@ -222,7 +223,7 @@ class _SuccessSheetState extends State<_SuccessSheet>
                         textAlign: TextAlign.center,
                         style: GoogleFonts.figtree(
                           fontSize: 16,
-                          color: Colors.grey.shade600,
+                          color: context.colors.textSoft,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -264,12 +265,12 @@ class _SuccessSheetState extends State<_SuccessSheet>
                         child: Container(
                           width: 36,
                           height: 36,
-                          decoration: const BoxDecoration(
-                            color: kSoftGrey,
+                          decoration: BoxDecoration(
+                            color: context.colors.softFill,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.close_rounded,
-                              size: 19, color: kHintGrey),
+                          child: Icon(Icons.close_rounded,
+                              size: 19, color: context.colors.textHint),
                         ),
                       ),
                     ),

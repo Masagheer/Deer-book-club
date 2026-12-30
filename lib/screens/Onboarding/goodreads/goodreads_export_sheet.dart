@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Screen B: how to export the Goodreads library (same sheet style as the
 /// privacy policy: slides up, rounded, drag handle).
@@ -11,7 +11,6 @@ Future<void> showGoodreadsExportSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.white,
     barrierColor: Colors.black.withValues(alpha: 0.35),
     clipBehavior: Clip.antiAlias,
     shape: const RoundedRectangleBorder(
@@ -24,7 +23,7 @@ Future<void> showGoodreadsExportSheet(BuildContext context) {
 class _ExportSheet extends StatelessWidget {
   const _ExportSheet();
 
-  Widget _step(int n, String title, String body) {
+  Widget _step(BuildContext context, int n, String title, String body) {
     return TintCard(
       plain: true,
       padding: const EdgeInsets.all(14),
@@ -35,12 +34,12 @@ class _ExportSheet extends StatelessWidget {
             width: 30,
             height: 30,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: kPinkTint,
+            decoration: BoxDecoration(
+              color: context.colors.pinkTint,
               shape: BoxShape.circle,
             ),
             child: Text('$n',
-                style: GoogleFonts.breeSerif(fontSize: 15, color: kBrandPink)),
+                style: GoogleFonts.breeSerif(fontSize: 15, color: context.colors.accent)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -52,7 +51,7 @@ class _ExportSheet extends StatelessWidget {
                 Text(
                   body,
                   style: GoogleFonts.figtree(
-                      fontSize: 13.5, height: 1.35, color: const Color(0xFF6E6E6E)),
+                      fontSize: 13.5, height: 1.35, color: context.colors.textSoft),
                 ),
               ],
             ),
@@ -74,7 +73,7 @@ class _ExportSheet extends StatelessWidget {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: const Color(0xFFDADDE1),
+              color: context.colors.handle,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -91,13 +90,13 @@ class _ExportSheet extends StatelessWidget {
                   const PageSubtitle(
                       'You\'ll need Goodreads in a web browser. The export isn\'t in the Goodreads app.'),
                   const SizedBox(height: 18),
-                  _step(1, 'Open Goodreads on the web',
+                  _step(context, 1, 'Open Goodreads on the web',
                       'Sign in at goodreads.com and open My Books.'),
                   const SizedBox(height: 10),
-                  _step(2, 'Choose Import and export',
+                  _step(context, 2, 'Choose Import and export',
                       'Find it in the left sidebar, then tap Export Library.'),
                   const SizedBox(height: 10),
-                  _step(3, 'Download the CSV',
+                  _step(context, 3, 'Download the CSV',
                       'Wait for the export to finish, download goodreads_library_export.csv and come back here.'),
                   const SizedBox(height: 14),
                   TintCard(
@@ -110,7 +109,7 @@ class _ExportSheet extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     'Your file is read on this phone and is never uploaded.',
-                    style: GoogleFonts.figtree(fontSize: 12.5, color: kHintGrey),
+                    style: GoogleFonts.figtree(fontSize: 12.5, color: context.colors.textHint),
                   ),
                 ],
               ),

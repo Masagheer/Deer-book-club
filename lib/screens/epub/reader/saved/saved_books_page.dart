@@ -8,6 +8,7 @@ import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 
 import 'saved_copy_service.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Every finished book saved on this phone, with the space it takes. Also the
 /// only way back to a copy after leaving its bookclub, or once it is deleted.
@@ -19,8 +20,6 @@ class SavedBooksPage extends StatefulWidget {
 }
 
 class _SavedBooksPageState extends State<SavedBooksPage> {
-  static const pink = Color(0xFFE74265);
-  static const grey = Color(0xFFA2A2A2);
 
   List<SavedBookInfo>? _books;
 
@@ -60,7 +59,7 @@ class _SavedBooksPageState extends State<SavedBooksPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(color: pink)),
+            child: Text('Delete', style: TextStyle(color: context.colors.accent)),
           ),
         ],
       ),
@@ -104,7 +103,7 @@ class _SavedBooksPageState extends State<SavedBooksPage> {
                   b.author,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.figtree(fontSize: 12, color: grey),
+                  style: GoogleFonts.figtree(fontSize: 12, color: context.colors.textFaint),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -118,7 +117,7 @@ class _SavedBooksPageState extends State<SavedBooksPage> {
           IconButton(
             tooltip: 'Delete from this phone',
             onPressed: () => _delete(b),
-            icon: const Icon(Icons.delete_outline_rounded, color: pink),
+            icon: Icon(Icons.delete_outline_rounded, color: context.colors.accent),
           ),
         ],
       ),
@@ -129,12 +128,12 @@ class _SavedBooksPageState extends State<SavedBooksPage> {
   Widget build(BuildContext context) {
     final books = _books;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
             child: books == null
-                ? const Center(child: CircularProgressIndicator(color: pink))
+                ? Center(child: CircularProgressIndicator(color: context.colors.accent))
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(24, 112, 24, 40),
                     children: [
