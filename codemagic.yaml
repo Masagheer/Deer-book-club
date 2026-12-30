@@ -23,6 +23,30 @@ workflows:
     artifacts:
       - shots/*.png
 
+  ios-own-iphone:
+    name: iPhone file for a free Apple account
+    # An app file to put on your own iPhone with a free Apple account. It has no
+    # signature yet; the tool that installs it adds one, good for 7 days.
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.50.4
+      xcode: 27.2
+    scripts:
+      - name: Prepare for a free Apple account
+        script: |
+          flutter pub get
+          tool/ios_free_account.sh
+      - name: Build
+        script: flutter build ios --release --no-codesign
+      - name: Pack the app file
+        script: |
+          rm -rf Payload && mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry DeerBookclub.ipa Payload
+    artifacts:
+      - DeerBookclub.ipa
+
   ios-testflight:
     name: iOS TestFlight
     # Needs the four secrets from ios-testflight.yml as environment variables
