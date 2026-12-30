@@ -11,14 +11,17 @@ import 'package:deer_bookclub_app/widgets/animations/fade_slide_in.dart';
 
 // Forget Password Page
 class ForgetPassword extends StatefulWidget {
-  const ForgetPassword({super.key});
+  /// The signed-in person's email, when changing the password from settings.
+  /// Null = ask for it.
+  final String? email;
+  const ForgetPassword({super.key, this.email});
 
   @override
   State<ForgetPassword> createState() => _ForgetPasswordState();
 }
 
 class _ForgetPasswordState extends State<ForgetPassword> {
-  final emailController = TextEditingController();
+  late final emailController = TextEditingController(text: widget.email);
 
   String? emailError;
   bool _loading = false;
@@ -72,6 +75,7 @@ class _ForgetPasswordState extends State<ForgetPassword> {
   @override
   Widget build(BuildContext context) {
     final gap = MediaQuery.of(context).size.height * 0.2;
+    final known = widget.email;
 
     return CozyAuthScaffold(
       mainAxisAlignment: MainAxisAlignment.start,
@@ -83,29 +87,33 @@ class _ForgetPasswordState extends State<ForgetPassword> {
         ),
         const SizedBox(height: 25),
 
-        const FadeSlideIn(
+        FadeSlideIn(
           child: HeadingAndSubtitle(
-            heading: "Enter your Email",
-            subtitle: "Enter the email linked to your account",
+            heading: known == null ? "Enter your Email" : "Change your password",
+            subtitle: known == null
+                ? "Enter the email linked to your account"
+                : "We'll send a code to $known, then you can choose a new password",
           ),
         ),
         SizedBox(height: gap),
 
-        FadeSlideIn(
-          delayMs: 100,
-          child: CustomInputField(
-            textController: emailController,
-            label: "Email",
-            enableError: emailError != null,
-            errorMessage: emailError,
+        if (known == null) ...[
+          FadeSlideIn(
+            delayMs: 100,
+            child: CustomInputField(
+              textController: emailController,
+              label: "Email",
+              enableError: emailError != null,
+              errorMessage: emailError,
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
+          const SizedBox(height: 10),
+        ],
 
         FadeSlideIn(
           delayMs: 180,
           child: GradientButton(
-            label: _loading ? "Sending..." : "Enter",
+            label: _loading ? "Sending..." : (known == null ? "Enter" : "Send code"),
             onPressed: () async {
               if (_loading || !validateFields()) return;
               FocusScope.of(context).unfocus();

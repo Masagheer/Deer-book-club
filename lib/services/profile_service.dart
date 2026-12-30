@@ -12,6 +12,21 @@ class ProfileService {
   /// profiles_bio_len allows 60 characters.
   static const bioMaxLength = 60;
 
+  static final _usernameRe = RegExp(r'^[A-Za-z0-9_.]+$');
+
+  /// What is wrong with a username, or null. The same rules at sign-up and in
+  /// settings.
+  static String? validateUsername(String raw) {
+    final u = raw.trim();
+    if (u.isEmpty) return 'Username must not be empty';
+    if (u.length < 3) return 'Username must be at least 3 characters';
+    if (u.length > 20) return 'Username must be 20 characters or less';
+    if (!_usernameRe.hasMatch(u)) {
+      return 'Use only letters, numbers, "." and "_"';
+    }
+    return null;
+  }
+
   /// Uploads a (cropped) image to the `avatars` bucket and returns the public
   /// URL with a version number so every device refreshes its cache.
   static Future<String> uploadAvatar(File file) async {

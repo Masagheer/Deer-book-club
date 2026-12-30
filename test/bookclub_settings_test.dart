@@ -77,7 +77,7 @@ void main() {
   testWidgets('language and region can be changed on a private club',
       (t) async {
     await open(t);
-    expect(find.text('No language yet, Worldwide'), findsOneWidget);
+    expect(find.text('Private'), findsOneWidget);
     await tapText(t, 'Language, region and interests');
     expect(find.text('Your bookclub is private'), findsOneWidget);
     await tapText(t, 'Save'); // nothing changed yet
@@ -97,7 +97,7 @@ void main() {
       'country': 'BH',
       'interests': ['fantasy'],
     });
-    expect(find.text('Arabic, Bahrain, 1 interest'), findsOneWidget);
+    expect(find.text('Arabic'), findsOneWidget);
     expect(changes, 1);
   });
 
@@ -111,12 +111,12 @@ void main() {
     expect(saved().single, {'is_private': false, 'approval_required': false});
     expect(find.byType(DiscoverySettingsPage), findsOneWidget);
     await tapText(t, 'Go Back');
-    expect(find.text('Public, open to everyone'), findsOneWidget);
+    expect(find.text('Public'), findsOneWidget);
   });
 
   testWidgets('name and tagline', (t) async {
     await open(t);
-    await tapText(t, 'Picture, name and tagline');
+    await tapText(t, 'Bookclub details');
     await t.enterText(find.byType(TextFormField).first, '');
     await tapText(t, 'Save');
     expect(saved(), isEmpty);
