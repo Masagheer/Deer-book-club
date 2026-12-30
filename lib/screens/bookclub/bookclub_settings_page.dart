@@ -18,6 +18,7 @@ import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/screens/year_end/setup_page.dart';
+import 'package:deer_bookclub_app/models/club_draft.dart';
 import 'package:deer_bookclub_app/models/discovery_options.dart';
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
@@ -121,13 +122,10 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage> {
     return c['rules_enabled'] == true ? _count(n, 'rule', 'rules') : 'Off';
   }
 
-  String _privacy(Map<String, dynamic> c) {
-    final open = c['approval_required'] == false;
-    if (c['is_private'] == true) {
-      return open ? 'Private, anyone with the link' : 'Private, with approval';
-    }
-    return open ? 'Public, open to everyone' : 'Public, with approval';
-  }
+  String _privacy(Map<String, dynamic> c) => ClubAccess(
+        isPrivate: c['is_private'] == true,
+        approvalRequired: c['approval_required'] != false,
+      ).label;
 
   String _discovery(Map<String, dynamic> c) {
     final n = ((c['interests'] as List?) ?? const []).length;

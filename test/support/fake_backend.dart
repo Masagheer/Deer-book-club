@@ -14,6 +14,9 @@ class FakeBackend {
   final calls = <({String method, String name, dynamic body})>[];
   final answers = <String, dynamic>{};
 
+  /// For a table whose answer depends on the filters in the request.
+  final query = <String, dynamic Function(Map<String, String>)>{};
+
   Iterable<dynamic> bodies(String method, String name) => calls
       .where((c) => c.method == method && c.name == name)
       .map((c) => c.body);
@@ -23,7 +26,8 @@ class FakeBackend {
     final body = req.body.isEmpty ? null : jsonDecode(req.body);
     calls.add((method: req.method, name: name, body: body));
 
-    dynamic answer = answers['${req.method} $name'] ?? answers[name] ?? [];
+    dynamic answer = query[name]?.call(req.url.queryParameters) ??
+        answers['${req.method} $name'] ?? answers[name] ?? [];
     if (answer is Function) answer = answer(body);
     if (answer is http.Response) return answer; // a refusal
     // .single() / .maybeSingle() after a write ask for one object
@@ -42,6 +46,7 @@ class FakeBackend {
   static Future<FakeBackend> start() async {
     instance.calls.clear();
     instance.answers.clear();
+    instance.query.clear();
     NetworkGuard.debugOnline = true;
     if (_ready) return instance;
     _ready = true;

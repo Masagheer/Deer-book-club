@@ -4,12 +4,12 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:deer_bookclub_app/models/book.dart';
-import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/completion_prompts.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_copy_service.dart';
+import 'package:deer_bookclub_app/widgets/club_page/club_book_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -352,24 +352,22 @@ void main() {
     Future<void> section({required bool admin, String? last}) => t.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: CurrentBookSection(
-            currentBook: null,
-            onSelectBook: () {},
-            onViewMore: () {},
-            isUploadingBook: false,
-            canUpload: admin,
+          body: NoCurrentBook(
+            uploading: false,
+            onUpload: admin ? () {} : null,
             lastFinished: last,
           ),
         ),
       ),
     );
     await section(admin: true, last: 'Misery');
-    expect(find.text('Pick Another Book'), findsOneWidget);
+    expect(find.text('Upload a book'), findsOneWidget);
     expect(find.text('You finished Misery!'), findsOneWidget);
     await section(admin: false, last: 'Misery');
-    expect(find.text('An admin will choose the next book'), findsOneWidget);
+    expect(find.text('An admin will choose the next book.'), findsOneWidget);
+    expect(find.text('Upload a book'), findsNothing);
     await section(admin: true);
-    expect(find.text('No Book Selected'), findsOneWidget);
+    expect(find.text('No book selected'), findsOneWidget);
   });
 
   testWidgets('saved books: listed with their size, and can be deleted', (
