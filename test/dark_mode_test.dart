@@ -2,6 +2,7 @@ import 'package:deer_bookclub_app/main.dart';
 import 'package:deer_bookclub_app/screens/Account/appearance_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/models/reader_settings.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
+import 'package:deer_bookclub_app/widgets/profile/profile_parts.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/theme_snap.dart';
 import 'package:flutter/material.dart';
@@ -119,6 +120,32 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(Duration.zero));
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('app_theme_mode'), 'dark');
+  });
+
+  testWidgets('a pinned tab row changes too, without scrolling', (t) async {
+    final tabs = TabController(length: 2, vsync: t);
+    addTearDown(tabs.dispose);
+    const items = [
+      (icon: Icons.menu_book, size: 24.0, name: 'Books'),
+      (icon: Icons.groups, size: 24.0, name: 'Bookclubs'),
+    ];
+    // the page around the row uses the colors too, as the real pages do
+    await t.pumpWidget(_app(Builder(
+      builder: (context) => Scaffold(
+        backgroundColor: context.colors.page,
+        body: CustomScrollView(slivers: [
+          SliverPersistentHeader(
+              pinned: true, delegate: ProfileTabsDelegate(tabs, items)),
+        ]),
+      ),
+    )));
+    expect(t.widget<TabBar>(find.byType(TabBar)).labelColor,
+        AppColors.light.text);
+
+    AppTheme.set(ThemeMode.dark);
+    await t.pump();
+    expect(
+        t.widget<TabBar>(find.byType(TabBar)).labelColor, AppColors.dark.text);
   });
 
   testWidgets('a book opens dark in dark mode, and each mode keeps its own page',
