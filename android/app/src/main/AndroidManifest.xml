@@ -64,6 +64,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Ads. This is Google's test app id; see lib/services/ad_ids.dart. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713"/>
+
         <!-- Image cropper -->
         <activity
             android:name="com.yalantis.ucrop.UCropActivity"

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
+import 'package:deer_bookclub_app/services/ad_gate.dart';
 import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/screens/Auth/privacy_policy_sheet.dart';
 import 'package:deer_bookclub_app/services/goodreads/goodreads_import_announcer.dart';
@@ -106,7 +107,11 @@ class _HomePageState extends State<HomePage> {
     _loadBooks();
     _loadProfile();
     GoodreadsImportAnnouncer.instance.homeOpened();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkSafety());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _checkSafety();
+      // after our own rules, so two questions never sit on top of each other
+      if (mounted) await AdGate.askConsent();
+    });
   }
 
   /// People who signed up before the community rules existed agree to them here.

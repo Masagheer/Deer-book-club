@@ -76,7 +76,8 @@ const List<LegalSection> kPrivacy = [
     title: '2. Why we use it',
     body: 'To run your account and your bookclubs, show your progress, send you '
         'notifications and account emails, keep people safe, and answer you. '
-        'We don\'t sell your data, and we don\'t use it to show you ads.',
+        'We don\'t sell your data. The app shows ads from Google, and we don\'t '
+        'give Google your name, email, comments or books.',
   ),
   (
     title: '3. What other people see',
@@ -93,11 +94,25 @@ const List<LegalSection> kPrivacy = [
         'messages you send us. GIPHY receives what you type when you search '
         'for GIFs. Open Library receives book titles and ISBNs to find covers '
         'and details. They, and any website whose picture link someone posts, '
-        'also receive your internet address, as every website does. We share '
-        'data with others only when the law requires it.',
+        'also receive your internet address, as every website does. Apart '
+        'from the ads below, we share data with others only when the law '
+        'requires it.',
   ),
   (
-    title: '5. How long we keep it',
+    title: '5. Ads',
+    body: 'Google AdMob shows an ad when you close a book. To choose, show and '
+        'count ads and to stop fraud, Google and its advertising partners '
+        'collect your phone\'s advertising ID, your internet address (which '
+        'gives a rough location), how you use the ads and the app, and '
+        'technical details such as crashes. Read how Google uses this at '
+        'policies.google.com/technologies/partner-sites.\n\n'
+        'Where the law asks for it, you choose first whether ads may be '
+        'personal to you, and you can change that in Account Settings. On an '
+        'iPhone, Apple also asks if the app may track you. On Android '
+        'you can delete your advertising ID in the phone\'s settings.',
+  ),
+  (
+    title: '6. How long we keep it',
     body: 'We keep your data while you have an account. The shared book file '
         'and its comments are removed 7 days after a bookclub finishes the '
         'book, and notifications after 30 days. Members can save their own '
@@ -105,7 +120,7 @@ const List<LegalSection> kPrivacy = [
         'can\'t remove those copies.',
   ),
   (
-    title: '6. Deleting your data',
+    title: '7. Deleting your data',
     body: 'Delete your account in Account Settings, or on our account deletion '
         'web page. This removes your profile, email, reading history, '
         'comments, uploaded files and the bookclubs you own. Star ratings you '
@@ -113,13 +128,13 @@ const List<LegalSection> kPrivacy = [
         'about broken rules, without your account attached.',
   ),
   (
-    title: '7. Safety and children',
+    title: '8. Safety and children',
     body: 'Data is encrypted while it travels between your phone and our '
         'servers. Deer Bookclub is not for anyone under 16. If you think a '
         'child has an account, tell us and we will remove it.',
   ),
   (
-    title: '8. Contact us',
+    title: '9. Contact us',
     body: 'Write to us from Contact us in Account Settings, or at the email '
         'address on our page in the app store. If this policy changes in an '
         'important way, the app will tell you.',
