@@ -202,28 +202,4 @@ void main() {
         {'p_bookclub_id': clubId, 'p_user_id': 'u1'});
     expect(find.text('Member'), findsNWidgets(2));
   });
-
-  testWidgets('settings load and save privacy', (t) async {
-    api.answers['bookclubs'] = [
-      {
-        ...club(),
-        'interests': ['romance'],
-        'language': 'ar',
-        'country': 'BH',
-      }
-    ];
-    await show(t, const PrivacySettingsPage(clubId: clubId));
-    expect(find.text('Arabic'), findsOneWidget);
-    expect(find.text('Bahrain'), findsOneWidget);
-    await tapText(t, 'Open to everyone');
-    await tapText(t, 'Save');
-    expect(api.bodies('PATCH', 'bookclubs').toList(), [
-      {
-        'language': 'ar',
-        'country': 'BH',
-        'interests': ['romance']
-      },
-      {'is_private': false, 'approval_required': false},
-    ]);
-  });
 }

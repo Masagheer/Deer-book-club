@@ -1602,29 +1602,32 @@ class _BookclubDetailsState extends State<BookclubDetailsPage> {
                       return;
                     }
 
-                    final result = await Navigator.push(
+                    // settings save one page at a time, so this can
+                    // be true however the user comes back
+                    var changed = false;
+                    await Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) => BookclubSettingsPage(
                           bookclubId: widget.bookclubId,
+                          onChanged: () => changed = true,
                         ),
                       ),
                     );
 
                     if (!mounted) return;
 
-                    if (result == 'updated') {
+                    if (changed) {
+                      _loadSocialLinks();
+                      _loadPastBooks();
                       await fetchBookclub();
+                      if (!mounted) return;
 
                       // Remember that something changed so
                       // BookclubPage can refresh when we go back.
                       setState(() {
                         bookclubWasUpdated = true;
                       });
-                    }
-
-                    if (result == 'deleted') {
-                      Navigator.pop(context, true);
                     }
                   }
                 : null,
