@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
+import 'package:deer_bookclub_app/services/safety_service.dart';
+import 'package:deer_bookclub_app/widgets/popups/report_sheet.dart';
 import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
@@ -1398,6 +1400,16 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
                 onSeeAll: () => showBookclubRulesPopup(context),
               ),
             ClubAboutSection(club: bookclub!),
+            if (membershipChecked && !canEdit)
+              QuietAction(
+                text: 'Is something in this bookclub not okay?',
+                link: 'Report Bookclub',
+                onTap: () => showReportSheet(
+                  context,
+                  kind: ReportKind.bookclub,
+                  id: widget.bookclubId,
+                ),
+              ),
             if (isMember)
               canEdit
                   ? QuietAction(

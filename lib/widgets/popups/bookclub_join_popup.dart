@@ -11,6 +11,8 @@ import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
 import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
+import 'package:deer_bookclub_app/services/safety_service.dart';
+import 'package:deer_bookclub_app/widgets/popups/report_sheet.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Members open the club page. Everyone else gets the join popup.
@@ -234,6 +236,18 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
                         fit: BoxFit.cover),
               ),
             ),
+          ),
+        ),
+
+        Positioned(
+          top: 47,
+          left: 17,
+          child: IconButton(
+            tooltip: 'Report bookclub',
+            icon: const Icon(Icons.flag_outlined,
+                size: 22, color: Color(0xFFA2A2A2)),
+            onPressed: () => showReportSheet(context,
+                kind: ReportKind.bookclub, id: c['id'] as String),
           ),
         ),
 

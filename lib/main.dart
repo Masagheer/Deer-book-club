@@ -121,7 +121,7 @@ class MyApp extends StatelessWidget {
   Widget _app(ThemeMode mode) {
     return MaterialApp(
       navigatorKey: navigatorKey,
-      title: 'Flutter Demo',
+      title: 'Deer Bookclub',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: mode,
