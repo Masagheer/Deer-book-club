@@ -13,13 +13,27 @@ class BookclubBookService {
 
   static const _coverBucket = 'bookclub-book-covers';
 
-  /// Saves the title and, when they are given, the new cover and the link to
-  /// where members can get the book.
+  /// Changes how members get the book: from [link], each their own copy, or
+  /// the club's file when [link] is null, which has to be allowed.
+  Future<void> setSource(String bookId, String? link) async {
+    if (link != null) {
+      // first, so members always have somewhere to go
+      await _supabase
+          .from('bookclub_books')
+          .update({'copy_url': link})
+          .eq('id', bookId)
+          .select('id')
+          .single();
+    }
+    await _supabase.rpc('set_book_shared',
+        params: {'p_book': bookId, 'p_on': link == null});
+  }
+
+  /// Saves the title and, when there is one, the new cover.
   Future<void> updateBook({
     required Book book,
     required String title,
     File? cover,
-    String? copyUrl,
   }) async {
     final covers = _supabase.storage.from(_coverBucket);
     // a new picture gets a new address, so nobody keeps seeing the old one
@@ -46,7 +60,6 @@ class BookclubBookService {
           .update({
             'title': title,
             if (url != null) 'cover_url': url,
-            if (copyUrl != null) 'copy_url': copyUrl,
           })
           .eq('id', book.id!)
           .select('id')

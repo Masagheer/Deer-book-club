@@ -12,11 +12,12 @@ import 'epub_metadata.dart';
 
 class EpubService {
   /// Adds the club's next book. [copyUrl] is where members can get the same
-  /// one. Throws an EpubProblem when the file can't be used.
+  /// one; [shared] gives them this file instead, which has to be allowed. Throws an EpubProblem when the file can't be used.
   Future<Book> uploadBookToBookclub({
     required String bookclubId,
     required String epubPath,
     String? copyUrl,
+    bool shared = false,
   }) async {
     final supabase = Supabase.instance.client;
 
@@ -74,6 +75,7 @@ class EpubService {
         'p_chapters': book.chapterCount,
         'p_copy_url': copyUrl,
         'p_map': map.toJson(),
+        if (shared) 'p_shared': true,
       }) as Map;
 
       debugPrint('✅ BOOKCLUB BOOK SAVED: $bookId');

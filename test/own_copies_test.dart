@@ -4,7 +4,7 @@ import 'dart:math';
 
 import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/screens/Account/book_files_page.dart';
-import 'package:deer_bookclub_app/screens/bookclub/book_link_page.dart';
+import 'package:deer_bookclub_app/screens/bookclub/book_source_page.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/bookmarks/bookmarks.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/copies/epub_check.dart';
@@ -32,9 +32,12 @@ final shopEpub = epubFile(otherShop(club));
 Future<String> textOf(List<int> epub) async =>
     bookText(await EpubParser().parse(epub as dynamic));
 
-Map<String, dynamic> access(String file, {bool own = true, String? link}) => {
+Map<String, dynamic> access(String file,
+        {bool own = true, bool shared = false, String? link}) =>
+    {
       'access': file,
       'own_copies': own,
+      'shared': shared,
       'can_check': true,
       'copy_url': link,
     };
@@ -321,6 +324,26 @@ void main() {
       expect(find.text('Add your copy'), findsOneWidget);
     });
 
+    clubTest('the owner can change how members get the book', (t) async {
+      fillClub(api);
+      api.answers['my_book_copy'] = access('club', link: 'https://a.test/x');
+      await openClub(t, size: const Size(390, 1500));
+      await t.tap(find.byIcon(Icons.auto_stories_rounded));
+      await settle(t);
+      await t.tap(find.text('Edit'));
+      await settle(t);
+      await t.tap(find.text('How members get it'));
+      await settle(t);
+      await t.tap(find.text('Share my file'));
+      await settle(t);
+      await t.tap(find.text('I\'m allowed to share this book'));
+      await settle(t);
+      await t.tap(find.text('Save').last);
+      await settle(t);
+      expect(api.bodies('POST', 'set_book_shared').single,
+          {'p_book': bookId, 'p_on': true});
+    });
+
     clubTest('books with a shared file look like before', (t) async {
       fillClub(api, role: 'member');
       api.answers['my_book_copy'] = access('club', own: false);
@@ -332,13 +355,14 @@ void main() {
     });
   });
 
-  testWidgets('adding a book needs a real link', (t) async {
-    String? result;
+  testWidgets('adding a book needs a real link, or a promise', (t) async {
+    BookSource? result;
     await t.pumpWidget(MaterialApp(
       home: Builder(
         builder: (context) => TextButton(
-          onPressed: () async => result = await Navigator.push<String>(context,
-              MaterialPageRoute(builder: (_) => const BookLinkPage())),
+          onPressed: () async => result = await Navigator.push<BookSource>(
+              context,
+              MaterialPageRoute(builder: (_) => const BookSourcePage())),
           child: const Text('go'),
         ),
       ),
@@ -355,7 +379,23 @@ void main() {
     await t.pump();
     await t.tap(find.text('Add the book'));
     await t.pumpAndSettle();
-    expect(result, 'https://gutenberg.org/ebooks/1342');
+    expect(result!.link, 'https://gutenberg.org/ebooks/1342');
+    expect(result!.isShared, isFalse);
+
+    result = null;
+    await t.tap(find.text('go'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Share my file'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Add the book'));
+    await t.pumpAndSettle();
+    expect(result, isNull); // not without confirming
+    await t.ensureVisible(find.text('I\'m allowed to share this book'));
+    await t.tap(find.text('I\'m allowed to share this book'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Add the book'));
+    await t.pumpAndSettle();
+    expect(result!.isShared, isTrue);
   });
 
   testWidgets('the switch for the whole app is saved', (t) async {
