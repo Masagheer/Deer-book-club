@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:deer_bookclub_app/widgets/Fields/app_search_bar.dart';
+
 import '../models/reader_models.dart';
 import '../models/reader_settings.dart';
 import '../reader_config.dart';
@@ -65,7 +67,7 @@ class _ReaderSearchPageState extends State<ReaderSearchPage> {
     _debounce = Timer(const Duration(milliseconds: 300), () {
       if (mounted) _run(v);
     });
-    setState(() {}); // shows / hides the clear button
+    setState(() {}); // the line under the search bar counts the letters
   }
 
   @override
@@ -95,39 +97,14 @@ class _ReaderSearchPageState extends State<ReaderSearchPage> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Container(
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: p.text.withOpacity(0.08),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: TextField(
-                        controller: _controller,
-                        autofocus: widget.initialQuery.isEmpty,
-                        textInputAction: TextInputAction.search,
-                        cursorColor: ReaderConfig.accent,
-                        style:
-                            GoogleFonts.figtree(fontSize: 16, color: p.text),
-                        onChanged: _onChanged,
-                        onSubmitted: (v) => _run(v),
-                        decoration: InputDecoration(
-                          hintText: 'Search in book',
-                          hintStyle: GoogleFonts.figtree(color: p.muted),
-                          prefixIcon: Icon(Icons.search, color: p.muted),
-                          suffixIcon: _controller.text.isEmpty
-                              ? null
-                              : IconButton(
-                                  icon: Icon(Icons.cancel, color: p.muted),
-                                  onPressed: () {
-                                    _controller.clear();
-                                    _onChanged('');
-                                  },
-                                ),
-                          border: InputBorder.none,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
+                    child: AppSearchBar(
+                      controller: _controller,
+                      placeholder: 'Search in book',
+                      autofocus: widget.initialQuery.isEmpty,
+                      textColor: p.text,
+                      hintColor: p.muted,
+                      onChanged: _onChanged,
+                      onSubmitted: _run,
                     ),
                   ),
                   TextButton(

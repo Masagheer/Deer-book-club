@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/discovery_options.dart';
+import 'package:deer_bookclub_app/widgets/Fields/app_search_bar.dart';
 import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
@@ -107,7 +108,14 @@ class _OptionSheet extends StatefulWidget {
 }
 
 class _OptionSheetState extends State<_OptionSheet> {
+  final _search = TextEditingController();
   String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -148,22 +156,10 @@ class _OptionSheetState extends State<_OptionSheet> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22),
-              child: TextField(
+              child: AppSearchBar(
+                controller: _search,
+                placeholder: 'Search',
                 onChanged: (v) => setState(() => _query = v),
-                cursorColor: kBrandPink,
-                style: GoogleFonts.figtree(fontSize: 15),
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: 'Search',
-                  hintStyle: GoogleFonts.figtree(color: kHintGrey),
-                  prefixIcon: const Icon(Icons.search_rounded, color: kHintGrey),
-                  filled: true,
-                  fillColor: kPaleGrey,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
               ),
             ),
             const SizedBox(height: 8),
