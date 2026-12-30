@@ -38,7 +38,7 @@ class _CheckEmailPage extends State<CheckEmailPage> {
         }
       },
       onError: (error, stackTrace){
-        print("AUTH ERROR: ${error}");
+        debugPrint("AUTH ERROR: ${error}");
       }
     );
 

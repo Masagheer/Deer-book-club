@@ -16,6 +16,7 @@ class SettingsListPage extends StatelessWidget {
   final List<Widget>? children;
   final bool failed;
   final VoidCallback onRetry;
+  final String failedTitle;
 
   const SettingsListPage({
     super.key,
@@ -23,6 +24,7 @@ class SettingsListPage extends StatelessWidget {
     required this.children,
     required this.failed,
     required this.onRetry,
+    this.failedTitle = 'Couldn\'t load the settings',
   });
 
   @override
@@ -46,7 +48,7 @@ class SettingsListPage extends StatelessWidget {
                       [
                         failed
                             ? ClubListStatus(
-                                title: 'Couldn\'t load the settings',
+                                title: failedTitle,
                                 body: 'Check your connection and try again.',
                                 actionLabel: 'Try again',
                                 onAction: onRetry,

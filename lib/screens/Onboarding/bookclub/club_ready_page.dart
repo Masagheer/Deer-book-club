@@ -5,7 +5,7 @@ import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/screens/homepage.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
 import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
 import '../welcome_page.dart';
@@ -140,7 +140,7 @@ class _ClubReadyPageState extends State<ClubReadyPage>
                   ),
                 ),
               ),
-              AnimatedGradientButton(
+              GradientButton(
                 label: 'Go to my bookclub',
                 onPressed: () => goToClub(context, d.id!),
               ),

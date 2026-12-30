@@ -36,6 +36,8 @@
 			<array>
 				<string>deerbookclub</string>
 				<string>io.deerbookclub</string>
+				<!-- kGoogleIosClientId backwards: Google sign-in returns here -->
+				<string>com.googleusercontent.apps.716254964705-2mc53erjaobd6jmbraaobtqf49s19ti4</string>
 			</array>
 		</dict>
 	</array>

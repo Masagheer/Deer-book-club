@@ -5,7 +5,7 @@ import 'package:deer_bookclub_app/services/goodreads/goodreads_import_controller
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/widgets/Fields/app_search_bar.dart';
 import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/selectable_chip.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
@@ -234,7 +234,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          AnimatedGradientButton(
+                          GradientButton(
                             label: 'Add selected books to my library',
                             loading: _adding,
                             enabled: _ctrl.selectedCount > 0,
@@ -307,7 +307,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
               ),
             ),
             const SizedBox(height: 14),
-            AnimatedGradientButton(
+            GradientButton(
               label: 'Back to shelf',
               onPressed: () => Navigator.pop(ctx),
             ),
@@ -529,7 +529,7 @@ class _EditBookSheetState extends State<_EditBookSheet> {
               style: GoogleFonts.figtree(fontSize: 14, color: context.colors.textSoft),
             ),
             const SizedBox(height: 18),
-            AnimatedGradientButton(
+            GradientButton(
                 label: 'Remove book', onPressed: () => Navigator.pop(ctx, true)),
             PressableTextButton(label: 'Keep book', onPressed: () => Navigator.pop(ctx, false)),
           ],

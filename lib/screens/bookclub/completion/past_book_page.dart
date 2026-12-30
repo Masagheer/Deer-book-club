@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/epub_check.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/save_copy_sheet.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_copy_service.dart';
+import 'package:deer_bookclub_app/services/epub_service.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
@@ -30,8 +33,9 @@ class _PastBookPageState extends State<PastBookPage> {
   static const pink = Color(0xFFE74265);
 
   List<MemberResult> _results = [];
-  ({int stars, String review})? _mine;
+  int? _mine; // my stars
   bool _saved = false;
+  bool _withBook = false; // saving also keeps the club's file
   bool _checked = false; // looked for a saved copy on this phone
   bool _loading = true; // ratings and results, from the server
   bool _busy = false; // packing or opening a shared copy
@@ -55,6 +59,7 @@ class _PastBookPageState extends State<PastBookPage> {
         _saved = saved;
         _checked = true;
       });
+      if (!saved && past.canSaveCopy) _checkFile(id);
       final (results, mine) = await (
         BookCompletionService.loadResults(id, club,
             imported: past.source == 'imported', closedAt: past.completedAt),
@@ -73,15 +78,24 @@ class _PastBookPageState extends State<PastBookPage> {
     }
   }
 
+  Future<void> _checkFile(String id) async {
+    try {
+      final withBook = await SavedCopyService.savesBook(id);
+      if (mounted) setState(() => _withBook = withBook);
+    } catch (e) {
+      debugPrint('CHECK FILE ERROR: $e'); // only changes the wording
+    }
+  }
+
   Future<void> _editRating() async {
     final me = BookCompletionService.myId;
     final finished = _results.any((r) => r.userId == me && r.outcome == 'finished');
     final ok = await showRatingPage(
       context,
       past.book,
-      initialStars: _mine?.stars ?? 0,
-      initialReview: _mine?.review ?? '',
+      initialStars: _mine ?? 0,
       finished: finished,
+      prompted: false,
     );
     if (ok) _load();
   }
@@ -105,7 +119,7 @@ class _PastBookPageState extends State<PastBookPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(past.source == 'imported'
           ? 'This book was added without a file.'
-          : 'The shared copy was deleted. A member who saved one can share it with you.'),
+          : 'The shared copy was deleted. A member who saved one can share its comments with you.'),
     ));
   }
 
@@ -138,17 +152,53 @@ class _PastBookPageState extends State<PastBookPage> {
     if (path == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      await SavedCopyService.receive(past.book.id!, path);
+      try {
+        await SavedCopyService.receive(past.book.id!, path);
+      } on NeedsOwnCopy {
+        // the comments came without the book
+        final epub = await _askForEpub();
+        if (epub == null) return;
+        await SavedCopyService.receive(past.book.id!, path, epubPath: epub);
+      }
       if (!mounted) return;
       _say('Saved. It\'s on your phone now.');
       await _load();
     } catch (e) {
       debugPrint('RECEIVE COPY ERROR: $e');
       if (!mounted) return;
-      _say(e is WrongCopyException ? e.message : 'Could not open that file.');
+      _say(switch (e) {
+        WrongCopyException(:final message) => message,
+        EpubProblem(:final message) => message,
+        _ => 'Could not open that file.',
+      });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<String?> _askForEpub() async {
+    if (!mounted) return null;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Now choose your EPUB'),
+        content: const Text(
+            'That file has the comments, but not the book. Pick your own EPUB '
+            'of the same book to read them together.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Choose',
+                style: TextStyle(color: context.colors.accent)),
+          ),
+        ],
+      ),
+    );
+    return ok == true ? EpubService().pickEpubFile() : null;
   }
 
   Widget _stars(num value, double size) {
@@ -307,7 +357,7 @@ class _PastBookPageState extends State<PastBookPage> {
                             children: [
                               Text('Your rating  ',
                                   style: GoogleFonts.figtree(fontSize: 13)),
-                              if (_mine != null) _stars(_mine!.stars, 18),
+                              if (_mine != null) _stars(_mine!, 18),
                               TextButton(
                                 onPressed: _editRating,
                                 child: Text(
@@ -386,10 +436,10 @@ class _PastBookPageState extends State<PastBookPage> {
     } else if (past.canSaveCopy) {
       final d = past.cleanupAfter!;
       text =
-          'Save a copy with every comment, picture and GIF before ${d.day}/${d.month}/${d.year}. After that the shared copy is deleted.';
+          'Save ${_withBook ? 'the book with ' : ''}every comment, picture and GIF from the club before ${d.day}/${d.month}/${d.year}. After that they are deleted for everyone.';
     } else {
       text =
-          'The shared copy has been deleted. If a member shares their saved copy with you, open it here.';
+          'The shared copy has been deleted. If a member shares the comments they saved, open them here with your own EPUB.';
     }
 
     return Container(
@@ -412,21 +462,25 @@ class _PastBookPageState extends State<PastBookPage> {
                 FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: pink),
                   onPressed: _openCopy,
-                  child: Text(_saved ? 'Open saved copy' : 'Save a copy'),
+                  child: Text(_saved
+                      ? 'Open saved copy'
+                      : _withBook
+                          ? 'Save the book and comments'
+                          : 'Save the club\'s comments'),
                 ),
               if (_saved)
                 Builder(
                   builder: (button) => OutlinedButton(
                     style: _outlined,
                     onPressed: _busy ? null : () => _shareCopy(button),
-                    child: Text(_busy ? 'Packing...' : 'Share with members'),
+                    child: Text(_busy ? 'Packing...' : 'Share the comments'),
                   ),
                 )
               else if (!past.canSaveCopy)
                 OutlinedButton(
                   style: _outlined,
                   onPressed: _busy ? null : _receiveCopy,
-                  child: Text(_busy ? 'Opening...' : 'Open a shared copy'),
+                  child: Text(_busy ? 'Opening...' : 'Open shared comments'),
                 ),
             ],
           ),
@@ -480,18 +534,6 @@ class _PastBookPageState extends State<PastBookPage> {
                 if (r.stars != null) ...[
                   const SizedBox(height: 4),
                   _stars(r.stars!, 15),
-                ],
-                if ((r.review ?? '').trim().isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    r.review!,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.figtree(
-                        fontSize: 13,
-                        height: 1.35,
-                        color: context.colors.text.withOpacity(0.75)),
-                  ),
                 ],
               ],
             ),

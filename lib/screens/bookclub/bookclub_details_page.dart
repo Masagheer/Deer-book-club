@@ -13,8 +13,12 @@ import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/epub_check.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copy_page.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
+import 'book_source_page.dart';
 import 'bookclub_settings_page.dart';
 // import 'votes_page.dart';
 // import 'past_books.dart';
@@ -76,6 +80,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
   late final TabController _tabs = TabController(length: 3, vsync: this);
   int selectedIndex = 1;
   final EpubService _epubService = EpubService();
+
+  // the current book's file, and whether I added a copy of my own
+  BookAccess? _access;
+  bool _hasOwnCopy = false;
   final LocalStorageService _localStorage = LocalStorageService();
   bool isUploadingBook = false;
 
@@ -615,6 +623,30 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
   }
 
   /// Where everyone is in the current book (no row: they never opened it).
+  Future<void> _loadAccess(String bookId) async {
+    try {
+      final own = await OwnCopies.find(bookId) != null;
+      final access = await BookAccess.of(bookId);
+      if (!mounted || currentBook?.id != bookId) return;
+      setState(() {
+        _hasOwnCopy = own;
+        _access = access;
+      });
+    } catch (e) {
+      debugPrint('BOOK ACCESS ERROR: $e'); // offline: keep what's there
+    }
+  }
+
+  Future<void> _openOwnCopy(Book book) async {
+    final read = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => OwnCopyPage(book: book)),
+    );
+    if (!mounted) return;
+    _loadAccess(book.id!);
+    if (read == true) await _read(book);
+  }
+
   Future<void> _loadProgress(String? bookId) async {
     if (bookId == null) return;
     try {
@@ -949,8 +981,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       );
 
       setState(() {
+        if (currentBook?.id != currentBookToSave.id) _access = null;
         currentBook = currentBookToSave;
       });
+      _loadAccess(currentBookToSave.id!);
     } catch (e) {
       debugPrint('❌ FAILED TO LOAD CURRENT BOOK: $e');
     }
@@ -1095,6 +1129,17 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
 
       if (!mounted) return;
 
+      final ownCopies = (await OwnCopiesSetting.load()).on;
+      if (!mounted) return;
+      BookSource? source;
+      if (ownCopies) {
+        source = await Navigator.push<BookSource>(
+          context,
+          MaterialPageRoute(builder: (_) => const BookSourcePage()),
+        );
+        if (source == null || !mounted) return;
+      }
+
       setState(() {
         isUploadingBook = true;
       });
@@ -1102,6 +1147,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       final book = await _epubService.uploadBookToBookclub(
         bookclubId: widget.bookclubId,
         epubPath: pickedPath,
+        copyUrl: source?.link,
+        shared: source?.isShared ?? false,
       );
 
       if (!mounted) return;
@@ -1109,8 +1156,11 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       setState(() {
         currentBook = book;
         progress = {};
+        _access = null;
+        _hasOwnCopy = false;
         isUploadingBook = false;
       });
+      _loadAccess(book.id!);
     } catch (e) {
       debugPrint('Failed to upload book: $e');
 
@@ -1121,8 +1171,9 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to upload book.'),
+        SnackBar(
+          content: Text(
+              e is EpubProblem ? e.message : 'Failed to upload book.'),
         ),
       );
     }
@@ -1225,7 +1276,9 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       MaterialPageRoute(builder: (_) => EpubReaderPage(book: book)),
     );
     // coming back from the reader: refresh everyone's progress bars
-    if (mounted) _loadProgress(book.id);
+    if (!mounted) return;
+    _loadProgress(book.id);
+    _loadAccess(book.id!);
   }
 
   bool get _editing => _editingBook && canEdit && currentBook != null;
@@ -1252,6 +1305,33 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       _closeEditor();
     } else {
       Navigator.pop(context, bookclubWasUpdated);
+    }
+  }
+
+  /// Own copies or the club's file, and the link. Saved at once.
+  Future<void> _changeSource(Book book, BookAccess access) async {
+    final source = await Navigator.push<BookSource>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BookSourcePage(
+          shared: access.shared,
+          link: access.link ?? '',
+          buttonLabel: 'Save',
+        ),
+      ),
+    );
+    if (source == null || !mounted || !await _online()) return;
+    try {
+      await BookclubBookService().setSource(book.id!, source.link);
+      await _loadAccess(book.id!);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Saved.')));
+    } catch (e) {
+      debugPrint('BOOK SOURCE ERROR: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Couldn\'t save that. Please try again.')));
     }
   }
 
@@ -1466,6 +1546,15 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
               child: CurrentBookEditor(
                 key: ValueKey(book.id),
                 book: book,
+                source: switch (_access) {
+                  BookAccess(ownCopies: true) =>
+                    'Everyone adds their own copy. Change the link, or share the file if it\'s a free book.',
+                  // a book from before own copies can only stay shared
+                  BookAccess(shared: true, canCheck: true) =>
+                    'Your file is shared with the bookclub, because it\'s a free book.',
+                  _ => null,
+                },
+                onSource: () => _changeSource(book, _access!),
                 onSave: (title, cover) => _saveBook(book, title, cover),
                 onCancel: _closeEditor,
                 onChanged: (changed) => _bookEdits = changed,
@@ -1518,6 +1607,17 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
             ),
           ),
         ),
+        if (_hasOwnCopy || _access?.ownCopies == true)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(kClubSide, 0, kClubSide, 26),
+            sliver: SliverToBoxAdapter(
+              child: OwnCopyRow(
+                added: _hasOwnCopy,
+                needed: _access?.file == 'own',
+                onTap: () => _openOwnCopy(book),
+              ),
+            ),
+          ),
         if (others.isNotEmpty) ...[
           SliverToBoxAdapter(
             child: Padding(

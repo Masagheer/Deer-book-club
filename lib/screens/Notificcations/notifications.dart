@@ -21,6 +21,7 @@ import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart'; // o
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart'; // BookclubLeavePopup
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/screens/year_end/year_end_page.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // Map<String, Map<String, dynamic>> profilesById = {};
@@ -164,23 +165,9 @@ class _NotificationState extends State<NotificationPage> {
                       fontSize: 16, color: context.colors.textFaint),
                 ),
                 const SizedBox(height: 24),
-                GestureDetector(
-                  onTap: () => Navigator.pop(sheetContext, true),
-                  child: Container(
-                    width: double.infinity,
-                    height: 54,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      gradient: const LinearGradient(
-                          colors: [Color(0xFFE74265), Color(0xFFEE8095)]),
-                    ),
-                    child: Text('Clear all',
-                        style: GoogleFonts.figtree(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600)),
-                  ),
+                GradientButton(
+                  label: 'Clear all',
+                  onPressed: () => Navigator.pop(sheetContext, true),
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(sheetContext, false),
@@ -596,7 +583,7 @@ class _NotificationState extends State<NotificationPage> {
         title: n.title,
         paragraph: n.body,
         time: ago(n.createdAt),
-        firstAction: 'Save a copy',
+        firstAction: 'Save the comments',
         onFirstAction: () => openSaveCopy(n),
       );
     }

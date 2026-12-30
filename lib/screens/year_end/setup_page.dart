@@ -7,7 +7,7 @@ import 'package:deer_bookclub_app/screens/year_end/recap/recap_player.dart';
 import 'package:deer_bookclub_app/screens/year_end/recap/sample_recap.dart';
 import 'package:deer_bookclub_app/screens/year_end/year_end_scaffold.dart';
 import 'package:deer_bookclub_app/services/year_end_service.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart' show showNote;
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
@@ -325,7 +325,7 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
     return YearEndScaffold(
       title: 'Year-end setup',
       bottom: [
-        AnimatedGradientButton(
+        GradientButton(
           label: 'Save setup',
           loading: _busy,
           enabled: _scheduleOk,
@@ -467,7 +467,7 @@ class _AddQuestionDialogState extends State<_AddQuestionDialog> {
             ),
           ),
           const SizedBox(height: 6),
-          AnimatedGradientButton(
+          GradientButton(
             label: 'Add question',
             enabled: _text.text.trim().isNotEmpty,
             onPressed: _add,

@@ -13,6 +13,22 @@ class BookclubBookService {
 
   static const _coverBucket = 'bookclub-book-covers';
 
+  /// Changes how members get the book: from [link], each their own copy, or
+  /// the club's file when [link] is null, which has to be allowed.
+  Future<void> setSource(String bookId, String? link) async {
+    if (link != null) {
+      // first, so members always have somewhere to go
+      await _supabase
+          .from('bookclub_books')
+          .update({'copy_url': link})
+          .eq('id', bookId)
+          .select('id')
+          .single();
+    }
+    await _supabase.rpc('set_book_shared',
+        params: {'p_book': bookId, 'p_on': link == null});
+  }
+
   /// Saves the title and, when there is one, the new cover.
   Future<void> updateBook({
     required Book book,
@@ -41,7 +57,10 @@ class BookclubBookService {
       // .single() fails when the database didn't let us change the row
       await _supabase
           .from('bookclub_books')
-          .update({'title': title, if (url != null) 'cover_url': url})
+          .update({
+            'title': title,
+            if (url != null) 'cover_url': url,
+          })
           .eq('id', book.id!)
           .select('id')
           .single();

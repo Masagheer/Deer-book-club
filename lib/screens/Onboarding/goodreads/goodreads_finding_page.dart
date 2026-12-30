@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/goodreads_book.dart';
 import 'package:deer_bookclub_app/services/goodreads/goodreads_import_controller.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'goodreads_flow.dart';
@@ -238,7 +238,7 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          AnimatedGradientButton(
+                          GradientButton(
                             label: 'Check import result',
                             enabled: done,
                             onPressed: _showResult,

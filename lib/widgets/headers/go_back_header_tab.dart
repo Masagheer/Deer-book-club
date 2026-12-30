@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -29,6 +30,11 @@ class GoBackHeaderTab extends StatelessWidget {
   // The outer padding is reduced by the same amount, so nothing moves visually.
   static const double _hitPadH = 30; // horizontal extra hit area
   static const double _hitPadV = 14; // vertical extra hit area
+
+  /// Empty space a page needs on top, inside its SafeArea, so that this header
+  /// doesn't cover anything on phones with a short or a tall status bar.
+  static double room(BuildContext context) =>
+      math.max(60.0, 110.0 - MediaQuery.paddingOf(context).top);
 
   const GoBackHeaderTab({
     super.key,

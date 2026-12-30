@@ -3,12 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/services/social_links.dart';
 import 'package:deer_bookclub_app/services/social_links_service.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
-
-class _C {
-  _C._();
-  static const primary = Color(0xFFC52C4F);
-}
 
 // ================================================================
 // BADGE
@@ -139,21 +135,10 @@ class _PrimaryBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
-      child: FilledButton(
-        onPressed: enabled ? onPressed : null,
-        style: FilledButton.styleFrom(
-          backgroundColor: _C.primary,
-          disabledBackgroundColor: context.colors.blush,
-          foregroundColor: Colors.white,
-          disabledForegroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-        child: Text(label,
-            style: GoogleFonts.figtree(fontSize: 15, fontWeight: FontWeight.w600)),
-      ),
+    return GradientButton(
+      label: label,
+      enabled: enabled && onPressed != null,
+      onPressed: onPressed ?? () {},
     );
   }
 }
@@ -173,7 +158,7 @@ class _OutlineBtn extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: context.colors.ink,
           side: BorderSide(color: context.colors.inkLine),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: Text(label,
             style: GoogleFonts.figtree(fontSize: 15, fontWeight: FontWeight.w600)),
