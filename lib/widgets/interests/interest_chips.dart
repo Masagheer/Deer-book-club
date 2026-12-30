@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/interest_catalog.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/selectable_chip.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
@@ -289,7 +289,7 @@ class _MoreInterestsSheet extends StatelessWidget {
               ),
               child: ValueListenableBuilder<Set<String>>(
                 valueListenable: selection,
-                builder: (context, selected, _) => AnimatedGradientButton(
+                builder: (context, selected, _) => GradientButton(
                   label: selected.isEmpty
                       ? 'Done'
                       : 'Done · ${selected.length} picked',

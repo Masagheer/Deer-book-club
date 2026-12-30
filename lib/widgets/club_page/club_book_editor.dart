@@ -8,7 +8,7 @@ import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_cover.dart';
 import 'package:deer_bookclub_app/services/image_crop_service.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_book_tab.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_section.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
@@ -179,7 +179,7 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
                 errorMessage: _error,
               ),
               const SizedBox(height: 18),
-              AnimatedGradientButton(
+              GradientButton(
                 label: 'Save',
                 loading: _saving,
                 enabled: _changed && _error == null && !_saving,

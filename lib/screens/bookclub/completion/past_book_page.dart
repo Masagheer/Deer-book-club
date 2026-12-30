@@ -95,6 +95,7 @@ class _PastBookPageState extends State<PastBookPage> {
       past.book,
       initialStars: _mine ?? 0,
       finished: finished,
+      prompted: false,
     );
     if (ok) _load();
   }

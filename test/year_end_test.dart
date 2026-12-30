@@ -8,7 +8,7 @@ import 'package:deer_bookclub_app/screens/year_end/recap/sample_recap.dart';
 import 'package:deer_bookclub_app/screens/year_end/setup_page.dart';
 import 'package:deer_bookclub_app/screens/year_end/year_end_page.dart';
 import 'package:deer_bookclub_app/services/reading_time_service.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/year_end/year_end_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -119,8 +119,8 @@ void main() {
   }
 
   bool enabled(WidgetTester t, String label) => t
-      .widget<AnimatedGradientButton>(
-        find.widgetWithText(AnimatedGradientButton, label),
+      .widget<GradientButton>(
+        find.widgetWithText(GradientButton, label),
       )
       .enabled;
 

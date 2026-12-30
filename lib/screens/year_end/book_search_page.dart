@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/year_end.dart';
 import 'package:deer_bookclub_app/screens/year_end/year_end_scaffold.dart';
 import 'package:deer_bookclub_app/widgets/Fields/search_bar.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/year_end/book_cover.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
@@ -38,7 +38,7 @@ class _BookSearchPageState extends State<BookSearchPage> {
       title: 'Search books',
       scroll: false,
       bottom: [
-        AnimatedGradientButton(
+        GradientButton(
           label: 'Use selected book',
           enabled: _picked != null,
           onPressed: () =>

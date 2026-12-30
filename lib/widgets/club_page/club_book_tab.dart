@@ -7,7 +7,7 @@ import 'package:deer_bookclub_app/models/club_member.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_cover.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/cards/continue_reading_card.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
@@ -272,7 +272,7 @@ class NoCurrentBook extends StatelessWidget {
           ),
           if (upload != null && !uploading) ...[
             const SizedBox(height: 18),
-            AnimatedGradientButton(label: 'Upload a book', onPressed: upload),
+            GradientButton(label: 'Upload a book', onPressed: upload),
           ],
         ],
       ),

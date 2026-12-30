@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
@@ -120,7 +120,7 @@ class _ExportSheet extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AnimatedGradientButton(
+                GradientButton(
                   label: 'Got it',
                   onPressed: () => Navigator.of(context).pop(),
                 ),

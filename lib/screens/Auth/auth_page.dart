@@ -874,15 +874,15 @@ class _AuthPageState extends State<AuthPage>
                             ),
 
                             const Spacer(),
-                            SizedBox(height: g(16)),
+                            // the button never shrinks, so this gap gives the room
+                            SizedBox(height: g(16) - (1 - k) * 20),
 
                             _enter(
                               0.50,
                               0.88,
-                              AnimatedGradientButton(
+                              GradientButton(
                                 label: _isLogin ? 'Login' : 'Register',
                                 loading: _loading,
-                                height: controlH,
                                 onPressed: _submit,
                               ),
                             ),

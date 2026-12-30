@@ -7,6 +7,7 @@ import '../../epub_reader_page.dart';
 import '../copies/own_copies.dart';
 import '../copies/own_copy_page.dart';
 import 'saved_copy_service.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 Future<void> showSaveCopySheet(BuildContext context, Book book) {
@@ -162,10 +163,9 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
                 ),
               ),
               Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: pink),
+                child: GradientButton(
+                  label: 'Add my EPUB',
                   onPressed: _addCopy,
-                  child: const Text('Add my EPUB'),
                 ),
               ),
             ],
@@ -209,10 +209,9 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
                 ),
               ),
               Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: pink),
+                child: GradientButton(
+                  label: size.isEmpty ? 'Save' : 'Save ($size)',
                   onPressed: _save,
-                  child: Text(size.isEmpty ? 'Save' : 'Save ($size)'),
                 ),
               ),
             ],
@@ -257,8 +256,8 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
                 ),
               ),
               Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: pink),
+                child: GradientButton(
+                  label: 'Open now',
                   onPressed: () {
                     final nav = Navigator.of(context);
                     nav.pop();
@@ -267,7 +266,6 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
                           EpubReaderPage(book: widget.book, savedCopy: true),
                     ));
                   },
-                  child: const Text('Open now'),
                 ),
               ),
             ],
@@ -289,18 +287,16 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
               ),
               if (_prepared == null)
                 Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: pink),
+                  child: GradientButton(
+                    label: 'Try again',
                     onPressed: _prepare,
-                    child: const Text('Try again'),
                   ),
                 )
               else
                 Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: pink),
+                  child: GradientButton(
+                    label: 'Try again',
                     onPressed: _save,
-                    child: const Text('Try again'),
                   ),
                 ),
             ],

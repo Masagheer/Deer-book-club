@@ -18,7 +18,7 @@ class ConnectWithGoogle extends StatelessWidget{
       height: 50,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           gradient: LinearGradient(
             colors: [
               context.colors.softFill,

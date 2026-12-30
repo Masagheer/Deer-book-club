@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/club_draft.dart';
 import 'package:deer_bookclub_app/widgets/bookclub/club_links_editor.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
@@ -102,7 +102,7 @@ Future<bool?> showNoLinksSheet(BuildContext context) {
                   fontSize: 15, height: 1.45, color: context.colors.textSoft),
             ),
             const SizedBox(height: 22),
-            AnimatedGradientButton(
+            GradientButton(
               label: 'Add a link',
               onPressed: () => Navigator.pop(context, true),
             ),

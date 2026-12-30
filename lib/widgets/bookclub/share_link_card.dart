@@ -6,7 +6,7 @@ import 'package:deer_bookclub_app/models/club_draft.dart';
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/services/social_links.dart';
 import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
@@ -187,7 +187,7 @@ class _ShareLinkCardState extends State<ShareLinkCard> {
           ],
         ),
         const SizedBox(height: 18),
-        AnimatedGradientButton(label: 'Share invitation', onPressed: _share),
+        GradientButton(label: 'Share invitation', onPressed: _share),
         const SizedBox(height: 10),
         SecondaryButton(
           label: 'Send on WhatsApp',
