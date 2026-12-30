@@ -33,8 +33,9 @@ class _PastBookPageState extends State<PastBookPage> {
   static const pink = Color(0xFFE74265);
 
   List<MemberResult> _results = [];
-  ({int stars, String review})? _mine;
+  int? _mine; // my stars
   bool _saved = false;
+  bool _withBook = false; // saving also keeps the club's file
   bool _checked = false; // looked for a saved copy on this phone
   bool _loading = true; // ratings and results, from the server
   bool _busy = false; // packing or opening a shared copy
@@ -58,6 +59,7 @@ class _PastBookPageState extends State<PastBookPage> {
         _saved = saved;
         _checked = true;
       });
+      if (!saved && past.canSaveCopy) _checkFile(id);
       final (results, mine) = await (
         BookCompletionService.loadResults(id, club,
             imported: past.source == 'imported', closedAt: past.completedAt),
@@ -76,14 +78,22 @@ class _PastBookPageState extends State<PastBookPage> {
     }
   }
 
+  Future<void> _checkFile(String id) async {
+    try {
+      final withBook = await SavedCopyService.savesBook(id);
+      if (mounted) setState(() => _withBook = withBook);
+    } catch (e) {
+      debugPrint('CHECK FILE ERROR: $e'); // only changes the wording
+    }
+  }
+
   Future<void> _editRating() async {
     final me = BookCompletionService.myId;
     final finished = _results.any((r) => r.userId == me && r.outcome == 'finished');
     final ok = await showRatingPage(
       context,
       past.book,
-      initialStars: _mine?.stars ?? 0,
-      initialReview: _mine?.review ?? '',
+      initialStars: _mine ?? 0,
       finished: finished,
     );
     if (ok) _load();
@@ -346,7 +356,7 @@ class _PastBookPageState extends State<PastBookPage> {
                             children: [
                               Text('Your rating  ',
                                   style: GoogleFonts.figtree(fontSize: 13)),
-                              if (_mine != null) _stars(_mine!.stars, 18),
+                              if (_mine != null) _stars(_mine!, 18),
                               TextButton(
                                 onPressed: _editRating,
                                 child: Text(
@@ -425,7 +435,7 @@ class _PastBookPageState extends State<PastBookPage> {
     } else if (past.canSaveCopy) {
       final d = past.cleanupAfter!;
       text =
-          'Save a copy with every comment, picture and GIF before ${d.day}/${d.month}/${d.year}. After that the shared copy is deleted.';
+          'Save ${_withBook ? 'the book with ' : ''}every comment, picture and GIF from the club before ${d.day}/${d.month}/${d.year}. After that they are deleted for everyone.';
     } else {
       text =
           'The shared copy has been deleted. If a member shares the comments they saved, open them here with your own EPUB.';
@@ -451,7 +461,11 @@ class _PastBookPageState extends State<PastBookPage> {
                 FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: pink),
                   onPressed: _openCopy,
-                  child: Text(_saved ? 'Open saved copy' : 'Save a copy'),
+                  child: Text(_saved
+                      ? 'Open saved copy'
+                      : _withBook
+                          ? 'Save the book and comments'
+                          : 'Save the club\'s comments'),
                 ),
               if (_saved)
                 Builder(
@@ -519,18 +533,6 @@ class _PastBookPageState extends State<PastBookPage> {
                 if (r.stars != null) ...[
                   const SizedBox(height: 4),
                   _stars(r.stars!, 15),
-                ],
-                if ((r.review ?? '').trim().isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    r.review!,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.figtree(
-                        fontSize: 13,
-                        height: 1.35,
-                        color: context.colors.text.withOpacity(0.75)),
-                  ),
                 ],
               ],
             ),

@@ -594,7 +594,7 @@ class _NotificationState extends State<NotificationPage> {
         title: n.title,
         paragraph: n.body,
         time: ago(n.createdAt),
-        firstAction: 'Save a copy',
+        firstAction: 'Save the comments',
         onFirstAction: () => openSaveCopy(n),
       );
     }

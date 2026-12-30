@@ -12,7 +12,6 @@ Future<bool> showRatingPage(
   BuildContext context,
   Book book, {
   int initialStars = 0,
-  String initialReview = '',
   bool finished = true,
 }) async {
   final saved = await Navigator.of(context).push<bool>(
@@ -21,7 +20,6 @@ Future<bool> showRatingPage(
       builder: (_) => _RatingPage(
         book: book,
         initialStars: initialStars,
-        initialReview: initialReview,
         finished: finished,
       ),
     ),
@@ -32,13 +30,11 @@ Future<bool> showRatingPage(
 class _RatingPage extends StatefulWidget {
   final Book book;
   final int initialStars;
-  final String initialReview;
   final bool finished;
 
   const _RatingPage({
     required this.book,
     required this.initialStars,
-    required this.initialReview,
     required this.finished,
   });
 
@@ -50,15 +46,7 @@ class _RatingPageState extends State<_RatingPage> {
   static const pink = Color(0xFFE74265);
 
   late int _stars = widget.initialStars;
-  late final TextEditingController _review =
-      TextEditingController(text: widget.initialReview);
   bool _saving = false;
-
-  @override
-  void dispose() {
-    _review.dispose();
-    super.dispose();
-  }
 
   Future<void> _done() async {
     if (_stars == 0 || _saving) return;
@@ -67,7 +55,6 @@ class _RatingPageState extends State<_RatingPage> {
       await BookCompletionService.saveRating(
         book: widget.book,
         stars: _stars,
-        review: _review.text,
       );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -143,27 +130,6 @@ class _RatingPageState extends State<_RatingPage> {
                             ),
                           ),
                       ],
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _review,
-                      minLines: 5,
-                      maxLines: 8,
-                      maxLength: 2000,
-                      textCapitalization: TextCapitalization.sentences,
-                      cursorColor: context.colors.accent,
-                      decoration: InputDecoration(
-                        labelText: 'Book Review (Optional)',
-                        alignLabelWithHint: true,
-                        counterText: '',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: context.colors.accent),
-                        ),
-                      ),
                     ),
                     const SizedBox(height: 16),
                   ],
