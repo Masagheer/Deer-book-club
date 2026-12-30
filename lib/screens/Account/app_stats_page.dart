@@ -15,6 +15,24 @@ String _date(DateTime d) => '${d.day} ${_months[d.month - 1]}';
 String _count(int n, String one, [String? many]) =>
     '$n ${n == 1 ? one : many ?? '${one}s'}';
 
+/// "5 more than the 7 days before."
+String _change(int now, int before) => now == before
+    ? 'the same as the 7 days before'
+    : '${(now - before).abs()} ${now > before ? 'more' : 'fewer'} than the '
+        '7 days before';
+
+String _time(int minutes) =>
+    minutes < 60 ? '$minutes min' : '${(minutes / 60).round()} h';
+
+const _useNames = {
+  'read': 'Read a club book',
+  'commented': 'Wrote a comment',
+  'rated': 'Rated a book',
+  'invited': 'Invited someone to a bookclub',
+  'started_club': 'Started a bookclub',
+  'goodreads': 'Imported from Goodreads',
+};
+
 /// How many people use the app, how many stay, and what goes wrong. Only for
 /// the accounts in the app_admins table.
 class AppStatsPage extends StatefulWidget {
@@ -58,8 +76,34 @@ class _AppStatsPageState extends State<AppStatsPage> {
               ]),
               const SizedBox(height: 18),
               DailyPeopleChart(days: s.daily),
+              const SizedBox(height: 14),
+              _Text('In the last 7 days, ${_count(s.activeWeek, 'person', 'people')} '
+                  'opened it, ${_change(s.activeWeek, s.activeWeekBefore)}.'
+                  '${s.daysAWeek == null ? '' : ' They opened it on '
+                      '${s.daysAWeek} of the 7 days on average.'}'),
             ],
           ),
+        ),
+        _Section(
+          title: 'What people think',
+          note: 'People who opened the app on 5 days are asked for stars, at '
+              'most every 90 days. From the last 90 days.',
+          child: s.feedbackCount == 0
+              ? const _Text('No answers yet.')
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Numbers([
+                      (s.feedbackAverage!, 'stars out of 5'),
+                      (s.feedbackCount, s.feedbackCount == 1 ? 'answer' : 'answers'),
+                    ]),
+                    const SizedBox(height: 14),
+                    for (final (i, n) in s.feedbackStars.indexed)
+                      _StarRow(stars: 5 - i, people: n, all: s.feedbackCount),
+                    const SizedBox(height: 8),
+                    for (final n in s.notes) _Note(n),
+                  ],
+                ),
         ),
         _Section(
           title: 'Do people stay?',
@@ -104,7 +148,19 @@ class _AppStatsPageState extends State<AppStatsPage> {
           ),
         ),
         _Section(
+          title: 'What people do in it',
+          note: 'Of the ${_count(s.activeMonth, 'person', 'people')} who '
+              'opened the app in the last 30 days.',
+          child: Column(
+            children: [
+              for (final MapEntry(:key, value: label) in _useNames.entries)
+                _Line(label, s.uses[key] ?? 0),
+            ],
+          ),
+        ),
+        _Section(
           title: 'Accounts',
+          note: 'New in the last 7 days: ${_change(s.newWeek, s.newWeekBefore)}.',
           child: Column(
             children: [
               _Line('All accounts', s.accounts),
@@ -119,6 +175,10 @@ class _AppStatsPageState extends State<AppStatsPage> {
           title: 'Reading',
           child: Column(
             children: [
+              _Line('Time spent reading in the last 7 days', _time(s.minutesWeek)),
+              _Line('Time spent reading in the 7 days before', _time(s.minutesWeekBefore)),
+              _Line('Club books finished in the last 30 days', s.finishedMonth),
+              _Line('Club books dropped in the last 30 days', s.droppedMonth),
               _Line('People who read in the last 7 days', s.readersWeek),
               _Line('Bookclubs with reading or comments in the last 7 days',
                   s.clubsActiveWeek),
@@ -139,15 +199,25 @@ class _AppStatsPageState extends State<AppStatsPage> {
                       fontSize: 15, color: context.colors.text))
               : Column(children: [for (final e in s.errors) _ErrorRow(e)]),
         ),
+        if (s.versions.isNotEmpty)
+          _Section(
+            title: 'App versions',
+            note: 'Phones that used each version in the last 7 days. A new '
+                'version should break on fewer of them.',
+            child: Column(
+              children: [
+                for (final v in s.versions)
+                  _Line('Version ${v.version}',
+                      '${_count(v.phones, 'phone')}, ${v.broke} broke'),
+              ],
+            ),
+          ),
         _Section(
           title: 'Not counted here',
-          child: Text(
-            'When a phone closes the app because of a crash, or someone '
-            'uninstalls it, the app can\'t tell us. The stores can: look in '
-            'Play Console under Android vitals and Statistics, and in App '
-            'Store Connect under Analytics.',
-            style: GoogleFonts.figtree(
-                fontSize: 14, height: 1.45, color: context.colors.textSoft),
+          child: const _Text(
+            'Uninstalls, crashes that close the whole app, store ratings and '
+            'how many people saw the store page. Look for those in Play '
+            'Console and in App Store Connect.',
           ),
         ),
       ];
@@ -197,9 +267,79 @@ class _Section extends StatelessWidget {
       );
 }
 
+class _Text extends StatelessWidget {
+  final String text;
+  const _Text(this.text);
+
+  @override
+  Widget build(BuildContext context) => Text(text,
+      style: GoogleFonts.figtree(
+          fontSize: 14, height: 1.45, color: context.colors.textSoft));
+}
+
+/// How many people gave this many stars.
+class _StarRow extends StatelessWidget {
+  final int stars, people, all;
+  const _StarRow({required this.stars, required this.people, required this.all});
+
+  @override
+  Widget build(BuildContext context) {
+    final style =
+        GoogleFonts.figtree(fontSize: 14, color: context.colors.text);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(
+              width: 58,
+              child: Text(stars == 1 ? '1 star' : '$stars stars', style: style)),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: people / all,
+                minHeight: 8,
+                color: context.colors.accent,
+                backgroundColor: context.colors.track,
+              ),
+            ),
+          ),
+          SizedBox(
+              width: 34,
+              child: Text('$people', textAlign: TextAlign.end, style: style)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  final ({int stars, String message, String version, DateTime at}) note;
+  const _Note(this.note);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(note.message,
+                style: GoogleFonts.figtree(
+                    fontSize: 15, height: 1.4, color: context.colors.text)),
+            const SizedBox(height: 2),
+            Text(
+                '${_count(note.stars, 'star')}, ${_date(note.at)}, '
+                'version ${note.version}',
+                style: GoogleFonts.figtree(
+                    fontSize: 13, color: context.colors.textSoft)),
+          ],
+        ),
+      );
+}
+
 /// Big numbers next to each other.
 class _Numbers extends StatelessWidget {
-  final List<(int, String)> items;
+  final List<(num, String)> items;
   const _Numbers(this.items);
 
   @override
@@ -229,7 +369,7 @@ class _Numbers extends StatelessWidget {
 
 class _Line extends StatelessWidget {
   final String label;
-  final int value;
+  final Object value;
   const _Line(this.label, this.value);
 
   @override

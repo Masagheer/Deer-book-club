@@ -5,12 +5,15 @@ import 'package:deer_bookclub_app/screens/Account/account_settings.dart';
 import 'package:deer_bookclub_app/screens/Account/app_stats_page.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
 import 'package:deer_bookclub_app/services/app_usage.dart';
+import 'package:deer_bookclub_app/widgets/popups/app_feedback.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_backend.dart';
 
@@ -19,8 +22,8 @@ final _today = DateTime(2026, 12, 30);
 Map<String, dynamic> stats({bool empty = false}) => {
       'since': '2026-11-20',
       'active': empty
-          ? {'today': 0, 'week': 0, 'month': 0}
-          : {'today': 14, 'week': 31, 'month': 58},
+          ? {'today': 0, 'week': 0, 'week_before': 0, 'month': 0, 'days_a_week': null}
+          : {'today': 14, 'week': 31, 'week_before': 26, 'month': 58, 'days_a_week': 3.4},
       'daily': [
         for (var i = 29; i >= 0; i--)
           {
@@ -28,7 +31,7 @@ Map<String, dynamic> stats({bool empty = false}) => {
             'people': empty ? 0 : [6, 9, 8, 12, 17, 15, 14][(34 - i) % 7],
           },
       ],
-      'accounts': {'total': 74, 'week': 9, 'month': 33},
+      'accounts': {'total': 74, 'week': 9, 'week_before': 11, 'month': 33},
       'deleted_month': 2,
       'quiet': 11,
       'retention': [
@@ -45,6 +48,39 @@ Map<String, dynamic> stats({bool empty = false}) => {
       },
       'clubs': {'total': 12, 'active_week': 7},
       'readers_week': 22,
+      'uses': {
+        'read': 34, 'commented': 21, 'rated': 9, //
+        'invited': 6, 'started_club': 4, 'goodreads': 12,
+      },
+      'books_month': {'finished': 17, 'dropped': 5},
+      'reading_minutes': {'week': 2460, 'week_before': 2100},
+      'feedback': empty
+          ? {'count': 0, 'average': null, 'stars': [0, 0, 0, 0, 0], 'notes': []}
+          : {
+              'count': 18,
+              'average': 4.2,
+              'stars': [9, 5, 3, 0, 1],
+              'notes': [
+                {
+                  'stars': 5,
+                  'message': 'I love commenting on the same page as my friends',
+                  'version': '1.0.0+2',
+                  'at': '2026-12-28T10:00:00Z',
+                },
+                {
+                  'stars': 3,
+                  'message': 'It takes long to open a big book',
+                  'version': '1.0.0+1',
+                  'at': '2026-12-21T10:00:00Z',
+                },
+              ],
+            },
+      'versions': [
+        if (!empty) ...[
+          {'version': '1.0.0+2', 'phones': 29, 'broke': 0},
+          {'version': '1.0.0+1', 'phones': 7, 'broke': 2},
+        ],
+      ],
       'phones_week': empty ? 0 : 36,
       'phones_broke_week': empty ? 0 : 2,
       'errors': [
@@ -193,6 +229,13 @@ void main() {
         ]);
   });
 
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 4; i++) {
+      await t.runAsync(() => Future.delayed(const Duration(milliseconds: 20)));
+      await t.pump(const Duration(milliseconds: 300));
+    }
+  }
+
   Future<void> show(WidgetTester t, Widget page, {bool dark = false}) async {
     t.view.physicalSize = const Size(390 * 2, 844 * 2);
     t.view.devicePixelRatio = 2;
@@ -202,16 +245,16 @@ void main() {
       theme: dark ? AppTheme.dark : AppTheme.light,
       home: page,
     ));
-    for (var i = 0; i < 4; i++) {
-      await t.runAsync(() => Future.delayed(const Duration(milliseconds: 20)));
-      await t.pump(const Duration(milliseconds: 300));
-    }
+    await settle(t);
   }
 
   testWidgets('the stats page', (t) async {
     api.answers['app_stats'] = stats();
     await show(t, const AppStatsPage());
     expect(find.text('58'), findsOneWidget);
+    expect(find.textContaining('5 more than the 7 days before'), findsOneWidget);
+    expect(find.text('4.2'), findsOneWidget);
+    expect(find.text('29 phones, 0 broke'), findsOneWidget);
     expect(find.text('26 of 40'), findsOneWidget);
     expect(find.text('65%'), findsOneWidget);
     expect(find.text('Nobody joined that long ago yet'), findsOneWidget);
@@ -235,6 +278,7 @@ void main() {
   testWidgets('the stats page before anyone came', (t) async {
     api.answers['app_stats'] = stats(empty: true);
     await show(t, const AppStatsPage());
+    expect(find.text('No answers yet.'), findsOneWidget);
     expect(find.text('No new phones yet'), findsOneWidget);
     expect(find.text('No errors. Everything is working.'), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -245,6 +289,54 @@ void main() {
         http.Response('{"message":"not allowed"}', 400);
     await show(t, const AppStatsPage());
     expect(find.text('Couldn\'t load the stats'), findsOneWidget);
+  });
+
+  group('the question on the home page', () {
+    final page = Scaffold(body: Column(children: const [AppFeedbackCard()]));
+    final question = find.text('How do you like Deer Bookclub?');
+
+    testWidgets('is not there when it is not time', (t) async {
+      api.answers['should_ask_feedback'] = false;
+      await show(t, page);
+      expect(question, findsNothing);
+    });
+
+    testWidgets('sends stars and words, then goes away', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      api.answers['should_ask_feedback'] = true;
+      await show(t, page);
+      await t.tap(find.byTooltip('4 stars'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextFormField), 'More themes please');
+      api.answers['send_app_feedback'] =
+          http.Response('{"message":"down"}', 500);
+      await t.tap(find.text('Send'));
+      await settle(t);
+      expect(find.textContaining('Couldn\'t send that'), findsOneWidget);
+
+      api.answers.remove('send_app_feedback');
+      await t.tap(find.text('Send'));
+      await settle(t);
+      final sent = api.bodies('POST', 'send_app_feedback').last;
+      expect(sent['p_stars'], 4);
+      expect(sent['p_message'], 'More themes please');
+      expect(question, findsNothing);
+
+      // and it stays away, without asking the server again
+      await t.pumpWidget(const SizedBox());
+      await show(t, page);
+      expect(question, findsNothing);
+    });
+
+    testWidgets('can be closed', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      api.answers['should_ask_feedback'] = true;
+      await show(t, page);
+      await t.tap(find.byTooltip('Close'));
+      await settle(t);
+      expect(question, findsNothing);
+      expect(api.bodies('POST', 'send_app_feedback'), isEmpty);
+    });
   });
 
   testWidgets('only the owner has the row in settings', (t) async {
@@ -275,10 +367,27 @@ void main() {
               ..addFont(icons.readAsBytes().then((b) => b.buffer.asByteData())))
             .load();
       });
-      t.view.physicalSize = const Size(390 * 2, 1960 * 2);
+      t.view.physicalSize = const Size(390 * 2, 3150 * 2);
       await t.pumpAndSettle();
       await expectLater(find.byType(MaterialApp),
           matchesGoldenFile('$shots/stats-${dark ? 'dark' : 'light'}.png'));
+
+      api.answers['should_ask_feedback'] = true;
+      SharedPreferences.setMockInitialValues({});
+      await t.pumpWidget(const SizedBox());
+      await show(
+          t,
+          Builder(
+              builder: (context) => Scaffold(
+                  backgroundColor: context.colors.page,
+                  body: const Padding(
+                      padding: EdgeInsets.fromLTRB(24, 60, 24, 0),
+                      child: Column(children: [AppFeedbackCard()])))),
+          dark: dark);
+      await t.tap(find.byTooltip('4 stars'));
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp),
+          matchesGoldenFile('$shots/ask-${dark ? 'dark' : 'light'}.png'));
     }, skip: shots.isEmpty || !Directory(shots).existsSync());
   }
 }

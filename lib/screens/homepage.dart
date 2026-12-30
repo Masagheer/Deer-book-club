@@ -26,6 +26,7 @@ import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/streak_card.dart';
 import 'package:deer_bookclub_app/widgets/year_end/year_end_card.dart';
+import 'package:deer_bookclub_app/widgets/popups/app_feedback.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 import 'package:deer_bookclub_app/screens/edit_book_page.dart';
@@ -484,6 +485,7 @@ class _HomePageState extends State<HomePage> {
                         else ...[
                           const YearEndCards(
                               padding: EdgeInsets.only(bottom: 14)),
+                          const AppFeedbackCard(),
                           if (isLoadingBooks)
                             const Center(child: CircularProgressIndicator())
                           else if (books.isEmpty) ...[

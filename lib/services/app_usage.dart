@@ -24,6 +24,7 @@ class AppUsage with WidgetsBindingObserver {
 
   String? _install;
   String _version = 'unknown';
+  String get version => _version;
   final _seen = <String>{};
   final _waiting = <Map<String, dynamic>>[]; // found before _install was known
 
@@ -31,7 +32,7 @@ class AppUsage with WidgetsBindingObserver {
   bool _counted = false; // false until the server has heard about this opening
   DateTime? _leftAt;
 
-  static String get _platform => Platform.isAndroid
+  static String get platform => Platform.isAndroid
       ? 'android'
       : Platform.isIOS
           ? 'ios'
@@ -71,7 +72,7 @@ class AppUsage with WidgetsBindingObserver {
     'SocketException|Failed host lookup|TimeoutException|HandshakeException|'
     'ClientException|RetryableFetch|Connection (closed|reset|refused|timed out)|'
     'Network is unreachable|connection abort|'
-    'blocked_words|too_many_reports|invalid_credentials|'
+    'blocked_words|too_many_reports|too_many_feedback|invalid_credentials|'
     'Invalid login credentials|otp_expired|user_already_exists',
     caseSensitive: false,
   );
@@ -184,7 +185,7 @@ class AppUsage with WidgetsBindingObserver {
     try {
       await Supabase.instance.client.rpc(name, params: {
         'p_install': _install,
-        'p_platform': _platform,
+        'p_platform': platform,
         'p_version': _version,
         ...more,
       }).timeout(const Duration(seconds: 15));

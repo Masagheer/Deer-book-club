@@ -1,3 +1,4 @@
+import 'package:deer_bookclub_app/widgets/popups/app_feedback.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/popups/account_switch_sheet.dart';
 import 'package:flutter/material.dart';
@@ -270,6 +271,12 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
       SettingsGroup(
         title: 'Help',
         children: [
+          SettingsRow(
+            icon: Icons.star_border_rounded,
+            title: 'Rate the app',
+            description: 'Tell us what you like, and what could be better',
+            onTap: () => showAppFeedback(context),
+          ),
           SettingsRow(
             icon: Icons.flag_outlined,
             title: 'Report an issue',

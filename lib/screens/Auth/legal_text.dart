@@ -74,7 +74,8 @@ const List<LegalSection> kPrivacy = [
         'How the app is doing: the days your account opened it. Also, without '
         'your name or account, a random number for each installed copy of the '
         'app, its version, whether it is on Android or an iPhone or iPad, and '
-        'errors that happened in it.',
+        'errors that happened in it. If you rate the app inside it, your '
+        'stars and what you wrote.',
   ),
   (
     title: '2. Why we use it',
@@ -115,7 +116,8 @@ const List<LegalSection> kPrivacy = [
     title: '6. Deleting your data',
     body: 'Delete your account in Account Settings, or on our account deletion '
         'web page. This removes your profile, email, reading history, '
-        'comments, uploaded files, the days you opened the app and the '
+        'comments, uploaded files, your rating of the app, the days you '
+        'opened it and the '
         'bookclubs you own. We keep the dates the account was made and '
         'deleted, with nothing that says whose it was. Star ratings you '
         'gave stay in a club\'s average without your name. We keep reports '

@@ -50,14 +50,28 @@ create table public.app_departures (
   left_on date not null default current_date
 );
 
+-- What people say about the app when it asks them. Goes with their account.
+create table public.app_feedback (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  stars smallint not null check (stars between 1 and 5),
+  message text check (char_length(message) between 1 and 500),
+  platform text not null check (platform in ('android', 'ios', 'other')),
+  app_version text not null check (char_length(app_version) <= 40),
+  created_at timestamptz not null default now()
+);
+create index app_feedback_user_idx on public.app_feedback (user_id, created_at);
+create index app_feedback_created_idx on public.app_feedback (created_at);
+
 -- No policies: only the dashboard and the functions below can touch these.
 alter table public.app_admins enable row level security;
 alter table public.app_installs enable row level security;
 alter table public.app_days enable row level security;
 alter table public.app_errors enable row level security;
 alter table public.app_departures enable row level security;
+alter table public.app_feedback enable row level security;
 revoke all on public.app_admins, public.app_installs, public.app_days,
-  public.app_errors, public.app_departures from anon, authenticated;
+  public.app_errors, public.app_departures, public.app_feedback from anon, authenticated;
 
 create function public.count_departure()
 returns trigger language plpgsql security definer set search_path = public as $$
@@ -109,6 +123,29 @@ begin
           p_platform, left(p_version, 40));
 end $$;
 
+create function public.send_app_feedback(p_stars integer, p_message text,
+  p_platform text, p_version text)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_me uuid := auth.uid();
+begin
+  if v_me is null then raise exception 'not signed in'; end if;
+  if (select count(*) from app_feedback where user_id = v_me
+        and created_at > now() - interval '1 day') >= 5 then
+    raise exception 'too_many_feedback';
+  end if;
+  insert into app_feedback (user_id, stars, message, platform, app_version)
+  values (v_me, p_stars, left(nullif(btrim(p_message), ''), 500), p_platform,
+          left(p_version, 40));
+end $$;
+
+-- Only people who know the app (opened it on 5 days), at most every 90 days.
+create function public.should_ask_feedback()
+returns boolean language sql stable security definer set search_path = public as $$
+  select (select count(*) from app_days where user_id = auth.uid()) >= 5
+    and not exists (select 1 from app_feedback where user_id = auth.uid()
+                    and created_at > now() - interval '90 days');
+$$;
+
 -- ───────────────────────── for the owner ─────────────────────────
 
 create or replace function public.is_app_admin()
@@ -130,7 +167,12 @@ begin
     'active', (select jsonb_build_object(
         'today', count(distinct user_id) filter (where day = current_date),
         'week', count(distinct user_id) filter (where day > current_date - 7),
-        'month', count(distinct user_id))
+        'week_before', count(distinct user_id) filter (
+          where day between current_date - 13 and current_date - 7),
+        'month', count(distinct user_id),
+        -- on how many of the last 7 days someone who came opened it
+        'days_a_week', round(count(*) filter (where day > current_date - 7)::numeric
+          / nullif(count(distinct user_id) filter (where day > current_date - 7), 0), 1))
       from app_days where day > current_date - 30),
     'daily', (select jsonb_agg(jsonb_build_object('day', d::date, 'people',
         (select count(*) from app_days a where a.day = d::date)) order by d)
@@ -139,6 +181,8 @@ begin
     'accounts', (select jsonb_build_object(
         'total', count(*),
         'week', count(*) filter (where created_at::date > current_date - 7),
+        'week_before', count(*) filter (
+          where created_at::date between current_date - 13 and current_date - 7),
         'month', count(*) filter (where created_at::date > current_date - 30))
       from profiles),
     'deleted_month', (select count(*) from app_departures
@@ -184,6 +228,54 @@ begin
           union
           select t.bookclub_id from comments c join comment_threads t on t.id = c.thread_id
           where c.created_at::date > current_date - 7) a where bookclub_id is not null))),
+    -- how many people did each thing in the last 30 days
+    'uses', (select jsonb_build_object(
+        'read', (select count(distinct user_id) from user_reading_days
+          where day > current_date - 30),
+        'commented', (select count(distinct user_id) from comments
+          where created_at::date > current_date - 30),
+        'rated', (select count(distinct user_id) from book_ratings
+          where created_at::date > current_date - 30),
+        'invited', (select count(distinct inviter_id) from bookclub_invitations
+          where created_at::date > current_date - 30),
+        'started_club', (select count(distinct owner_id) from bookclubs
+          where created_at::date > current_date - 30),
+        'goodreads', (select count(distinct user_id) from user_books
+          where source = 'goodreads' and imported_at::date > current_date - 30))),
+    'books_month', (select jsonb_build_object(
+        'finished', count(*) filter (where finished_at::date > current_date - 30),
+        'dropped', count(*) filter (where finished_at is null
+          and dnf_at::date > current_date - 30))
+      from bookclub_book_progress),
+    'reading_minutes', (select jsonb_build_object(
+        'week', coalesce(sum(seconds) filter (where day > current_date - 7), 0) / 60,
+        'week_before', coalesce(sum(seconds) filter (where day <= current_date - 7), 0) / 60)
+      from reading_sessions where day > current_date - 14),
+
+    'feedback', (select jsonb_build_object(
+        'count', count(*), 'average', round(avg(stars), 1),
+        'stars', (select jsonb_agg((select count(*) from app_feedback f
+            where f.stars = n and f.created_at::date > current_date - 90) order by n desc)
+          from generate_series(1, 5) n),
+        'notes', (select coalesce(jsonb_agg(to_jsonb(f) order by f.at desc), '[]')
+          from (select stars, message, app_version as version, created_at as at
+                from app_feedback where message is not null
+                  and created_at::date > current_date - 90
+                order by created_at desc limit 20) f))
+      from app_feedback where created_at::date > current_date - 90),
+
+    -- did a new version break less than the one before?
+    'versions', (select coalesce(jsonb_agg(to_jsonb(v) order by v.newest desc), '[]')
+      from (select i.app_version as version, count(*) as phones,
+                   count(*) filter (where exists (select 1 from app_errors e
+                     where e.install_id = i.id and e.app_version = i.app_version
+                       and e.kind = 'uncaught'
+                       and e.created_at::date > current_date - 7)) as broke,
+                   max(i.first_seen) as newest
+            from app_installs i where i.last_seen::date > current_date - 7
+            group by i.app_version
+            order by count(*) desc limit 5) v),
+
     'readers_week', (select count(distinct user_id) from user_reading_days
       where day > current_date - 7),
 
@@ -215,10 +307,12 @@ end $$;
 revoke execute on function public.count_departure() from public, anon, authenticated;
 revoke execute on function public.app_opened(uuid, text, text),
   public.app_error(uuid, text, text, text, text, text),
+  public.send_app_feedback(integer, text, text, text), public.should_ask_feedback(),
   public.is_app_admin(), public.app_stats() from public, anon, authenticated;
 grant execute on function public.app_opened(uuid, text, text),
   public.app_error(uuid, text, text, text, text, text) to anon, authenticated;
-grant execute on function public.is_app_admin(), public.app_stats() to authenticated;
+grant execute on function public.send_app_feedback(integer, text, text, text),
+  public.should_ask_feedback(), public.is_app_admin(), public.app_stats() to authenticated;
 
 -- ───────────────────────── not kept forever ─────────────────────────
 
