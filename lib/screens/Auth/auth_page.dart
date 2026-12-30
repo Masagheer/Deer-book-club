@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:deer_bookclub_app/services/code_cooldown.dart';
 import 'auth_widgets.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/services/safety_service.dart';
@@ -66,6 +67,7 @@ class _AuthPageState extends State<AuthPage>
   late bool _isLogin = !widget.startOnRegister;
   bool _loading = false;
   bool _rememberMe = true;
+  String? _lastSignUp; // details of the last sign-up that sent a code
 
   String? _usernameError;
   String? _emailError;
@@ -388,7 +390,11 @@ class _AuthPageState extends State<AuthPage>
       if (msg.contains('not confirmed')) {
         // Signed up but never verified: send a fresh code and continue there
         try {
-          await _db.auth.resend(type: OtpType.signup, email: email);
+          await CodeCooldown.send(
+            OtpType.signup,
+            email,
+            () => _db.auth.resend(type: OtpType.signup, email: email),
+          );
         } catch (_) {}
         if (!mounted) return;
         Navigator.push(
@@ -413,6 +419,16 @@ class _AuthPageState extends State<AuthPage>
     }
   }
 
+  void _openVerifyEmail(String email) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            VerifyEmailPage(email: email, type: OtpType.signup),
+      ),
+    );
+  }
+
   Future<void> _register() async {
     if (_loading) return;
     FocusScope.of(context).unfocus();
@@ -429,6 +445,20 @@ class _AuthPageState extends State<AuthPage>
     final email = _emailCtrl.text.trim();
 
     try {
+      // Registering again also emails a code, so it keeps to the same wait.
+      final details = '$username\n$email\n${_passwordCtrl.text}';
+      final wait = await CodeCooldown.remaining(OtpType.signup, email);
+      if (!mounted) return;
+      if (wait > Duration.zero) {
+        if (details == _lastSignUp) {
+          _openVerifyEmail(email); // went back without changing anything
+        } else {
+          _snack('We just sent a code to this email. '
+              'Try again in ${(wait.inMilliseconds / 1000).ceil()} seconds.');
+        }
+        return;
+      }
+
       // Re-check right before signing up (the UI result may be old).
       final available = await _checkUsername(username);
       if (!mounted) return;
@@ -449,16 +479,14 @@ class _AuthPageState extends State<AuthPage>
         return;
       }
 
+      await CodeCooldown.start(OtpType.signup, email);
+      _lastSignUp = details;
+
       TextInput.finishAutofillContext();
       if (!mounted) return;
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              VerifyEmailPage(email: email, type: OtpType.signup),
-        ),
-      );
+      _openVerifyEmail(email);
     } on AuthException catch (e) {
+      await CodeCooldown.noteRefusal(OtpType.signup, email, e);
       if (!mounted) return;
       if (e is AuthRetryableFetchException) {
         _snack(_networkMsg);

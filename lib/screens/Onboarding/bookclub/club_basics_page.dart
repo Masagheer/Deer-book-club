@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/models/club_draft.dart';
-import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart'
-    show BookclubImagePicker;
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
-import 'package:deer_bookclub_app/widgets/Fields/animated_text_area.dart';
-import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
-import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
+import 'package:deer_bookclub_app/widgets/bookclub/club_basics_editor.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
 import 'create_club_flow.dart';
 
@@ -23,7 +19,6 @@ class ClubBasicsPage extends StatefulWidget {
 class _ClubBasicsPageState extends State<ClubBasicsPage> {
   late final _name = TextEditingController(text: widget.draft.name);
   late final _tagline = TextEditingController(text: widget.draft.tagline);
-  final _taglineFocus = FocusNode();
   String? _nameError;
   bool _busy = false;
 
@@ -37,7 +32,6 @@ class _ClubBasicsPageState extends State<ClubBasicsPage> {
   void dispose() {
     _name.dispose();
     _tagline.dispose();
-    _taglineFocus.dispose();
     super.dispose();
   }
 
@@ -94,28 +88,12 @@ class _ClubBasicsPageState extends State<ClubBasicsPage> {
       busy: _busy,
       onButton: _continue,
       children: [
-        BookclubImagePicker(
-          imageWidth: 136,
-          editIconWidth: 34,
+        ClubBasicsEditor(
           imageUrl: d.image?.path ?? d.imageUrl,
-          onImageSelected: (image) => d.image = image,
-        ),
-        const SizedBox(height: 28),
-        CustomInputField(
-          label: 'Bookclub name',
-          textController: _name,
-          enableError: _nameError != null,
-          errorMessage: _nameError,
-        ),
-        const SizedBox(height: 20),
-        const FieldLabel('Tagline (optional)'),
-        const SizedBox(height: 8),
-        AnimatedTextArea(
-          controller: _tagline,
-          focusNode: _taglineFocus,
-          hint: 'One line about your bookclub, like "Slow reads and strong tea"',
-          maxLength: BookclubService.taglineMaxLength,
-          height: 88,
+          name: _name,
+          tagline: _tagline,
+          nameError: _nameError,
+          onImage: (image) => d.image = image,
         ),
       ],
     );

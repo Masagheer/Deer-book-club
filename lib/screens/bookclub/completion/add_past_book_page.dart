@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:deer_bookclub_app/widgets/Fields/app_search_bar.dart';
+
 import 'book_completion_service.dart';
 import 'open_library_service.dart';
 
@@ -53,6 +55,7 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
     if (q.trim().length < 2) {
       setState(() {
         _results = [];
+        _loading = false;
         _error = null;
       });
       return;
@@ -63,13 +66,14 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
     });
     try {
       final list = await OpenLibraryService.search(q);
-      if (!mounted) return;
+      // The text changed while this was loading, so these are old results.
+      if (!mounted || q != _search.text) return;
       setState(() {
         _results = list;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || q != _search.text) return;
       setState(() {
         _loading = false;
         _error = 'Could not search. Check your connection.';
@@ -176,23 +180,12 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-          child: TextField(
+          child: AppSearchBar(
             controller: _search,
+            placeholder: 'Search by title or author',
             autofocus: true,
-            cursorColor: pink,
-            textInputAction: TextInputAction.search,
             onChanged: _onChanged,
             onSubmitted: _run,
-            decoration: InputDecoration(
-              hintText: 'Search by title or author',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: const Color(0xFFF4F1F1),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-            ),
           ),
         ),
         if (_loading) const LinearProgressIndicator(color: pink, minHeight: 2),

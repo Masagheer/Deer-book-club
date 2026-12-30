@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'set_new_password_page.dart';
+import 'package:deer_bookclub_app/services/code_cooldown.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/profile_setup_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
 import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
@@ -35,7 +36,9 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
   bool _loading = false;
   bool _verified = false; // true once OTP succeeded: no second verify / popup
   bool _navigated = false; // popup actions navigate exactly once
-  int _secondsLeft = 60;
+  bool _resending = false; // one request at a time, however fast they tap
+  DateTime? _resendAt; // null until the saved wait has been read
+  int _secondsLeft = CodeCooldown.wait.inSeconds;
   Timer? _timer;
 
   @override
@@ -51,20 +54,27 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
     super.dispose();
   }
 
-  void _startTimer() {
+  /// Counts down whatever is left of the saved wait for this email, so
+  /// reopening the page carries on from where it was.
+  Future<void> _startTimer() async {
+    final left = await CodeCooldown.remaining(widget.type, widget.email);
+    if (!mounted) return;
     _timer?.cancel();
-    setState(() => _secondsLeft = 60);
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) {
-        t.cancel();
-        return;
-      }
-      if (_secondsLeft <= 1) {
-        t.cancel();
-      }
-      setState(() => _secondsLeft--);
-    });
+    _resendAt = CodeCooldown.now.add(left);
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _tick();
   }
+
+  // Reads the clock instead of counting ticks: ticks stop while the app is in
+  // the background, which is where people go to find the code.
+  void _tick() {
+    final ms = _resendAt!.difference(CodeCooldown.now).inMilliseconds;
+    final left = ms <= 0 ? 0 : (ms / 1000).ceil();
+    if (left == 0) _timer?.cancel();
+    setState(() => _secondsLeft = left);
+  }
+
+  bool get _canResend => _secondsLeft == 0 && !_resending;
 
   String get _timerText =>
       '${_secondsLeft ~/ 60}:${(_secondsLeft % 60).toString().padLeft(2, '0')}';
@@ -144,17 +154,27 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
   }
 
   Future<void> _resend() async {
-    if (_secondsLeft > 0) return;
+    if (!_canResend) return;
+    setState(() => _resending = true);
     try {
-      if (widget.type == OtpType.signup) {
-        await _supabase.auth.resend(type: OtpType.signup, email: widget.email);
-      } else {
-        await _supabase.auth.resetPasswordForEmail(widget.email);
-      }
-      _startTimer();
-      _showMessage('A new code was sent.');
+      final sent = await CodeCooldown.send(widget.type, widget.email, () async {
+        if (widget.type == OtpType.signup) {
+          await _supabase.auth
+              .resend(type: OtpType.signup, email: widget.email);
+        } else {
+          await _supabase.auth.resetPasswordForEmail(widget.email);
+        }
+      });
+      if (sent) _showMessage('A new code was sent.');
     } on AuthException catch (e) {
-      _showMessage(e.message);
+      _showMessage(CodeCooldown.isRefusal(e)
+          ? 'Too many codes requested. Please wait a little.'
+          : e.message);
+    } catch (_) {
+      _showMessage('Something went wrong. Please try again.');
+    } finally {
+      await _startTimer();
+      if (mounted) setState(() => _resending = false);
     }
   }
 
@@ -208,6 +228,7 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
                   child: PinCodeTextField(
                     appContext: context,
                     controller: _pinController,
+                    autoDisposeControllers: false, // dispose() above does it
                     length: 6,
                     keyboardType: TextInputType.number,
                     animationType: AnimationType.none,
@@ -250,13 +271,13 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                     child: Text(
-                      "Resend Code",
+                      _resending ? "Sending..." : "Resend Code",
                       style: GoogleFonts.figtree(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: _secondsLeft > 0
-                            ? Colors.grey
-                            : const Color(0xFFE83E63),
+                        color: _canResend
+                            ? const Color(0xFFE83E63)
+                            : Colors.grey,
                       ),
                     ),
                   ),

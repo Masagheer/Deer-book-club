@@ -15,6 +15,14 @@ class ClubAccess {
         approvalRequired: approvalRequired ?? this.approvalRequired,
       );
 
+  String get label => isPrivate
+      ? (approvalRequired
+          ? 'Private, with approval'
+          : 'Private, anyone with the link')
+      : (approvalRequired
+          ? 'Public, with approval'
+          : 'Public, open to everyone');
+
   @override
   bool operator ==(Object other) =>
       other is ClubAccess &&

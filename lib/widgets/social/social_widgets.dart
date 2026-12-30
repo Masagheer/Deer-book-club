@@ -41,68 +41,6 @@ class SocialBadge extends StatelessWidget {
 }
 
 // ================================================================
-// ENTRY CARD (on the details page)
-// ================================================================
-
-class SocialEntryCard extends StatelessWidget {
-  final List<SocialLink> links;
-  final VoidCallback onTap;
-  const SocialEntryCard({super.key, required this.links, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final has = links.isNotEmpty;
-    final count = '${links.length} ${links.length == 1 ? 'link' : 'links'}';
-
-    return Material(
-      color: _C.cream,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: const BorderSide(color: _C.blush),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          child: Row(
-            children: [
-              if (has)
-                for (final l in links.take(2)) ...[
-                  SocialBadge(info: l.info),
-                  const SizedBox(width: 10),
-                ]
-              else ...[
-                SocialBadge(info: SocialLinks.info(SocialPlatform.other)),
-                const SizedBox(width: 10),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Social media',
-                        style: GoogleFonts.figtree(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: _C.ink)),
-                    Text(has ? count : 'No links yet',
-                        style: GoogleFonts.figtree(fontSize: 13, color: _C.ink600)),
-                  ],
-                ),
-              ),
-              Text(has ? 'View all links' : 'View socials',
-                  style: GoogleFonts.figtree(fontSize: 13, color: _C.primary)),
-              const SizedBox(width: 3),
-              const Icon(Icons.chevron_right_rounded, size: 16, color: _C.primary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ================================================================
 // SHARED PIECES
 // ================================================================
 

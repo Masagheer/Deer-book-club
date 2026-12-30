@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'verify_email_page.dart';
+import 'package:deer_bookclub_app/services/code_cooldown.dart';
 import 'package:deer_bookclub_app/widgets/buttons/go_back_button.dart';
 import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
@@ -43,10 +44,14 @@ class _ForgetPasswordState extends State<ForgetPassword> {
   }
 
   Future<bool> resetPassword() async {
+    final email = emailController.text.trim();
     try {
-      // Sends the 6-digit code (needs {{ .Token }} in the Reset Password template)
-      await Supabase.instance.client.auth.resetPasswordForEmail(
-        emailController.text.trim(),
+      // Sends the 6-digit code (needs {{ .Token }} in the Reset Password template).
+      // Asked again too soon, it sends nothing and the last code still works.
+      await CodeCooldown.send(
+        OtpType.recovery,
+        email,
+        () => Supabase.instance.client.auth.resetPasswordForEmail(email),
       );
       return true;
     } on AuthException catch (e) {
