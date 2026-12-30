@@ -1,24 +1,14 @@
-import 'dart:io';
 import 'package:deer_bookclub_app/services/format_date.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'create_new_bookclub.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 // import 'package:table_calendar/table_calendar.dart';
-import 'bookclubs_page.dart';
-import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
-import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
-import 'package:deer_bookclub_app/widgets/Fields/checkbox.dart';
-import 'package:deer_bookclub_app/widgets/tiles/settings_list_item.dart';
-import 'package:deer_bookclub_app/widgets/buttons/collapsible.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
-import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
-import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
@@ -29,14 +19,24 @@ import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/screens/year_end/setup_page.dart';
-import 'package:deer_bookclub_app/services/image_cache.dart';
-// import 'package:deer_bookclub_app/widgets/social/social_links_editor.dart';
+import 'package:deer_bookclub_app/models/club_draft.dart';
+import 'package:deer_bookclub_app/models/discovery_options.dart';
+import 'package:deer_bookclub_app/services/bookclub_service.dart';
+import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
+import 'package:deer_bookclub_app/widgets/bookclub/club_list_status.dart';
+import 'package:deer_bookclub_app/widgets/settings/settings_group.dart';
 
-class BookclubSettingsPage extends StatefulWidget{
+/// The list of everything that can be changed about a club. Each row shows what
+/// it is set to now and opens its own page.
+class BookclubSettingsPage extends StatefulWidget {
   final String bookclubId;
+
+  /// Runs after something was changed on one of the pages.
+  final VoidCallback? onChanged;
 
   const BookclubSettingsPage({
     required this.bookclubId,
+    this.onChanged,
     super.key,
   });
 
@@ -44,797 +44,285 @@ class BookclubSettingsPage extends StatefulWidget{
   State<BookclubSettingsPage> createState() => _BookclubSettingsPage();
 }
 
-class _BookclubSettingsPage extends State<BookclubSettingsPage>{
-  final LocalStorageService _localStorage = LocalStorageService();
-
-  bool isSaving = false;
-  bool rulesMissing = false; // rules are on but there's no real rule
-  int ruleCount = 1;
-  static const int maxRules = 7;
-  int pendingRequestCount = 0;
-
-  bool changesDetected = false;
-  bool isLoadingBookclub = true;
-
-  final nameController = TextEditingController();
-  final bioController = TextEditingController();
-
-  String? originalName;
-  String? originalBio;
-  String? bookclubImageUrl;
-  bool? originalRulesEnabled;
-  
-  File? selectedBookclubImage;
-  String? originalImageUrl;
-
-  bool? rulesEnabled;
-
-  // rules list
-  List<String> rules = [];
-  List<String> originalRules = [];
-  List<bool> ruleValidation = [];
-  List<TextEditingController> ruleControllers = [];
-
-  // social media links
-  // List<String> socialLinks = [];
-  // List<String> originalSocialLinks = [];
-  // bool socialInvalid = false;
-
-  String? nameError;
+class _BookclubSettingsPage extends State<BookclubSettingsPage> {
+  Map<String, dynamic>? _club;
+  ({int links, int books, int members})? _counts;
+  int _pending = 0;
+  bool _failed = false;
 
   @override
   void initState() {
     super.initState();
-    loadPendingCount();
-
-    nameController.addListener(_checkForChanges);
-    bioController.addListener(_checkForChanges);
-
-    loadBookclub();
+    _load();
   }
 
-  Future<void> loadPendingCount() async {
+  Future<void> _load() async {
+    if (_failed) setState(() => _failed = false);
+    _loadCounts();
+    _loadPending();
     try {
-      final rows = await Supabase.instance.client.rpc(
-        'get_pending_join_requests',
-        params: {'p_bookclub_id': widget.bookclubId},
-      );
-      if (!mounted) return;
-      setState(() => pendingRequestCount = (rows as List).length);
-    } catch (error) {
-      debugPrint('PENDING COUNT ERROR: $error');
-    }
-  }
-
-  String? _validateName(String value) {
-    final t = value.trim();
-    if (t.isEmpty) return 'Bookclub name must not be empty';
-    if (t.length > 40) return 'Bookclub name must be 40 characters or less';
-    return null;
-  }
-
-  void _checkForChanges() {
-    // nothing loaded yet, so there is nothing to compare against
-    if (isLoadingBookclub || originalName == null) return;
-
-    final currentName = nameController.text.trim();
-    final currentBio = bioController.text.trim();
-    final error = _validateName(currentName);
-
-    final currentRules = rules
-        .map((r) => r.trim())
-        .where((r) => r.isNotEmpty)
-        .toList();
-
-    final rulesChanged = !listEquals(currentRules, originalRules);
-
-    // only care about rule problems while rules are switched on
-    final missing = rulesEnabled == true && currentRules.isEmpty;
-    final hasRuleValidationError =
-        rulesEnabled == true && ruleValidation.contains(false);
-
-    final newChangesDetected =
-        currentName != originalName ||
-        currentBio != originalBio ||
-        rulesChanged ||
-        rulesEnabled != originalRulesEnabled ||
-        selectedBookclubImage != null;
-
-    final finalChangesDetected =
-        newChangesDetected && !hasRuleValidationError && !missing && error == null;
-
-    if (changesDetected != finalChangesDetected ||
-        nameError != error ||
-        rulesMissing != missing) {
-      setState(() {
-        changesDetected = finalChangesDetected;
-        nameError = error;
-        rulesMissing = missing;
-      });
-    }
-  }
-
-  Future<void> loadBookclub() async {
-    try {
-      final bookclub = await Supabase.instance.client
-          .from('bookclubs')
-          .select('name, bio, image_url, rules_enabled, rules')
-          .eq('id', widget.bookclubId)
-          .single();
-
-      final loadedName = bookclub['name'] as String? ?? '';
-      final loadedBio = bookclub['bio'] as String? ?? '';
-      final loadedImageUrl = bookclub['image_url'] as String?;
-      final loadedRulesEnabled = bookclub['rules_enabled'] as bool?;
-      final loadedRules = List<String>.from(bookclub['rules'] ?? []);
-
-      print('BOOKCLUB LOADED: $bookclub');
-
-      originalName = loadedName;
-      originalBio = loadedBio;
-      originalImageUrl = _cacheBust(loadedImageUrl);
-      originalRulesEnabled = loadedRulesEnabled;
-
-      originalRules = List<String>.from(loadedRules);
-      rules = List<String>.from(loadedRules);
-
-      ruleControllers = rules
-          .map((rule) => TextEditingController(text: rule))
-          .toList();
-
-      ruleValidation = List.generate(rules.length, (_) => true);
-
-      selectedBookclubImage = null;
-
-      // prefill the fields; the checkmark stays hidden until something changes
-      nameController.text = loadedName;
-      bioController.text = loadedBio;
-
-      bookclubImageUrl = loadedImageUrl;
-      rulesEnabled = loadedRulesEnabled;
-
-      if (mounted) {
-        setState(() {
-          changesDetected = false;
-          isLoadingBookclub = false;
-        });
-      }
-    } catch (error) {
-      print('BOOKCLUB LOAD ERROR: $error');
-
-      if (mounted) {
-        setState(() => isLoadingBookclub = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not load the bookclub.')),
-        );
-      }
-    }
-  }
-
-  Future<void> _deleteOldBookclubImage(String? oldUrl) async {
-    if (oldUrl == null || oldUrl.isEmpty) return;
-
-    const marker = '/object/public/bookclub-images/';
-    final index = oldUrl.indexOf(marker);
-    if (index == -1) return;
-
-    final oldPath = Uri.decodeComponent(
-      oldUrl.substring(index + marker.length).split('?').first,
-    );
-
-    try {
-      final removed = await Supabase.instance.client.storage
-          .from('bookclub-images')
-          .remove([oldPath]);
-      debugPrint('OLD BOOKCLUB IMAGE REMOVED: ${removed.length}');
+      final club = await BookclubService.loadSettings(widget.bookclubId);
+      if (mounted) setState(() => _club = club);
     } catch (e) {
-      debugPrint('OLD BOOKCLUB IMAGE DELETE ERROR: $e');
+      debugPrint('BOOKCLUB SETTINGS LOAD ERROR: $e');
+      if (mounted) setState(() => _failed = true);
     }
   }
 
-  Future<void> _evictFromImageCache(
-    String? oldUrl,
-    String? oldDisplayedUrl,
-  ) async {
-    // Old network image (raw url + the ?v=... one the page displays)
-    for (final url in {oldUrl, oldDisplayedUrl}) {
-      if (url != null && url.isNotEmpty) {
-        await evictNetImage(url);
-      }
-    }
-
-    // Local copy: it's overwritten at the same file path, so Flutter would
-    // keep showing the old decoded image until it's evicted
-    final localPath =
-        await _localStorage.getBookclubImagePath(widget.bookclubId);
-    if (localPath != null) {
-      await FileImage(File(localPath)).evict();
-    }
-  }
-
-  Future<void> _saveChanges() async {
-    if (isSaving) return;
-    setState(() => isSaving = true);
-
+  Future<void> _loadCounts() async {
     try {
-      final online = await NetworkGuard.ensureOnline(
-        context,
-        message: 'You\'re not connected to the internet.',
-      );
-      if (!online) return;
-      if (_validateName(nameController.text) != null) return;
-
-      // Remember the OLD image before anything overwrites these
-      final oldImageUrl = bookclubImageUrl;      // raw url from the database
-      final oldDisplayedUrl = originalImageUrl;  // same image with ?v=...
-
-      final cleanRules = rules.map((r) => r.trim()).where((r) => r.isNotEmpty).toList();
-      if (rulesEnabled == true && cleanRules.isEmpty) return; // safety net
-
-      final updates = {
-        'name': nameController.text.trim(),
-        'bio': bioController.text.trim(),
-        'rules_enabled': rulesEnabled,
-        'rules': cleanRules,
-        // 'social_links': socialLinks,
-      };
-
-      String? imageUrl;
-
-      if (selectedBookclubImage != null) {
-        // Same path every time, so a save overwrites instead of piling up files
-        final filePath = '${widget.bookclubId}/cover.jpg';
-
-        await Supabase.instance.client.storage
-            .from('bookclub-images')
-            .upload(
-              filePath,
-              selectedBookclubImage!,
-              fileOptions: const FileOptions(
-                contentType: 'image/jpeg',
-                cacheControl: '604800', // a week: a new picture gets a new URL
-                upsert: true,
-              ),
-            );
-
-        final baseUrl = Supabase.instance.client.storage
-            .from('bookclub-images')
-            .getPublicUrl(filePath);
-
-        // The path never changes, so the URL must, or other devices/CDN show the old image
-        imageUrl = '$baseUrl?v=${DateTime.now().millisecondsSinceEpoch}';
-
-        updates['image_url'] = imageUrl;
-      }
-
-      print('SAVING BOOKCLUB: $updates');
-
-      await Supabase.instance.client
-          .from('bookclubs')
-          .update(updates)
-          .eq('id', widget.bookclubId);
-
-      print('BOOKCLUB SAVED');
-
-      final savedBookclub = {
-        'id': widget.bookclubId,
-        'name': nameController.text.trim(),
-        'bio': bioController.text.trim(),
-        'image_url': imageUrl ?? bookclubImageUrl ?? '',
-        'owner_id': '',
-        'created_at': DateTime.now().toIso8601String(),
-        'rules_enabled': rulesEnabled ?? false,
-        // 'rules': rules,
-        'rules': cleanRules,
-        'member_count': 0,
-        'can_edit': true,
-      };
-
-      await _localStorage.saveBookclub(widget.bookclubId, savedBookclub);
-
-      if (selectedBookclubImage != null) {
-        await _localStorage.saveBookclubImage(
-          widget.bookclubId,
-          selectedBookclubImage!,
-        );
-
-        // No deleting from Storage anymore, the file was overwritten.
-        // Just clear the old image from Flutter's cache.
-        await _evictFromImageCache(oldImageUrl, oldDisplayedUrl);
-      }
-
-      if (!mounted) return;
-
-      setState(() {
-        originalName = nameController.text.trim();
-        originalBio = bioController.text.trim();
-        if (imageUrl != null) {
-          bookclubImageUrl = imageUrl;
-          originalImageUrl = imageUrl; // already has ?v=, no need to bust again
-        }
-        originalRulesEnabled = rulesEnabled;
-        selectedBookclubImage = null;
-        changesDetected = false;
-        originalRules = cleanRules;
-      });
-
-      Navigator.pop(context, 'updated');
-    } on StorageException catch (error) {
-      debugPrint('Failed to upload bookclub image: ${error.message}');
-    } on PostgrestException catch (error) {
-      debugPrint('Failed to save bookclub: ${error.message}');
-    } catch (error) {
-      debugPrint('ERROR SAVING BOOKCLUB: $error');
-    } finally {
-      if (mounted) setState(() => isSaving = false);
+      final counts = await BookclubService.loadCounts(widget.bookclubId);
+      if (mounted) setState(() => _counts = counts);
+    } catch (e) {
+      debugPrint('BOOKCLUB COUNTS ERROR: $e'); // the rows just show no number
     }
   }
 
-  // Future<void> deleteBookclub(String bookclubId) async {
-  //   final online = await NetworkGuard.ensureOnline(context, message: 'You\'re not connected to the internet.');
-  //   if (!online) {
-  //     return;
-  //   }
-
-  //   final response = await Supabase.instance.client.functions.invoke(
-  //     'delete-bookclub',
-  //     body: {
-  //       'bookclubId': bookclubId,
-  //     },
-  //   );
-
-  //   if (response.status != 200) {
-  //     throw Exception(
-  //       response.data?['error'] ?? 'Failed to delete bookclub',
-  //     );
-  //   }
-
-  //   await _localStorage.deleteBookclub(bookclubId);
-
-  //   if (!mounted) return;
-  // }
-
-  String _cacheBust(String? url) {
-    if (url == null || url.isEmpty) return url ?? '';
-
-    final separator = url.contains('?') ? '&' : '?';
-    return '$url${separator}v=${DateTime.now().millisecondsSinceEpoch}';
+  Future<void> _loadPending() async {
+    try {
+      final rows = await JoinRequestService.pending(widget.bookclubId);
+      if (mounted) setState(() => _pending = rows.length);
+    } catch (e) {
+      debugPrint('PENDING COUNT ERROR: $e');
+    }
   }
 
-  // ================================================================
-  // DELETE BOOKCLUB POPUP
-  // ================================================================
+  /// Opens a page. Form pages close with true after saving; [always] is for
+  /// pages that save as you go.
+  Future<void> _open(Widget page, {bool always = false}) async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => page),
+    );
+    if (saved != true && !always) return;
+    widget.onChanged?.call();
+    if (mounted) await _load();
+  }
 
-  // void showDeleteBookclubPopup(BuildContext context) {
-    
-  //   showModalBottomSheet(
-  //     context: context,
-  //     backgroundColor: Colors.transparent,
-  //     isScrollControlled: true,
-  //     builder: (context) {
-  //       return BookclubLeavePopup(
-  //         imageUrl: bookclubImageUrl,
-  //         question:
-  //             "Are you sure you wanna delete this bookclub?",
-  //         firstButtonText: "Delete Bookclub",
-  //         secondButtonText: "Cancel",
-  //         firstButtonOnPressed: () async {
-  //           try{
-  //             await deleteBookclub(widget.bookclubId);
-  //             Navigator.push(context, MaterialPageRoute(builder: ((context) => BookclubPage())));
-  //           } catch (error){
-  //             debugPrint('failed to delete bookclub because of ${error}');
-  //           }
-  //         },
-  //         secondButtonOnPressed: () {
-  //           Navigator.pop(context);
-  //         },
-  //       );
-  //     },
-  //   );
-  // }
-
-  void _open(Widget page) =>
-      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
-
-  // Future<void> _showInviteSheet() async {
-  //   final emailController = TextEditingController();
-  //   bool sending = false;
-
-  //   await showModalBottomSheet(
-  //     context: context,
-  //     backgroundColor: Colors.transparent,
-  //     isScrollControlled: true,
-  //     builder: (sheetContext) => StatefulBuilder(
-  //       builder: (context, setSheet) => Padding(
-  //         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-  //         child: Container(
-  //           decoration: const BoxDecoration(
-  //             color: Colors.white,
-  //             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-  //           ),
-  //           padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
-  //           child: Column(
-  //             mainAxisSize: MainAxisSize.min,
-  //             children: [
-  //               Text('Invite members', style: GoogleFonts.breeSerif(fontSize: 24)),
-  //               const SizedBox(height: 20),
-  //               CustomInputField(label: "Email address", textController: emailController),
-  //               const SizedBox(height: 16),
-  //               GestureDetector(
-  //                 onTap: sending ? null : () async {
-  //                   final email = emailController.text.trim();
-  //                   if (!email.contains('@')) return;
-  //                   setSheet(() => sending = true);
-  //                   try {
-  //                     await Supabase.instance.client.rpc('invite_to_bookclub',
-  //                         params: {'p_bookclub_id': widget.bookclubId, 'p_email': email});
-  //                     if (!sheetContext.mounted) return;
-  //                     Navigator.pop(sheetContext);
-  //                     ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(
-  //                       content: Text('If that email has an account, they were invited.'),
-  //                     ));
-  //                   } catch (e) {
-  //                     debugPrint('INVITE ERROR: $e');
-  //                     setSheet(() => sending = false);
-  //                     ScaffoldMessenger.of(this.context).showSnackBar(
-  //                       const SnackBar(content: Text('Could not send the invitation.')),
-  //                     );
-  //                   }
-  //                 },
-  //                 child: Container(
-  //                   width: double.infinity, height: 54, alignment: Alignment.center,
-  //                   decoration: BoxDecoration(
-  //                     borderRadius: BorderRadius.circular(14),
-  //                     gradient: const LinearGradient(
-  //                       colors: [Color(0xFFE74265), Color(0xFFEE8095)]),
-  //                   ),
-  //                   child: Text(sending ? 'Sending...' : 'Send invitation',
-  //                       style: GoogleFonts.figtree(
-  //                           color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600)),
-  //                 ),
-  //               ),
-  //               const SizedBox(height: 8),
-  //               TextButton(
-  //                 onPressed: () => Share.share(
-  //                   'Check out this bookclub on Deer Bookclub: https://deerbookclub.com/bookclub/${widget.bookclubId}?v=2',
-  //                 ),
-  //                 child: Text('Share bookclub',
-  //                     style: GoogleFonts.figtree(
-  //                         color: const Color(0xFFE74265), fontSize: 16)),
-  //               ),
-  //             ],
-  //           ),
-  //         ),
-  //       ),
-  //     ),
-  //   );
-  //   // emailController.dispose();
-  // }
-
-  // Future<void> _showInviteSheet() async {
-  //   await showModalBottomSheet(
-  //     context: context,
-  //     backgroundColor: Colors.transparent,
-  //     isScrollControlled: true,
-  //     builder: (_) => _InviteSheet(bookclubId: widget.bookclubId),
-  //   );
-  // }
-
-  @override
-  void dispose() {
-    nameController.removeListener(_checkForChanges);
-    bioController.removeListener(_checkForChanges);
-
-    nameController.dispose();
-    bioController.dispose();
-
-    for (final controller in ruleControllers) {
-      controller.dispose();
+  /// A club that was just made public without saying what it is about goes on
+  /// to that page next, like in onboarding.
+  Future<void> _openPrivacy(Map<String, dynamic> before) async {
+    await _open(PrivacySettingsPage(clubId: widget.bookclubId, club: before));
+    final now = _club;
+    if (!mounted || now == null) return;
+    final wentPublic =
+        before['is_private'] == true && now['is_private'] == false;
+    final described = now['language'] != null &&
+        ((now['interests'] as List?) ?? const []).isNotEmpty;
+    if (wentPublic && !described) {
+      await _open(DiscoverySettingsPage(clubId: widget.bookclubId, club: now));
     }
+  }
 
-    super.dispose();
+  static String _count(int n, String one, String many) =>
+      n == 1 ? '1 $one' : '$n $many';
+
+  String _rules(Map<String, dynamic> c) {
+    final n = ((c['rules'] as List?) ?? const []).length;
+    if (n == 0) return 'None yet';
+    return c['rules_enabled'] == true ? _count(n, 'rule', 'rules') : 'Off';
+  }
+
+  String _privacy(Map<String, dynamic> c) => ClubAccess(
+        isPrivate: c['is_private'] == true,
+        approvalRequired: c['approval_required'] != false,
+      ).label;
+
+  String _discovery(Map<String, dynamic> c) {
+    final n = ((c['interests'] as List?) ?? const []).length;
+    return [
+      languageLabel(c['language'] as String?) ?? 'No language yet',
+      locationLabel(c['country'] as String?),
+      if (n > 0) _count(n, 'interest', 'interests'),
+    ].join(', ');
+  }
+
+  Widget _face(Map<String, dynamic> c) {
+    final tagline = ((c['bio'] as String?) ?? '').trim();
+    return Center(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () =>
+            _open(ClubProfileSettingsPage(clubId: widget.bookclubId, club: c)),
+        child: Column(
+          children: [
+            ClubAvatar(imageUrl: c['image_url'] as String?, size: 104),
+            const SizedBox(height: 14),
+            Text((c['name'] as String?) ?? '',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.breeSerif(fontSize: 24, height: 1.15)),
+            if (tagline.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(tagline,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.figtree(
+                      fontSize: 14.5, color: const Color(0xFF7C7C7C))),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _content(Map<String, dynamic> c) {
+    final id = widget.bookclubId;
+    final n = _counts;
+    return [
+      _face(c),
+      const SizedBox(height: 28),
+      SettingsGroup(
+        title: 'Your bookclub',
+        children: [
+          SettingsRow(
+            icon: Icons.edit_outlined,
+            title: 'Picture, name and tagline',
+            value: c['name'] as String?,
+            onTap: () => _open(ClubProfileSettingsPage(clubId: id, club: c)),
+          ),
+          SettingsRow(
+            icon: Icons.forum_outlined,
+            title: 'Social media links',
+            value: n == null
+                ? null
+                : n.links == 0
+                    ? 'None yet'
+                    : _count(n.links, 'link', 'links'),
+            onTap: () => _open(
+                ClubLinksSettingsPage(
+                    clubId: id, clubName: (c['name'] as String?) ?? ''),
+                always: true),
+          ),
+          SettingsRow(
+            icon: Icons.gavel_rounded,
+            title: 'House rules',
+            value: _rules(c),
+            onTap: () => _open(ClubRulesSettingsPage(clubId: id, club: c)),
+          ),
+          SettingsRow(
+            icon: Icons.auto_stories_outlined,
+            title: 'Past books',
+            value: n == null
+                ? null
+                : n.books == 0
+                    ? 'None yet'
+                    : _count(n.books, 'book', 'books'),
+            onTap: () =>
+                _open(ClubPastBooksSettingsPage(clubId: id), always: true),
+          ),
+        ],
+      ),
+      SettingsGroup(
+        title: 'Doors and discovery',
+        children: [
+          SettingsRow(
+            icon: Icons.lock_outline_rounded,
+            title: 'Privacy',
+            value: _privacy(c),
+            onTap: () => _openPrivacy(c),
+          ),
+          SettingsRow(
+            icon: Icons.language_rounded,
+            title: 'Language, region and interests',
+            value: _discovery(c),
+            onTap: () => _open(DiscoverySettingsPage(clubId: id, club: c)),
+          ),
+        ],
+      ),
+      SettingsGroup(
+        title: 'Members',
+        children: [
+          SettingsRow(
+            icon: Icons.group_outlined,
+            title: 'Manage members',
+            value: n == null ? null : _count(n.members, 'member', 'members'),
+            onTap: () =>
+                _open(ManageMembersPage(bookclubId: id), always: true),
+          ),
+          SettingsRow(
+            icon: Icons.how_to_reg_outlined,
+            title: 'Join requests',
+            value: _pending == 0 ? 'None waiting' : 'Waiting for your answer',
+            badge: _pending,
+            onTap: () =>
+                _open(PendingRequestsPage(bookclubId: id), always: true),
+          ),
+          SettingsRow(
+            icon: Icons.link_rounded,
+            title: 'Share your invitation',
+            onTap: () => _open(ShareLinkPage(clubId: id)),
+          ),
+          SettingsRow(
+            icon: Icons.person_add_alt_outlined,
+            title: 'Add members by username',
+            onTap: () => _open(AddMembersPage(clubId: id), always: true),
+          ),
+        ],
+      ),
+      if (DateTime.now().month == DateTime.december)
+        SettingsGroup(
+          title: 'End of the year',
+          children: [
+            SettingsRow(
+              icon: Icons.how_to_vote_outlined,
+              title: 'Year-end voting',
+              onTap: () => openYearEndSetup(context, id),
+            ),
+          ],
+        ),
+      Center(
+        child: Footer(
+          description:
+              "Deleting the bookclub deletes everything in it: the books, the reading progress, the members and the discussions.",
+          link: "Delete Bookclub",
+          spacing: 14,
+          onTap: () => showDeleteBookclubFlow(
+            context: context,
+            bookclubId: id,
+            imageUrl: (c['image_url'] as String?) ?? '',
+          ),
+        ),
+      ),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
+    final club = _club;
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
         children: [
-
           SafeArea(
             child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                22,
+                // clears the header, with or without a status bar
+                (headerTop(context) + 85 - MediaQuery.paddingOf(context).top)
+                    .clamp(0.0, 125.0),
+                22,
+                30,
+              ),
               child: Column(
-                children: [
-                  SizedBox(height: 53,),
-                  BookclubImagePicker(
-                    imageWidth: 130,
-                    editIconWidth: 30,
-                    imageUrl: originalImageUrl,
-                    onImageSelected: (image) {
-                      setState(() => selectedBookclubImage = image);
-                      _checkForChanges();
-                    },
-                    // onImageSelected: (image) {
-                    //   setState(() {
-                    //     selectedBookclubImage = image;
-                    //     changesDetected = true;
-                    //   });
-                    // },
-                  ),
-                  SizedBox(height: 40,),
-                  CollapsibleField(
-                    title: "Basic Info",
-                    type: "Arrow",
-                    child: Column(
-                      children: [
-                        CustomInputField(
-                          label: "Bookclub Name",
-                          textController: nameController,
-                          enableError: nameError != null,
-                          errorMessage: nameError,
-                        ),
-                        SizedBox(height: 20,),
-                        CustomTextareaField(
-                          label: "Bookclub Bio(optional)", 
-                          maxLength: 60,
-                          height: 100,
-                          controller: bioController,
-                        ),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: club != null
+                    ? _content(club)
+                    : [
+                        _failed
+                            ? ClubListStatus(
+                                title: 'Couldn\'t load the settings',
+                                body: 'Check your connection and try again.',
+                                actionLabel: 'Try again',
+                                onAction: _load,
+                              )
+                            : const ClubListStatus(loading: true),
                       ],
-                    ),
-                  ),
-                  CollapsibleField(
-                    title: "Bookclub Rules",
-                    type: "Toggle",
-                    toggleState: originalRulesEnabled,
-                    onToggleChanged: (value) {
-                      setState(() {
-                        rulesEnabled = value;
-                        if (value && rules.isEmpty) {
-                          rules.add('');
-                          ruleControllers.add(TextEditingController());
-                          ruleValidation.add(true);
-                        }
-                      });
-                      _checkForChanges();
-                    },
-                    child: Column(
-                      children: [
-                        SizedBox(height: 10,),
-                        Column(
-                          children: [
-                            for (int i = 0; i < rules.length; i++)
-                              Column(
-                                children: [
-                                  const SizedBox(height: 10),
-
-                                  PlainInputField(
-                                    placeholder: "Rule",
-                                    controller: ruleControllers[i],
-
-                                    onChanged: (value) {
-                                      rules[i] = value;
-                                      _checkForChanges();
-                                    },
-
-                                    onValidationChanged: (isValid) {
-                                      if (i < ruleValidation.length) {
-                                        ruleValidation[i] = isValid;
-                                        _checkForChanges();
-                                      }
-                                    },
-
-                                    onClose: () {
-                                      final controllerToDispose = ruleControllers[i];
-
-                                      setState(() {
-                                        rules.removeAt(i);
-                                        ruleControllers.removeAt(i);
-                                        ruleValidation.removeAt(i);
-                                      });
-
-                                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                                        controllerToDispose.dispose();
-                                      });
-
-                                      _checkForChanges();
-                                    },
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ),
-                        SizedBox(height: 20,),
-                        GestureDetector(
-                          onTap: (){
-                            setState(() {
-                              if (rules.length >= maxRules){
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('You can have up to 7 rules per bookclub.'),
-                                  ),
-                                );
-                                return;
-                              }
-                              ruleCount++;
-                              rules.add('');
-                              ruleControllers.add(TextEditingController());
-                              ruleValidation.add(true);
-                            });
-                            _checkForChanges();
-                          },
-                          child: PlusCircle(size: 30,),
-                        ),
-                        SizedBox(height: 20,),
-                      ],
-                    ),
-                  ),
-                  // CollapsibleField(
-                  //   title: "Social Links",
-                  //   type: "Arrow",
-                  //   child: Padding(
-                  //     padding: const EdgeInsets.only(top: 10, bottom: 10),
-                  //     child: isLoadingBookclub
-                  //         ? const SizedBox.shrink()
-                  //         : SocialLinksEditor(
-                  //             initialLinks: socialLinks, // always the current list, so collapsing never loses edits
-                  //             onChanged: (links, invalid) {
-                  //               socialLinks = links;
-                  //               socialInvalid = invalid;
-                  //               _checkForChanges();
-                  //             },
-                  //           ),
-                  //   ),
-                  // ),
-
-                  // SettingsListItem(
-                  //   title: "Create Announcement",
-                  //   onPressed: (){
-                  //     // Navigator.push(context, 
-                  //     //   MaterialPageRoute(builder: 
-                  //     //     (context) => AnnouncementsPage()));
-                  //   },
-                  // ),
-                  // SettingsListItem(
-                  //   title: "Create Book Poll",
-                  //   onPressed: (){
-                  //     Navigator.push(
-                  //       context, MaterialPageRoute(
-                  //         builder: (context) => CreateBookPollPage()));
-                  //   },
-                  // ),
-                  SettingsListItem(
-                    title: "Manage Members",
-                    onPressed: (){
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ManageMembersPage(
-                            bookclubId: widget.bookclubId,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  SettingsListItem(
-                    title: "Share Link",
-                    onPressed: () =>
-                        _open(ShareLinkPage(clubId: widget.bookclubId)),
-                  ),
-                  SettingsListItem(
-                    title: "Add Members by Username",
-                    onPressed: () =>
-                        _open(AddMembersPage(clubId: widget.bookclubId)),
-                  ),
-                  SettingsListItem(
-                    title: "Privacy and Discovery",
-                    onPressed: () =>
-                        _open(PrivacySettingsPage(clubId: widget.bookclubId)),
-                  ),
-                  if (DateTime.now().month == DateTime.december)
-                    SettingsListItem(
-                      title: "Year-end voting",
-                      onPressed: () =>
-                          openYearEndSetup(context, widget.bookclubId),
-                    ),
-                  // SettingsListItem(
-                  //   title: "Invite Members via Link",
-                  //   onPressed: (){
-                  //     ScaffoldMessenger.of(context).showSnackBar(
-                  //       SnackBar(
-                  //         content: Text("Copied",
-                  //         style: GoogleFonts.figtree(
-                  //           color: Colors.white,
-                  //         ),
-                  //         ),
-                  //         backgroundColor: Color(0xFFE74265),
-                  //       )
-                  //     );
-                  //   },
-                  // ),
-                  SettingsListItem(
-                    title: "Pending Requests",
-                    type: "Notification",
-                    count: pendingRequestCount,
-                    onPressed: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              PendingRequestsPage(bookclubId: widget.bookclubId),
-                        ),
-                      );
-                      await loadPendingCount(); // badge updates after you approve/deny
-                    },
-                  ),
-                  // SettingsListItem(
-                  //   title: "Add Previous Books",
-                  //   type: "Plus",
-                  //   onPressed: (){},
-                  // ),
-                  // SettingsListItem(
-                  //   title: "Upload Custom Stickers",
-                  //   type: "Plus",
-                  //   onPressed: (){},
-                  // ),
-                  CollapsibleField(
-                    title: "Advanced Settings",
-                    type: "Arrow",
-                    child: Column(
-                      children: [
-                        // CheckBox(
-                        //   title: "Have Only One Active Book at a time",
-                        //   desc: "The bookclub must finish a book before moving to another one so you can’t have more than one being read at the same time.",
-                        //   checked: true,
-                        //   ),
-                        CheckBox(
-                          title: "Mark current book as DNF for yourself",
-                          desc: "Mark it as DNF and will not be counted towards the bookclub’s reading history.",
-                        ),
-                        CheckBox(
-                          title: "Mark current book as Finished",
-                          desc: "If not everyone has finished the book, mark it as Finished and will be counted towards the bookclub’s reading history.",
-                        ),
-                        SizedBox(height: 20,),
-                        // CustomTextareaField(
-                        //   label: "Add Note(optional)", 
-                        //   maxLength: 60,
-                        //   height: 100,
-                        //   controller: TextEditingController(),
-                        // ),
-                      ],
-                    ),
-                  ),
-
-                  Footer(
-                    description: "Deleting the Bookclub will delete everything including \nthe books, book progress, the members and the\n discussions.",
-                    link: "Delete Bookclub",
-                    spacing: 22,
-                    onTap: () {
-                      showDeleteBookclubFlow(
-                        context: context,
-                        bookclubId: widget.bookclubId,   // use whatever your settings page calls it
-                        imageUrl: bookclubImageUrl ?? '',          // the club image string it already has
-                      );
-                    },
-                  ),
-                ],
               ),
             ),
           ),
-          // HEADER
           GoBackHeaderTab(
             pageName: "Bookclub Settings",
             goBackLabel: "Go Back",
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            icon: 'assets/svgs/check.svg',
-            onIconPressed: (changesDetected && !isSaving) ? _saveChanges : null,
-            iconOpacity: (changesDetected && !isSaving) ? 1.0 : 0.0,
-            isLoading: isSaving,
+            onPressed: () => Navigator.pop(context),
           ),
         ],
       ),

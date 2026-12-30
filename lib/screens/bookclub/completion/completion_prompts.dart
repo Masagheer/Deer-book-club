@@ -30,7 +30,9 @@ class CompletionPrompts {
       final askedRating = prefs.getBool('rating_asked_$id') ?? false;
       final askedSave = prefs.getBool('save_asked_$id') ?? false;
 
-      if (!askedRating && await BookCompletionService.iFinished(id)) {
+      if (!askedRating &&
+          !past.dropped &&
+          await BookCompletionService.iFinished(id)) {
         await prefs.setBool('rating_asked_$id', true);
         if (await BookCompletionService.myRating(id) == null) {
           if (!stillMounted()) return;

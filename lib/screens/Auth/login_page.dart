@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'signup_page.dart';
 import 'forget_password_page.dart';
 import 'verify_email_page.dart';
+import 'package:deer_bookclub_app/services/code_cooldown.dart';
 import '../homepage.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
@@ -93,8 +94,12 @@ class _LoginPageState extends State<LoginPage> {
       if (msg.contains('not confirmed')) {
         // Signed up but never verified: send a fresh code and continue there
         try {
-          await Supabase.instance.client.auth
-              .resend(type: OtpType.signup, email: email);
+          await CodeCooldown.send(
+            OtpType.signup,
+            email,
+            () => Supabase.instance.client.auth
+                .resend(type: OtpType.signup, email: email),
+          );
         } catch (_) {}
         if (!mounted) return;
         Navigator.push(

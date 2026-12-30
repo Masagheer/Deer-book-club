@@ -11,6 +11,7 @@ import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart' show prettyDate;
 import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
+import 'package:deer_bookclub_app/widgets/profile/profile_parts.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_tiles.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
@@ -125,39 +126,12 @@ class _ProfileViewState extends State<ProfileView>
 
   // ───────────────────────── header ─────────────────────────
 
-  Widget _stat(String value, String label) => SizedBox(
-        width: 96,
-        child: Column(
-          children: [
-            Text(value, style: GoogleFonts.breeSerif(fontSize: 18)),
-            const SizedBox(height: 1),
-            Text(label,
-                style: GoogleFonts.figtree(fontSize: 13, color: kHintGrey)),
-          ],
-        ),
-      );
+  Widget _stat(String value, String label) => ProfileStat(value, label);
 
-  Widget _divider() =>
-      Container(width: 1, height: 22, color: const Color(0xFFE2E4E8));
+  Widget _divider() => const ProfileStatDivider();
 
-  Widget _pill(String label, VoidCallback onTap) => Expanded(
-        child: Material(
-          color: kSoftGrey,
-          borderRadius: BorderRadius.circular(9),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(9),
-            onTap: onTap,
-            child: SizedBox(
-              height: 42,
-              child: Center(
-                child: Text(label,
-                    style: GoogleFonts.figtree(
-                        fontSize: 14.5, fontWeight: FontWeight.w600)),
-              ),
-            ),
-          ),
-        ),
-      );
+  Widget _pill(String label, VoidCallback onTap) =>
+      Expanded(child: ProfilePill(label, onTap));
 
   Widget _header() {
     final p = c.profile ?? const <String, dynamic>{};
@@ -264,7 +238,7 @@ class _ProfileViewState extends State<ProfileView>
 
   Widget _readTab() {
     final books = c.read;
-    return _TabScroll(
+    return ProfileTabScroll(
       key: const PageStorageKey('profile-read'),
       bottomInset: widget.bottomInset,
       slivers: books.isEmpty
@@ -294,7 +268,7 @@ class _ProfileViewState extends State<ProfileView>
 
   Widget _clubsTab() {
     final clubs = c.clubs;
-    return _TabScroll(
+    return ProfileTabScroll(
       key: const PageStorageKey('profile-clubs'),
       bottomInset: widget.bottomInset,
       slivers: clubs.isEmpty
@@ -322,7 +296,7 @@ class _ProfileViewState extends State<ProfileView>
 
   Widget _readingTab() {
     final books = c.reading;
-    return _TabScroll(
+    return ProfileTabScroll(
       key: const PageStorageKey('profile-reading'),
       bottomInset: widget.bottomInset,
       slivers: books.isEmpty
@@ -445,7 +419,7 @@ class _ProfileViewState extends State<ProfileView>
                 handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
                 sliver: SliverPersistentHeader(
                   pinned: true,
-                  delegate: _TabsDelegate(_tabs),
+                  delegate: ProfileTabsDelegate(_tabs, _tabItems),
                 ),
               ),
             ],
@@ -460,77 +434,11 @@ class _ProfileViewState extends State<ProfileView>
   }
 }
 
-/// One tab's scrolling area. Kept alive, so swiping between tabs is instant
-/// and each tab remembers where you were.
-class _TabScroll extends StatefulWidget {
-  final List<Widget> slivers;
-  final double bottomInset;
-  const _TabScroll({super.key, required this.slivers, required this.bottomInset});
-
-  @override
-  State<_TabScroll> createState() => _TabScrollState();
-}
-
-class _TabScrollState extends State<_TabScroll>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return CustomScrollView(
-      slivers: [
-        SliverOverlapInjector(
-          handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context),
-        ),
-        ...widget.slivers,
-        SliverToBoxAdapter(child: SizedBox(height: widget.bottomInset)),
-      ],
-    );
-  }
-}
-
-class _TabsDelegate extends SliverPersistentHeaderDelegate {
-  final TabController tabs;
-  _TabsDelegate(this.tabs);
-
-  static const double _h = 46;
-
-  @override
-  double get minExtent => _h;
-  @override
-  double get maxExtent => _h;
-
-  @override
-  Widget build(
-      BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: kFieldBorder)),
-      ),
-      child: TabBar(
-        controller: tabs,
-        indicatorColor: Colors.black,
-        indicatorWeight: 2,
-        indicatorSize: TabBarIndicatorSize.label,
-        labelColor: Colors.black,
-        unselectedLabelColor: const Color(0xFFA9ADB3),
-        dividerColor: Colors.transparent,
-        splashFactory: NoSplash.splashFactory,
-        tabs: const [
-          Tab(icon: Icon(Icons.menu_book_rounded, size: 24)),
-          Tab(icon: Icon(Icons.groups_rounded, size: 26)),
-          Tab(icon: Icon(Icons.auto_stories_rounded, size: 24)),
-        ],
-      ),
-    );
-  }
-
-  @override
-  bool shouldRebuild(covariant _TabsDelegate old) => old.tabs != tabs;
-}
+const _tabItems = [
+  (icon: Icons.menu_book_rounded, size: 24.0, name: 'Read'),
+  (icon: Icons.groups_rounded, size: 26.0, name: 'Bookclubs'),
+  (icon: Icons.auto_stories_rounded, size: 24.0, name: 'Reading'),
+];
 
 /// Details of one read book.
 class _BookSheet extends StatelessWidget {

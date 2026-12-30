@@ -6,6 +6,7 @@ class ContinueReadingCard extends StatelessWidget {
   final String username;
   final String avatarImage;
   final double progress; // 0.0 - 1.0
+  final String label;
   final VoidCallback? onTap;
 
   const ContinueReadingCard({
@@ -13,6 +14,7 @@ class ContinueReadingCard extends StatelessWidget {
     required this.username,
     required this.avatarImage,
     required this.progress,
+    this.label = 'Continue Reading',
     this.onTap,
   });
 
@@ -57,7 +59,7 @@ class ContinueReadingCard extends StatelessWidget {
               GestureDetector(
                 onTap: onTap,
                 child: Text(
-                  "Continue Reading",
+                  label,
                   style: GoogleFonts.breeSerif(
                     fontSize: 11,
                     color: const Color(0xFFE74265),

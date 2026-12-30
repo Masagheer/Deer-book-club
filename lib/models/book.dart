@@ -10,6 +10,7 @@ class Book {
   final String? coverUrl;
   final String? epubPath;
   final int? chapterCount;
+  final int? pageCount;
   final String? startedAt;
 
   Book({
@@ -22,6 +23,7 @@ class Book {
     this.coverUrl,
     this.epubPath,
     this.chapterCount,
+    this.pageCount,
     this.startedAt,
   });
 
@@ -35,6 +37,7 @@ class Book {
     String? coverUrl,
     String? epubPath,
     int? chapterCount,
+    int? pageCount,
     String? startedAt,
   }) {
     return Book(
@@ -47,6 +50,7 @@ class Book {
       coverUrl: coverUrl ?? this.coverUrl,
       epubPath: epubPath ?? this.epubPath,
       chapterCount: chapterCount ?? this.chapterCount,
+      pageCount: pageCount ?? this.pageCount,
       startedAt: startedAt ?? this.startedAt,
     );
   }
@@ -62,6 +66,7 @@ class Book {
       'coverUrl': coverUrl,
       'epubPath': epubPath,
       'chapterCount': chapterCount,
+      'pageCount': pageCount,
       'startedAt': startedAt,
     };
   }
@@ -77,6 +82,7 @@ class Book {
       coverUrl: json['coverUrl'] as String?,
       epubPath: json['epubPath'] as String?,
       chapterCount: json['chapterCount'] as int?,
+      pageCount: json['pageCount'] as int?,
       startedAt: json['startedAt'] as String?,
     );
   }

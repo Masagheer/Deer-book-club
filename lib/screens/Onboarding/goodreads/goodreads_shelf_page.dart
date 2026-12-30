@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/goodreads_book.dart';
-import 'package:deer_bookclub_app/screens/Auth/auth_widgets.dart'; // AuthTextField
 import 'package:deer_bookclub_app/services/goodreads/goodreads_import_controller.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
+import 'package:deer_bookclub_app/widgets/Fields/app_search_bar.dart';
 import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
@@ -28,7 +28,6 @@ class GoodreadsShelfPage extends StatefulWidget {
 class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
   final _ctrl = GoodreadsImportController.instance;
   final _search = TextEditingController();
-  final _searchFocus = FocusNode();
 
   bool _adding = false;
 
@@ -44,7 +43,6 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
   @override
   void dispose() {
     _search.dispose();
-    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -151,13 +149,9 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
                                   const SizedBox(height: 16),
                                   _summary(),
                                   const SizedBox(height: 14),
-                                  AuthTextField(
-                                    label: 'Search',
-                                    hint: 'Search a title or author',
+                                  AppSearchBar(
                                     controller: _search,
-                                    focusNode: _searchFocus,
-                                    verticalPadding: 13,
-                                    textInputAction: TextInputAction.search,
+                                    placeholder: 'Search by title or author',
                                     onChanged: (_) => setState(() {}),
                                   ),
                                   const SizedBox(height: 12),

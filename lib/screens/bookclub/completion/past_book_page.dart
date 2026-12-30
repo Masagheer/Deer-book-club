@@ -268,7 +268,7 @@ class _PastBookPageState extends State<PastBookPage> {
                                 if (past.startedOn != null)
                                   'Started ${formatDate(past.startedOn!.toIso8601String())}',
                                 if (past.completedAt != null)
-                                  'Finished ${formatDate(past.completedAt!.toIso8601String())}',
+                                  '${past.dropped ? 'Dropped' : 'Finished'} ${formatDate(past.completedAt!.toIso8601String())}',
                               ].join('  •  '),
                               style: GoogleFonts.figtree(
                                   fontSize: 12, color: grey),
@@ -276,8 +276,12 @@ class _PastBookPageState extends State<PastBookPage> {
                           ],
                           const SizedBox(height: 16),
 
-                          // club rating
-                          if (_loading)
+                          // club rating (a dropped book isn't rated)
+                          if (past.dropped)
+                            Text('Your bookclub didn\'t finish this one',
+                                style: GoogleFonts.figtree(
+                                    fontSize: 13, color: grey))
+                          else if (_loading)
                             const SizedBox.shrink()
                           else if (avg != null)
                             Row(
@@ -298,7 +302,7 @@ class _PastBookPageState extends State<PastBookPage> {
                           const SizedBox(height: 10),
 
                           // my rating
-                          if (!_loading) Row(
+                          if (!_loading && !past.dropped) Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text('Your rating  ',
