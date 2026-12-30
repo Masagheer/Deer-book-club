@@ -4,12 +4,12 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:deer_bookclub_app/models/book.dart';
-import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/completion_prompts.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_copy_service.dart';
+import 'package:deer_bookclub_app/widgets/club_page/club_book_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,12 +34,17 @@ final book = Book(
   bookclubId: clubId,
 );
 
-PastBook past({bool cleaned = false, DateTime? until}) => PastBook(
+PastBook past({
+  bool cleaned = false,
+  DateTime? until,
+  bool dropped = false,
+}) => PastBook(
   book: book,
   source: 'app',
   completedAt: DateTime.now().subtract(const Duration(days: 1)),
   cleanupAfter: until ?? DateTime.now().add(const Duration(days: 6)),
   cleaned: cleaned,
+  dropped: dropped,
   avgRating: null,
   ratingCount: 0,
 );
@@ -280,6 +285,16 @@ void main() {
     expect(find.text('Share with members'), findsNothing);
   });
 
+  testWidgets('past book: a dropped one has no rating, but can be saved', (
+    t,
+  ) async {
+    await show(t, PastBookPage(past: past(dropped: true)));
+    expect(find.textContaining('Dropped '), findsOneWidget);
+    expect(find.textContaining('Finished '), findsNothing);
+    expect(find.text('Add rating'), findsNothing);
+    expect(find.text('Save a copy'), findsOneWidget);
+  });
+
   testWidgets('past book: after the shared copy is gone', (t) async {
     final gone = past(cleaned: true, until: DateTime(2026));
     await show(t, PastBookPage(past: gone));
@@ -349,27 +364,27 @@ void main() {
   });
 
   testWidgets('no current book: pick another one', (t) async {
-    Future<void> section({required bool admin, String? last}) => t.pumpWidget(
+    Future<void> section({required bool admin, PastBook? last}) => t.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: CurrentBookSection(
-            currentBook: null,
-            onSelectBook: () {},
-            onViewMore: () {},
-            isUploadingBook: false,
-            canUpload: admin,
-            lastFinished: last,
+          body: NoCurrentBook(
+            uploading: false,
+            onUpload: admin ? () {} : null,
+            last: last,
           ),
         ),
       ),
     );
-    await section(admin: true, last: 'Misery');
-    expect(find.text('Pick Another Book'), findsOneWidget);
+    await section(admin: true, last: past());
+    expect(find.text('Upload a book'), findsOneWidget);
     expect(find.text('You finished Misery!'), findsOneWidget);
-    await section(admin: false, last: 'Misery');
-    expect(find.text('An admin will choose the next book'), findsOneWidget);
+    await section(admin: false, last: past());
+    expect(find.text('An admin will choose the next book.'), findsOneWidget);
+    expect(find.text('Upload a book'), findsNothing);
+    await section(admin: false, last: past(dropped: true));
+    expect(find.text('You dropped Misery'), findsOneWidget);
     await section(admin: true);
-    expect(find.text('No Book Selected'), findsOneWidget);
+    expect(find.text('No book selected'), findsOneWidget);
   });
 
   testWidgets('saved books: listed with their size, and can be deleted', (

@@ -13,6 +13,9 @@ class PastBook {
   final int ratingCount;
   final DateTime? startedOn;
 
+  /// The club stopped reading it. It never counts as completed.
+  final bool dropped;
+
   const PastBook({
     required this.book,
     required this.source,
@@ -22,6 +25,7 @@ class PastBook {
     required this.avgRating,
     required this.ratingCount,
     this.startedOn,
+    this.dropped = false,
   });
 
   bool get canSaveCopy =>
@@ -128,7 +132,7 @@ class BookCompletionService {
         .from('bookclub_books')
         .select()
         .eq(column, value)
-        .eq('status', 'completed')
+        .inFilter('status', ['completed', 'dropped'])
         .order('completed_at', ascending: false, nullsFirst: false));
     if (rows.isEmpty) return [];
 
@@ -158,6 +162,7 @@ class BookCompletionService {
         avgRating: n == 0 ? null : sums[id]! / n,
         ratingCount: n,
         startedOn: _date(r['started_on']),
+        dropped: r['status'] == 'dropped',
       );
     }).toList();
   }
@@ -349,6 +354,11 @@ class BookCompletionService {
 
   static Future<void> markDnf(String bookId) async {
     await _db.rpc('mark_dnf', params: {'p_book': bookId});
+  }
+
+  /// The whole club stops reading it.
+  static Future<void> dropBook(String bookId) async {
+    await _db.rpc('drop_book', params: {'p_book': bookId});
   }
 
   static Future<void> forceComplete(String bookId) async {

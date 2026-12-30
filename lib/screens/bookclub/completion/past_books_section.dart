@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'package:deer_bookclub_app/widgets/headers/section_header.dart';
+import 'package:deer_bookclub_app/widgets/club_page/club_section.dart';
+import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
 import 'book_completion_service.dart';
 import 'past_book_cover.dart';
@@ -15,34 +16,44 @@ class PastBooksSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        SectionHeader(
-          title: "Past Books",
-          action: onAdd != null ? "Add Book" : "",
-          onTap: onAdd ?? () {},
-        ),
-        const SizedBox(height: 20),
-        if (books.isEmpty)
-          Text(
-            'Books you finish, or add from before, show up here.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.figtree(
-                fontSize: 12, color: const Color(0xFFA2A2A2)),
-          )
-        else
-          SizedBox(
-            height: 205,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: books.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (_, i) => _cover(books[i]),
+    return ClubSection(
+      title: 'Past books',
+      action: onAdd != null ? 'Add book' : null,
+      onAction: onAdd,
+      wide: true,
+      child: books.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: kClubSide),
+              child: Text(
+                'Books you finish, or add from before, show up here.',
+                style: GoogleFonts.figtree(fontSize: 14, color: kHintGrey),
+              ),
+            )
+          : SizedBox(
+              // the cover, then two lines of text
+              height: 160 + MediaQuery.textScalerOf(context).scale(45),
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: kClubSide),
+                itemCount: books.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (_, i) => _cover(books[i]),
+              ),
             ),
-          ),
-      ],
     );
   }
+
+  Widget _tagText(String text) => Text(text,
+      style: GoogleFonts.breeSerif(fontSize: 11, color: Colors.white));
+
+  Widget _tag(List<Widget> children) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: Colors.black54,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: children),
+      );
 
   Widget _cover(PastBook p) {
     return GestureDetector(
@@ -62,29 +73,18 @@ class PastBooksSection extends StatelessWidget {
                     child: PastBookCover(p.book),
                   ),
                 ),
-                if (p.avgRating != null)
+                if (p.dropped)
+                  Positioned(top: 5, right: 5, child: _tag([_tagText('DNF')]))
+                else if (p.avgRating != null)
                   Positioned(
                     top: 5,
                     right: 5,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.star_rounded,
-                              size: 12, color: Colors.white),
-                          const SizedBox(width: 2),
-                          Text(p.avgRating!.toStringAsFixed(1),
-                              style: GoogleFonts.breeSerif(
-                                  fontSize: 11, color: Colors.white)),
-                        ],
-                      ),
-                    ),
+                    child: _tag([
+                      const Icon(Icons.star_rounded,
+                          size: 12, color: Colors.white),
+                      const SizedBox(width: 2),
+                      _tagText(p.avgRating!.toStringAsFixed(1)),
+                    ]),
                   ),
               ],
             ),
