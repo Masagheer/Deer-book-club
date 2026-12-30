@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 
 import '../../epub_reader_page.dart';
+import '../copies/own_copies.dart';
+import '../copies/own_copy_page.dart';
 import 'saved_copy_service.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
@@ -19,7 +21,7 @@ Future<void> showSaveCopySheet(BuildContext context, Book book) {
   );
 }
 
-enum _Stage { preparing, ready, saving, done, error }
+enum _Stage { preparing, needsCopy, ready, saving, done, error }
 
 class _SaveCopySheet extends StatefulWidget {
   final Book book;
@@ -56,6 +58,8 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
         _prepared = p;
         _stage = _Stage.ready;
       });
+    } on NeedsOwnCopy {
+      if (mounted) setState(() => _stage = _Stage.needsCopy);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -65,6 +69,16 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
         _stage = _Stage.error;
       });
     }
+  }
+
+  Future<void> _addCopy() async {
+    final added = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OwnCopyPage(book: widget.book, doneLabel: 'Go on'),
+      ),
+    );
+    if (added == true && mounted) _prepare();
   }
 
   Future<void> _save() async {
@@ -125,6 +139,34 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
           const SizedBox(height: 20),
         ];
 
+      case _Stage.needsCopy:
+        return [
+          Text(
+            'To keep the club\'s comments, add your own EPUB of '
+            '"${widget.book.title}" first. They are saved together with it.',
+            style: grey.copyWith(height: 1.4),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text('Skip',
+                      style: GoogleFonts.figtree(color: context.colors.text)),
+                ),
+              ),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: pink),
+                  onPressed: _addCopy,
+                  child: const Text('Add my EPUB'),
+                ),
+              ),
+            ],
+          ),
+        ];
+
       case _Stage.ready:
         final size = _size(_prepared?.bytes);
         return [
@@ -132,7 +174,7 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
             'Keep "${widget.book.title}" on your phone, with every comment, '
             'reply, picture, GIF and profile from the club. You can open it '
             'later from the bookclub or your settings, even offline, and share '
-            'it with other members.',
+            'the comments with other members.',
             style: grey.copyWith(height: 1.4),
           ),
           const SizedBox(height: 10),

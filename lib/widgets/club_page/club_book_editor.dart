@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_cover.dart';
 import 'package:deer_bookclub_app/services/image_crop_service.dart';
+import 'package:deer_bookclub_app/services/social_links.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_book_tab.dart';
@@ -18,8 +19,12 @@ import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 class CurrentBookEditor extends StatefulWidget {
   final Book book;
 
+  /// Where members can get the book. Null hides the field: this book is read
+  /// from the club's file.
+  final String? link;
+
   /// True when it was saved.
-  final Future<bool> Function(String title, File? cover) onSave;
+  final Future<bool> Function(String title, File? cover, String? link) onSave;
   final VoidCallback onCancel;
 
   /// Whether there is something to lose by leaving.
@@ -31,6 +36,7 @@ class CurrentBookEditor extends StatefulWidget {
   const CurrentBookEditor({
     super.key,
     required this.book,
+    this.link,
     required this.onSave,
     required this.onCancel,
     required this.onChanged,
@@ -51,6 +57,8 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
 
   late final _title = TextEditingController(text: widget.book.title)
     ..addListener(_check);
+  late final _link = TextEditingController(text: widget.link)
+    ..addListener(_check);
   File? _cover; // picked, not saved yet
   bool _changed = false;
   bool _saving = false;
@@ -62,8 +70,16 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
     return null;
   }
 
+  bool get _linkChanged =>
+      widget.link != null && _link.text.trim() != widget.link;
+
+  bool get _linkWrong =>
+      _linkChanged && SocialLinks.normalize(_link.text) == null;
+
   void _check() {
-    final changed = _cover != null || _title.text.trim() != widget.book.title;
+    final changed = _cover != null ||
+        _linkChanged ||
+        _title.text.trim() != widget.book.title;
     if (changed != _changed) widget.onChanged(changed);
     setState(() => _changed = changed);
   }
@@ -81,13 +97,15 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
     // when it worked, the page closes edit mode
-    await widget.onSave(_title.text.trim(), _cover);
+    await widget.onSave(_title.text.trim(), _cover,
+        _linkChanged ? SocialLinks.normalize(_link.text) : null);
     if (mounted) setState(() => _saving = false);
   }
 
   @override
   void dispose() {
     _title.dispose();
+    _link.dispose();
     super.dispose();
   }
 
@@ -171,11 +189,21 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
                 enableError: _error != null,
                 errorMessage: _error,
               ),
+              if (widget.link != null) ...[
+                const SizedBox(height: 14),
+                CustomInputField(
+                  label: 'Where members can get it',
+                  textController: _link,
+                  enableError: _linkWrong,
+                  errorMessage: 'That doesn\'t look like a link',
+                ),
+              ],
               const SizedBox(height: 18),
               AnimatedGradientButton(
                 label: 'Save',
                 loading: _saving,
-                enabled: _changed && _error == null && !_saving,
+                enabled:
+                    _changed && _error == null && !_linkWrong && !_saving,
                 onPressed: _save,
               ),
             ],

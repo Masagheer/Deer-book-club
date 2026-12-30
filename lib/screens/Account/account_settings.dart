@@ -10,10 +10,12 @@ import 'report_an_issue.dart';
 import 'account_settings_pages.dart';
 import 'blocked_people_page.dart';
 import 'appearance_page.dart';
+import 'book_files_page.dart';
 import 'app_stats_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/forget_password_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/privacy_policy_sheet.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/goodreads/goodreads_flow.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dart';
 import 'package:deer_bookclub_app/services/app_stats.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
@@ -41,6 +43,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
   Map<String, dynamic>? _profile;
   bool _failed = false;
   bool _deleting = false;
+  OwnCopiesSetting? _bookFiles;
   bool _ownsApp = false;
 
   User? get _user => Supabase.instance.client.auth.currentUser;
@@ -49,9 +52,19 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
   void initState() {
     super.initState();
     _load();
+    _loadBookFiles();
     AppStats.canSee().then((yes) {
       if (yes && mounted) setState(() => _ownsApp = true);
     });
+  }
+
+  Future<void> _loadBookFiles() async {
+    try {
+      final setting = await OwnCopiesSetting.load();
+      if (mounted) setState(() => _bookFiles = setting);
+    } catch (e) {
+      debugPrint('BOOK FILES SETTING ERROR: $e'); // the row stays hidden
+    }
   }
 
   /// What is saved on the phone first, then the latest from the server.
@@ -166,6 +179,18 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
               description: 'Who keeps using the app, and what goes wrong in it',
               onTap: () => _open(const AppStatsPage()),
             ),
+            if (_bookFiles case final files? when files.canChange)
+              SettingsRow(
+                icon: Icons.file_copy_outlined,
+                title: 'Book files',
+                description:
+                    'Whether members add their own EPUB. For the whole app, only you see this',
+                value: files.on ? 'Own copies' : 'Shared',
+                onTap: () async {
+                  await _open(BookFilesPage(ownCopies: files.on));
+                  _loadBookFiles();
+                },
+              ),
           ],
         ),
       SettingsGroup(
