@@ -54,11 +54,11 @@ jobs:
           keychain add-certificates
           xcode-project use-profiles
 
-      # Apple refuses a build number it has seen before, so count the runs.
+      # Apple refuses a build number it has seen before, so use the time.
       - name: Build
         run: |
           flutter build ipa --release \
-            --build-number "${{ github.run_number }}" \
+            --build-number "$(date -u +%Y%m%d%H%M)" \
             --export-options-plist "$HOME/export_options.plist"
 
       - name: Send it to App Store Connect
