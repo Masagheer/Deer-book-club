@@ -4,19 +4,25 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/epub_check.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/services/epub_loader.dart';
 import 'package:uuid/uuid.dart';
 import '../models/book.dart';
 import 'epub_metadata.dart';
 
 class EpubService {
+  /// Adds the club's next book. [copyUrl] is where members can get the same
+  /// one. Throws an EpubProblem when the file can't be used.
   Future<Book> uploadBookToBookclub({
     required String bookclubId,
     required String epubPath,
+    String? copyUrl,
   }) async {
     final supabase = Supabase.instance.client;
 
     try {
       debugPrint('📚 BOOKCLUB UPLOAD: reading EPUB metadata...');
+      final map = await EpubCheck.mapOf(epubPath); // first: it says what's wrong
       final book = await readEpubMetadata(epubPath);
 
       // Generate ID for this book.
@@ -58,20 +64,17 @@ class EpubService {
 
       debugPrint('💾 Saving book metadata...');
 
-      final savedBook = await supabase
-          .from('bookclub_books')
-          .insert({
-            'id': bookId,
-            'bookclub_id': bookclubId,
-            'title': book.title,
-            'author': book.author,
-            'cover_url': coverUrl,
-            'epub_path': epubStoragePath,
-            'chapter_count': book.chapterCount,
-            // 'page_count': pageCount,
-          })
-          .select()
-          .single();
+      final savedBook = await supabase.rpc('add_club_book', params: {
+        'p_id': bookId,
+        'p_club': bookclubId,
+        'p_title': book.title,
+        'p_author': book.author,
+        'p_cover_url': coverUrl,
+        'p_epub_path': epubStoragePath,
+        'p_chapters': book.chapterCount,
+        'p_copy_url': copyUrl,
+        'p_map': map.toJson(),
+      }) as Map;
 
       debugPrint('✅ BOOKCLUB BOOK SAVED: $bookId');
 
@@ -118,7 +121,9 @@ class EpubService {
       final dir = await getApplicationDocumentsDirectory();
       final target = File(path.join(dir.path, 'deerbooks', '$bookId.epub'));
       await target.parent.create(recursive: true);
-      return (await File(epubPath).copy(target.path)).path;
+      final kept = await File(epubPath).copy(target.path);
+      await EpubLoader.setAllowed(bookId, true);
+      return kept.path;
     } catch (e) {
       debugPrint('LOCAL COPY ERROR: $e'); // the reader downloads it instead
       return '';

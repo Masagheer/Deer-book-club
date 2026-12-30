@@ -13,11 +13,13 @@ class BookclubBookService {
 
   static const _coverBucket = 'bookclub-book-covers';
 
-  /// Saves the title and, when there is one, the new cover.
+  /// Saves the title and, when they are given, the new cover and the link to
+  /// where members can get the book.
   Future<void> updateBook({
     required Book book,
     required String title,
     File? cover,
+    String? copyUrl,
   }) async {
     final covers = _supabase.storage.from(_coverBucket);
     // a new picture gets a new address, so nobody keeps seeing the old one
@@ -41,7 +43,11 @@ class BookclubBookService {
       // .single() fails when the database didn't let us change the row
       await _supabase
           .from('bookclub_books')
-          .update({'title': title, if (url != null) 'cover_url': url})
+          .update({
+            'title': title,
+            if (url != null) 'cover_url': url,
+            if (copyUrl != null) 'copy_url': copyUrl,
+          })
           .eq('id', book.id!)
           .select('id')
           .single();

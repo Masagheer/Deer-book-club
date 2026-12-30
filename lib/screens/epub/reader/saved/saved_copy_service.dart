@@ -13,6 +13,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 
 import '../comments/comment_models.dart';
+import '../copies/epub_check.dart';
+import '../copies/own_copies.dart';
+import '../copies/text_map.dart';
 import '../services/epub_loader.dart';
 
 class SavedCopyData {
@@ -109,19 +112,30 @@ class SavedCopyService {
       if (path == null || path.isEmpty) {
         throw Exception('The book file is no longer available.');
       }
-      final slash = path.lastIndexOf('/');
-      final folder = slash == -1 ? '' : path.substring(0, slash);
-      final name = path.substring(slash + 1);
-      final files = await _db.storage
-          .from('bookclub-epubs')
-          .list(path: folder, searchOptions: SearchOptions(search: name));
-      final match = files.where((f) => f.name == name).toList();
-      final size = match.isEmpty ? null : match.first.metadata?['size'];
-      if (size is num) {
-        total += size.toInt();
+      final own = await OwnCopies.find(book.id!);
+      if (own != null) {
+        total += own.bytes;
       } else {
-        known = false;
+        if (!await isSaved(book.id!) &&
+            (await BookAccess.of(book.id!)).file == 'own') {
+          throw const NeedsOwnCopy();
+        }
+        final slash = path.lastIndexOf('/');
+        final folder = slash == -1 ? '' : path.substring(0, slash);
+        final name = path.substring(slash + 1);
+        final files = await _db.storage
+            .from('bookclub-epubs')
+            .list(path: folder, searchOptions: SearchOptions(search: name));
+        final match = files.where((f) => f.name == name).toList();
+        final size = match.isEmpty ? null : match.first.metadata?['size'];
+        if (size is num) {
+          total += size.toInt();
+        } else {
+          known = false;
+        }
       }
+    } on NeedsOwnCopy {
+      rethrow;
     } catch (e) {
       if (e.toString().contains('no longer available')) rethrow;
       known = false;
@@ -193,7 +207,14 @@ class SavedCopyService {
     try {
       onProgress(0.02, 'Saving the book…');
       final epub = await EpubLoader.load(p.book);
-      await File('${root.path}/book.epub').writeAsBytes(epub);
+      await File('${root.path}/book.epub').writeAsBytes(epub.bytes);
+      try {
+        final club =
+            epub.club ?? await EpubCheck.mapOf('${root.path}/book.epub');
+        await _mapIn(root).writeAsString(jsonEncode(club.toJson()));
+      } on EpubProblem catch (e) {
+        debugPrint('TEXT MAP ERROR: $e'); // only needed to share the comments
+      }
 
       // pictures, GIFs and profile pictures
       await Directory('${root.path}/media').create();
@@ -262,6 +283,10 @@ class SavedCopyService {
     }
   }
 
+  /// Landmarks of the club's text, so the comments fit whichever copy of the
+  /// book is next to them.
+  static File _mapIn(Directory root) => File('${root.path}/textmap.json');
+
   static Future<void> _swapIn(Directory fresh, String bookId) async {
     final root = await _root(bookId);
     if (await root.exists()) await root.delete(recursive: true);
@@ -276,6 +301,7 @@ class SavedCopyService {
     final file = File('${(await _base()).path}/$bookId.epub');
     try {
       if (await file.exists()) await file.delete();
+      await OwnCopies.remove(bookId);
     } catch (e) {
       debugPrint('DROP READING FILE ERROR: $e');
     }
@@ -283,10 +309,16 @@ class SavedCopyService {
 
   // ---- step 3: pass it on to another member ----
 
-  /// Hands the saved copy, as one zip file, to the phone's share sheet.
+  /// Hands the comments and pictures, as one zip file, to the phone's share
+  /// sheet. Never the book: whoever gets it needs their own copy.
   /// [origin] is where the sheet points to on an iPad.
   static Future<void> share(String bookId, String title, {Rect? origin}) async {
     final root = await _root(bookId);
+    final map = _mapIn(root);
+    if (!await map.exists()) {
+      final club = await EpubCheck.mapOf('${root.path}/book.epub');
+      await map.writeAsString(jsonEncode(club.toJson()));
+    }
     final name = title.replaceAll(RegExp(r'[^\w\s-]'), '').trim();
     final zip = File('${(await getTemporaryDirectory()).path}/'
         '${name.isEmpty ? 'Book' : name} - Deer Bookclub.zip');
@@ -302,17 +334,21 @@ class SavedCopyService {
     encoder.create(paths.$2);
     final root = Directory(paths.$1);
     for (final f in root.listSync(recursive: true).whereType<File>()) {
-      await encoder.addFile(
-          f, relative(f.path, from: root.path).replaceAll('\\', '/'));
+      final name = relative(f.path, from: root.path).replaceAll('\\', '/');
+      if (name == 'book.epub') continue;
+      await encoder.addFile(f, name);
     }
     await encoder.close();
   }
 
-  static final _member = RegExp(r'^(manifest\.json|comments\.json|book\.epub|'
+  static final _member = RegExp(r'^(manifest\.json|comments\.json|textmap\.json|'
       r'cover\.jpg|media/\d+\.(gif|png|webp|jpeg|jpg))$');
 
-  /// Opens a copy that another member shared. Only a copy of [bookId] counts.
-  static Future<void> receive(String bookId, String zipPath) async {
+  /// Opens what another member shared. Only a copy of [bookId] counts. The
+  /// book itself comes from this phone: a copy that is already here, or
+  /// [epubPath]. Throws NeedsOwnCopy when there is neither.
+  static Future<void> receive(String bookId, String zipPath,
+      {String? epubPath}) async {
     final fresh = Directory('${(await _root(bookId)).path}.saving');
     if (await fresh.exists()) await fresh.delete(recursive: true);
     await fresh.create(recursive: true);
@@ -341,7 +377,7 @@ class SavedCopyService {
       final comments = File('${fresh.path}/comments.json');
       if (!await manifest.exists() ||
           !await comments.exists() ||
-          !await File('${fresh.path}/book.epub').exists()) {
+          !await _mapIn(fresh).exists()) {
         throw const WrongCopyException(
             'That file is not a saved bookclub book.');
       }
@@ -350,6 +386,25 @@ class SavedCopyService {
         throw WrongCopyException(
             'That is a copy of "${info['title']}", not of this book.');
       }
+
+      final club = TextMap.fromJson(
+          jsonDecode(await _mapIn(fresh).readAsString())
+              as Map<String, dynamic>);
+      final Uint8List epub;
+      if (epubPath != null) {
+        epub = await File(epubPath).readAsBytes();
+      } else {
+        try {
+          epub = (await EpubLoader.load(Book(
+                  path: '', title: '', author: '', id: bookId)))
+              .bytes;
+        } catch (e) {
+          debugPrint('NO COPY HERE: $e');
+          throw const NeedsOwnCopy();
+        }
+      }
+      await EpubCheck.compare(epub, club);
+      await File('${fresh.path}/book.epub').writeAsBytes(epub);
 
       // the likes shown as "mine" were the sender's
       final threads = jsonDecode(await comments.readAsString()) as List;
@@ -442,6 +497,12 @@ class SavedCopyService {
 
   static Future<void> delete(String bookId) async {
     final root = await _root(bookId);
+    final map = _mapIn(root);
+    if (await map.exists()) {
+      final club = TextMap.fromJson(
+          jsonDecode(await map.readAsString()) as Map<String, dynamic>);
+      await Places.release(bookId, File('${root.path}/book.epub'), club);
+    }
     if (await root.exists()) await root.delete(recursive: true);
   }
 }

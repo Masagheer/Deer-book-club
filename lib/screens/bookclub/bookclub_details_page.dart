@@ -12,8 +12,12 @@ import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/epub_check.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copy_page.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
+import 'book_link_page.dart';
 import 'bookclub_settings_page.dart';
 // import 'votes_page.dart';
 // import 'past_books.dart';
@@ -75,6 +79,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
   late final TabController _tabs = TabController(length: 3, vsync: this);
   int selectedIndex = 1;
   final EpubService _epubService = EpubService();
+
+  // the current book's file, and whether I added a copy of my own
+  BookAccess? _access;
+  bool _hasOwnCopy = false;
   final LocalStorageService _localStorage = LocalStorageService();
   bool isUploadingBook = false;
 
@@ -614,6 +622,30 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
   }
 
   /// Where everyone is in the current book (no row: they never opened it).
+  Future<void> _loadAccess(String bookId) async {
+    try {
+      final own = await OwnCopies.find(bookId) != null;
+      final access = await BookAccess.of(bookId);
+      if (!mounted || currentBook?.id != bookId) return;
+      setState(() {
+        _hasOwnCopy = own;
+        _access = access;
+      });
+    } catch (e) {
+      debugPrint('BOOK ACCESS ERROR: $e'); // offline: keep what's there
+    }
+  }
+
+  Future<void> _openOwnCopy(Book book) async {
+    final read = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => OwnCopyPage(book: book)),
+    );
+    if (!mounted) return;
+    _loadAccess(book.id!);
+    if (read == true) await _read(book);
+  }
+
   Future<void> _loadProgress(String? bookId) async {
     if (bookId == null) return;
     try {
@@ -948,8 +980,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       );
 
       setState(() {
+        if (currentBook?.id != currentBookToSave.id) _access = null;
         currentBook = currentBookToSave;
       });
+      _loadAccess(currentBookToSave.id!);
     } catch (e) {
       debugPrint('❌ FAILED TO LOAD CURRENT BOOK: $e');
     }
@@ -1094,6 +1128,17 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
 
       if (!mounted) return;
 
+      final ownCopies = (await OwnCopiesSetting.load()).on;
+      if (!mounted) return;
+      String? link;
+      if (ownCopies) {
+        link = await Navigator.push<String>(
+          context,
+          MaterialPageRoute(builder: (_) => const BookLinkPage()),
+        );
+        if (link == null || !mounted) return;
+      }
+
       setState(() {
         isUploadingBook = true;
       });
@@ -1101,6 +1146,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       final book = await _epubService.uploadBookToBookclub(
         bookclubId: widget.bookclubId,
         epubPath: pickedPath,
+        copyUrl: link,
       );
 
       if (!mounted) return;
@@ -1108,8 +1154,11 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       setState(() {
         currentBook = book;
         progress = {};
+        _access = null;
+        _hasOwnCopy = false;
         isUploadingBook = false;
       });
+      _loadAccess(book.id!);
     } catch (e) {
       debugPrint('Failed to upload book: $e');
 
@@ -1120,8 +1169,9 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to upload book.'),
+        SnackBar(
+          content: Text(
+              e is EpubProblem ? e.message : 'Failed to upload book.'),
         ),
       );
     }
@@ -1224,7 +1274,9 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       MaterialPageRoute(builder: (_) => EpubReaderPage(book: book)),
     );
     // coming back from the reader: refresh everyone's progress bars
-    if (mounted) _loadProgress(book.id);
+    if (!mounted) return;
+    _loadProgress(book.id);
+    _loadAccess(book.id!);
   }
 
   bool get _editing => _editingBook && canEdit && currentBook != null;
@@ -1254,11 +1306,13 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
     }
   }
 
-  Future<bool> _saveBook(Book book, String title, File? cover) async {
+  Future<bool> _saveBook(
+      Book book, String title, File? cover, String? link) async {
     if (!await _online()) return false;
     try {
       await BookclubBookService()
-          .updateBook(book: book, title: title, cover: cover);
+          .updateBook(
+              book: book, title: title, cover: cover, copyUrl: link);
       await loadCurrentBook();
       if (!mounted) return true;
       bookclubWasUpdated = true;
@@ -1465,7 +1519,9 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
               child: CurrentBookEditor(
                 key: ValueKey(book.id),
                 book: book,
-                onSave: (title, cover) => _saveBook(book, title, cover),
+                link: _access?.ownCopies == true ? _access!.link ?? '' : null,
+                onSave: (title, cover, link) =>
+                    _saveBook(book, title, cover, link),
                 onCancel: _closeEditor,
                 onChanged: (changed) => _bookEdits = changed,
                 onFinish: () => _finishBook(book),
@@ -1517,6 +1573,17 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
             ),
           ),
         ),
+        if (_hasOwnCopy || _access?.ownCopies == true)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(kClubSide, 0, kClubSide, 26),
+            sliver: SliverToBoxAdapter(
+              child: OwnCopyRow(
+                added: _hasOwnCopy,
+                needed: _access?.file == 'own',
+                onTap: () => _openOwnCopy(book),
+              ),
+            ),
+          ),
         if (others.isNotEmpty) ...[
           SliverToBoxAdapter(
             child: Padding(

@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/epub_check.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/save_copy_sheet.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_copy_service.dart';
+import 'package:deer_bookclub_app/services/epub_service.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
@@ -105,7 +108,7 @@ class _PastBookPageState extends State<PastBookPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(past.source == 'imported'
           ? 'This book was added without a file.'
-          : 'The shared copy was deleted. A member who saved one can share it with you.'),
+          : 'The shared copy was deleted. A member who saved one can share its comments with you.'),
     ));
   }
 
@@ -138,17 +141,53 @@ class _PastBookPageState extends State<PastBookPage> {
     if (path == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      await SavedCopyService.receive(past.book.id!, path);
+      try {
+        await SavedCopyService.receive(past.book.id!, path);
+      } on NeedsOwnCopy {
+        // the comments came without the book
+        final epub = await _askForEpub();
+        if (epub == null) return;
+        await SavedCopyService.receive(past.book.id!, path, epubPath: epub);
+      }
       if (!mounted) return;
       _say('Saved. It\'s on your phone now.');
       await _load();
     } catch (e) {
       debugPrint('RECEIVE COPY ERROR: $e');
       if (!mounted) return;
-      _say(e is WrongCopyException ? e.message : 'Could not open that file.');
+      _say(switch (e) {
+        WrongCopyException(:final message) => message,
+        EpubProblem(:final message) => message,
+        _ => 'Could not open that file.',
+      });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<String?> _askForEpub() async {
+    if (!mounted) return null;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Now choose your EPUB'),
+        content: const Text(
+            'That file has the comments, but not the book. Pick your own EPUB '
+            'of the same book to read them together.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Choose',
+                style: TextStyle(color: context.colors.accent)),
+          ),
+        ],
+      ),
+    );
+    return ok == true ? EpubService().pickEpubFile() : null;
   }
 
   Widget _stars(num value, double size) {
@@ -389,7 +428,7 @@ class _PastBookPageState extends State<PastBookPage> {
           'Save a copy with every comment, picture and GIF before ${d.day}/${d.month}/${d.year}. After that the shared copy is deleted.';
     } else {
       text =
-          'The shared copy has been deleted. If a member shares their saved copy with you, open it here.';
+          'The shared copy has been deleted. If a member shares the comments they saved, open them here with your own EPUB.';
     }
 
     return Container(
@@ -419,14 +458,14 @@ class _PastBookPageState extends State<PastBookPage> {
                   builder: (button) => OutlinedButton(
                     style: _outlined,
                     onPressed: _busy ? null : () => _shareCopy(button),
-                    child: Text(_busy ? 'Packing...' : 'Share with members'),
+                    child: Text(_busy ? 'Packing...' : 'Share the comments'),
                   ),
                 )
               else if (!past.canSaveCopy)
                 OutlinedButton(
                   style: _outlined,
                   onPressed: _busy ? null : _receiveCopy,
-                  child: Text(_busy ? 'Opening...' : 'Open a shared copy'),
+                  child: Text(_busy ? 'Opening...' : 'Open shared comments'),
                 ),
             ],
           ),
