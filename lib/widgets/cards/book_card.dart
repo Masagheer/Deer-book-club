@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class BookCard extends StatelessWidget{
   final String bookPath;
@@ -79,9 +80,9 @@ class BookCard extends StatelessWidget{
                       shape: BoxShape.circle,
                       color: Colors.white,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.edit,
-                      color: Color(0xFFE74265),
+                      color: context.colors.accent,
                       size: 20,
                     ),
                   ),
@@ -116,7 +117,7 @@ class BookCard extends StatelessWidget{
                               title,
                               style: GoogleFonts.breeSerif(
                                 fontSize: 14,
-                                color: Colors.black,
+                                color: context.colors.text,
                                 height: 1.1,
                               ),
                             ),
@@ -127,7 +128,7 @@ class BookCard extends StatelessWidget{
                               author,
                               style: GoogleFonts.figtree(
                                 fontSize: 12,
-                                color: const Color(0xFFA7A7A7),
+                                color: context.colors.textHint,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -168,7 +169,7 @@ class BookCard extends StatelessWidget{
                             Container(
                               height: 5,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFD9D9D9),
+                                color: context.colors.track,
                                 borderRadius: BorderRadius.circular(20),
                               ),
                             ),
@@ -201,7 +202,7 @@ class BookCard extends StatelessWidget{
                         style: GoogleFonts.figtree(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: Colors.black,
+                          color: context.colors.text,
                         ),
                       ),
                     ],

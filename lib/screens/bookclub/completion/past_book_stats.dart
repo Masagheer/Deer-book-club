@@ -5,13 +5,14 @@ import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
 
 import 'book_completion_service.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// How the club did on one book: who finished, how long it took, who was first.
 class PastBookStats extends StatelessWidget {
   final BookSummary summary;
   const PastBookStats(this.summary, {super.key});
 
-  Widget _reader(String label, MemberResult r) {
+  Widget _reader(BuildContext context, String label, MemberResult r) {
     final time = r.readingTime;
     return Expanded(
       child: Row(
@@ -26,7 +27,7 @@ class PastBookStats extends StatelessWidget {
                   label,
                   style: GoogleFonts.figtree(
                     fontSize: 11,
-                    color: const Color(0xFFA2A2A2),
+                    color: context.colors.textFaint,
                   ),
                 ),
                 Text(
@@ -75,9 +76,9 @@ class PastBookStats extends StatelessWidget {
           const SizedBox(height: 18),
           Row(
             children: [
-              _reader('First to finish', s.first!),
+              _reader(context, 'First to finish', s.first!),
               const SizedBox(width: 12),
-              _reader('Last to finish', s.last!),
+              _reader(context, 'Last to finish', s.last!),
             ],
           ),
         ],

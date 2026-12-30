@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/Fields/image_picker.dart'; // existing pick + crop
 import 'package:deer_bookclub_app/widgets/avatars/avatar_preview.dart';
 import 'package:deer_bookclub_app/widgets/avatars/default_avatar_picker.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// What the user currently has selected. Immutable: build a new one on change.
 ///  - defaultId: 'pfp1'..'pfp6'
@@ -98,7 +99,7 @@ class ProfileAvatarEditor extends StatelessWidget {
             'Pick one of ours or upload your own',
             style: GoogleFonts.figtree(
               fontSize: 13,
-              color: Colors.black.withValues(alpha: 0.6),
+              color: context.colors.text.withValues(alpha: 0.6),
             ),
           ),
         ],

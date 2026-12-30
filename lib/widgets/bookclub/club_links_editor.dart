@@ -5,7 +5,7 @@ import 'package:deer_bookclub_app/services/social_links_service.dart';
 import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
 import 'package:deer_bookclub_app/widgets/social/chat_guide.dart';
 import 'package:deer_bookclub_app/widgets/social/social_widgets.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Loads a club's links and opens the usual popup to add or edit one. Shared by
 /// the onboarding step and the settings page; each has its own buttons around
@@ -86,7 +86,7 @@ class ClubLinksEditor extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Instagram, TikTok, Telegram, Goodreads or any other link works too.',
-          style: GoogleFonts.figtree(fontSize: 13, color: kHintGrey),
+          style: GoogleFonts.figtree(fontSize: 13, color: context.colors.textHint),
         ),
       ],
     );

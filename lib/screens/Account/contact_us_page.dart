@@ -6,6 +6,7 @@ import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/support_service.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class ContactUsPage extends StatefulWidget {
   const ContactUsPage({
@@ -74,7 +75,7 @@ class _ContactUsPageState extends State<ContactUsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(

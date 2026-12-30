@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // class StatItem extends StatelessWidget {
 //   final String number;
@@ -71,7 +72,7 @@ class StatItem extends StatelessWidget{
               label,
               style: GoogleFonts.figtree(
                 fontSize: 13,
-                color: const Color(0xFFA2A2A2),
+                color: context.colors.textFaint,
               ),
             ),
           ],

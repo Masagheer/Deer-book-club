@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/services/avatar_image.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class ContinueReadingCard extends StatelessWidget {
   final String username;
@@ -23,7 +24,7 @@ class ContinueReadingCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.colors.card,
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
@@ -51,7 +52,7 @@ class ContinueReadingCard extends StatelessWidget {
                   username,
                   style: GoogleFonts.breeSerif(
                     fontSize: 12,
-                    color: Colors.black,
+                    color: context.colors.text,
                   ),
                 ),
               ),
@@ -62,7 +63,7 @@ class ContinueReadingCard extends StatelessWidget {
                   label,
                   style: GoogleFonts.breeSerif(
                     fontSize: 11,
-                    color: const Color(0xFFE74265),
+                    color: context.colors.accent,
                   ),
                 ),
               ),
@@ -79,7 +80,7 @@ class ContinueReadingCard extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: progress,
                     minHeight: 5,
-                    backgroundColor: const Color(0xFFE8E8E8),
+                    backgroundColor: context.colors.track,
                     valueColor: const AlwaysStoppedAnimation(
                       Color(0xFFF5A9BA),
                     ),
@@ -94,7 +95,7 @@ class ContinueReadingCard extends StatelessWidget {
                 style: GoogleFonts.figtree(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Colors.black,
+                  color: context.colors.text,
                 ),
               ),
             ],

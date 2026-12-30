@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The page every year-end screen sits on: the app's header, content that
 /// scrolls when the phone is small, and buttons pinned to the bottom.
@@ -31,7 +31,7 @@ class YearEndScaffold extends StatelessWidget {
     );
     const side = EdgeInsets.symmetric(horizontal: 24);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -88,14 +88,14 @@ class YearEndHeading extends StatelessWidget {
           style: GoogleFonts.figtree(
             fontSize: 13,
             height: 1.4,
-            color: kBrandDark,
+            color: context.colors.accentDeep,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           title,
           textAlign: TextAlign.center,
-          style: GoogleFonts.breeSerif(fontSize: 28, height: 1.2, color: kInk),
+          style: GoogleFonts.breeSerif(fontSize: 28, height: 1.2, color: context.colors.ink),
         ),
         if (text != null) ...[
           const SizedBox(height: 8),
@@ -105,7 +105,7 @@ class YearEndHeading extends StatelessWidget {
             style: GoogleFonts.figtree(
               fontSize: 15,
               height: 1.45,
-              color: kInkSoft,
+              color: context.colors.inkSoft,
             ),
           ),
         ],
@@ -134,7 +134,7 @@ class YearEndLink extends StatelessWidget {
           style: GoogleFonts.figtree(
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: onTap == null ? kInkLine : kBrandDark,
+            color: onTap == null ? context.colors.inkLine : context.colors.accentDeep,
           ),
         ),
       ),

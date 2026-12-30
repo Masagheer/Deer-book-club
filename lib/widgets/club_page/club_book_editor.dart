@@ -11,7 +11,7 @@ import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_book_tab.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_section.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Edit mode of the Current book tab, for the owner and admins: the cover and
 /// the title, then the three ways to end the book.
@@ -96,7 +96,7 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
         height: 38,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.colors.card,
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
@@ -117,7 +117,7 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
               const EdgeInsets.symmetric(horizontal: kClubSide, vertical: 12),
           child: Row(
             children: [
-              Icon(icon, size: 24, color: kBrandPink),
+              Icon(icon, size: 24, color: context.colors.accent),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -127,12 +127,12 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
                     const SizedBox(height: 2),
                     Text(text,
                         style: GoogleFonts.figtree(
-                            fontSize: 13, height: 1.35, color: kHintGrey)),
+                            fontSize: 13, height: 1.35, color: context.colors.textHint)),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.chevron_right_rounded, color: kInkLine),
+              Icon(Icons.chevron_right_rounded, color: context.colors.inkLine),
             ],
           ),
         ),

@@ -8,12 +8,12 @@ import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 import 'goodreads_export_sheet.dart';
 import 'goodreads_file_page.dart';
 import 'goodreads_flow.dart';
 import 'goodreads_shelf_page.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Onboarding step 3 of 4 — "Already tracking your books?" (import the Read shelf)
 class GoodreadsIntroPage extends StatefulWidget {
@@ -99,13 +99,13 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
               width: 22,
               height: 22,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                  color: Colors.white, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                  color: context.colors.card, shape: BoxShape.circle),
               child: Text('$n',
                   style: GoogleFonts.figtree(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: kBrandPink)),
+                      color: context.colors.accent)),
             ),
             const SizedBox(width: 8),
             Text(text,
@@ -126,12 +126,12 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.colors.card,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: kFieldBorder),
+                  border: Border.all(color: context.colors.fieldBorder),
                 ),
-                child: const Icon(Icons.description_outlined,
-                    color: kBrandPink, size: 22),
+                child: Icon(Icons.description_outlined,
+                    color: context.colors.accent, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -151,13 +151,13 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
           Text(
             'Goodreads doesn\'t let apps connect to your account, so we use the file it lets you download. Every book on your Read shelf comes over, with your rating and reading date when you have them.',
             style: GoogleFonts.figtree(
-                fontSize: 13.5, height: 1.4, color: const Color(0xFF6E6E6E)),
+                fontSize: 13.5, height: 1.4, color: context.colors.textSoft),
           ),
           const SizedBox(height: 14),
           _stepLabel(1, 'Export from Goodreads'),
           SocialAuthButton(
-            icon: const Icon(Icons.open_in_new_rounded,
-                size: 20, color: kBrandPink),
+            icon: Icon(Icons.open_in_new_rounded,
+                size: 20, color: context.colors.accent),
             label: 'Open Goodreads',
             onPressed: _openGoodreads,
           ),
@@ -165,7 +165,7 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
           Text(
             'Not downloading? Try goodreads.com in your phone\'s browser instead of the Goodreads app.',
             style: GoogleFonts.figtree(
-                fontSize: 12.5, height: 1.35, color: const Color(0xFF8A8A8A)),
+                fontSize: 12.5, height: 1.35, color: context.colors.textHint),
           ),
           const SizedBox(height: 14),
           _stepLabel(2, 'Upload the file you downloaded'),
@@ -198,7 +198,7 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
                 Text(
                   '${_ctrl.eligibleCount} books from your last import are waiting for review.',
                   style: GoogleFonts.figtree(
-                      fontSize: 13.5, color: const Color(0xFF6E6E6E)),
+                      fontSize: 13.5, color: context.colors.textSoft),
                 ),
                 const SizedBox(height: 12),
                 AnimatedGradientButton(
@@ -218,7 +218,7 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(

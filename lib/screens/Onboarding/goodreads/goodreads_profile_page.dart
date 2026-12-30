@@ -8,8 +8,8 @@ import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart'
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/goodreads_link_field.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Moves to onboarding step 4. Everything above the Goodreads intro page
 /// (file page, finding page, shelf page, popups) is removed from the stack,
@@ -97,7 +97,7 @@ class _GoodreadsProfilePageState extends State<GoodreadsProfilePage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -184,7 +184,6 @@ Future<void> showGoodreadsProfileHelpSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.white,
     barrierColor: Colors.black.withValues(alpha: 0.35),
     clipBehavior: Clip.antiAlias,
     shape: const RoundedRectangleBorder(
@@ -197,7 +196,7 @@ Future<void> showGoodreadsProfileHelpSheet(BuildContext context) {
 class _ProfileHelpSheet extends StatelessWidget {
   const _ProfileHelpSheet();
 
-  Widget _step(int n, String title, String body) {
+  Widget _step(BuildContext context, int n, String title, String body) {
     return TintCard(
       plain: true,
       padding: const EdgeInsets.all(14),
@@ -209,9 +208,9 @@ class _ProfileHelpSheet extends StatelessWidget {
             height: 30,
             alignment: Alignment.center,
             decoration:
-                const BoxDecoration(color: kPinkTint, shape: BoxShape.circle),
+                BoxDecoration(color: context.colors.pinkTint, shape: BoxShape.circle),
             child: Text('$n',
-                style: GoogleFonts.breeSerif(fontSize: 15, color: kBrandPink)),
+                style: GoogleFonts.breeSerif(fontSize: 15, color: context.colors.accent)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -225,7 +224,7 @@ class _ProfileHelpSheet extends StatelessWidget {
                   style: GoogleFonts.figtree(
                       fontSize: 13.5,
                       height: 1.35,
-                      color: const Color(0xFF6E6E6E)),
+                      color: context.colors.textSoft),
                 ),
               ],
             ),
@@ -247,7 +246,7 @@ class _ProfileHelpSheet extends StatelessWidget {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: const Color(0xFFDADDE1),
+              color: context.colors.handle,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -264,19 +263,19 @@ class _ProfileHelpSheet extends StatelessWidget {
                   const PageSubtitle(
                       'You can copy it from the Goodreads app in a few taps.'),
                   const SizedBox(height: 18),
-                  _step(1, 'Open the Goodreads app',
+                  _step(context, 1, 'Open the Goodreads app',
                       'Sign in if you aren\'t already.'),
                   const SizedBox(height: 10),
-                  _step(2, 'Tap More',
+                  _step(context, 2, 'Tap More',
                       'It\'s the last button on the bottom bar, at the bottom right.'),
                   const SizedBox(height: 10),
-                  _step(3, 'Tap My Profile',
+                  _step(context, 3, 'Tap My Profile',
                       'Your own profile page opens.'),
                   const SizedBox(height: 10),
-                  _step(4, 'Tap the share icon',
+                  _step(context, 4, 'Tap the share icon',
                       'It\'s at the top right of your profile. Choose Copy link.'),
                   const SizedBox(height: 10),
-                  _step(5, 'Come back and paste it',
+                  _step(context, 5, 'Come back and paste it',
                       'The copied text says something like "Check out my profile on Goodreads!" before the link. You don\'t need to remove it. We keep only the link.'),
                 ],
               ),

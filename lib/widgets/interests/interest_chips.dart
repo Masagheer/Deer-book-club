@@ -6,7 +6,7 @@ import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/selectable_chip.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // Everything for the interests picker lives in THIS file:
 //   InterestChips, InterestCounter, toggleInterest, showMoreInterestsSheet
@@ -130,7 +130,7 @@ class InterestCounter extends StatelessWidget {
           style: GoogleFonts.figtree(
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: ok ? kBrandPink : kHintGrey,
+            color: ok ? context.colors.accent : context.colors.textHint,
           ),
           child: Text(
             n == 0
@@ -168,7 +168,6 @@ Future<void> showMoreInterestsSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.white,
     barrierColor: Colors.black.withValues(alpha: 0.35),
     clipBehavior: Clip.antiAlias,
     shape: const RoundedRectangleBorder(
@@ -197,7 +196,7 @@ class _MoreInterestsSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDADDE1),
+                  color: context.colors.handle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -212,12 +211,12 @@ class _MoreInterestsSheet extends StatelessWidget {
                       child: Container(
                         width: 38,
                         height: 38,
-                        decoration: const BoxDecoration(
-                          color: kSoftGrey,
+                        decoration: BoxDecoration(
+                          color: context.colors.softFill,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.close_rounded,
-                            size: 20, color: Colors.black),
+                        child: Icon(Icons.close_rounded,
+                            size: 20, color: context.colors.text),
                       ),
                     ),
                     Expanded(
@@ -284,7 +283,7 @@ class _MoreInterestsSheet extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Colors.white.withValues(alpha: 0), Colors.white],
+                  colors: [context.colors.sheet.withValues(alpha: 0), context.colors.sheet],
                   stops: const [0, 0.4],
                 ),
               ),

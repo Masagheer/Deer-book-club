@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 import 'package:deer_bookclub_app/models/year_end.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
@@ -8,14 +9,14 @@ class AvatarPile extends StatelessWidget {
   final List<YearEndMember> members;
   final double size;
   final int max;
-  final Color ring;
+  final Color? ring; // the page behind it when null
 
   const AvatarPile(
     this.members, {
     super.key,
     this.size = 24,
     this.max = 3,
-    this.ring = Colors.white,
+    this.ring,
   });
 
   @override
@@ -47,12 +48,12 @@ class AvatarPile extends StatelessWidget {
 class RingedAvatar extends StatelessWidget {
   final YearEndMember member;
   final double size;
-  final Color ring;
+  final Color? ring; // the page behind it when null
   const RingedAvatar(
     this.member, {
     super.key,
     required this.size,
-    this.ring = Colors.white,
+    this.ring,
   });
 
   @override
@@ -62,7 +63,7 @@ class RingedAvatar extends StatelessWidget {
       width: size,
       height: size,
       padding: EdgeInsets.all(border),
-      decoration: BoxDecoration(color: ring, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: ring ?? context.colors.page, shape: BoxShape.circle),
       child: UserAvatar(avatarUrl: member.avatar, size: size - border * 2),
     );
   }

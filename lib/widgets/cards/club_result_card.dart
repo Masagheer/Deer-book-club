@@ -4,7 +4,7 @@ import 'package:deer_bookclub_app/models/club_draft.dart';
 import 'package:deer_bookclub_app/models/discovery_options.dart';
 import 'package:deer_bookclub_app/models/interest_catalog.dart';
 import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 String membersLabel(int n) => '$n ${n == 1 ? 'member' : 'members'}';
 
@@ -52,7 +52,7 @@ class MiniGradientButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               gradient: LinearGradient(
                 colors: muted
-                    ? const [kSoftGrey, kSoftGrey]
+                    ? [context.colors.softFill, context.colors.softFill]
                     : const [
                         Color(0xFFE74265),
                         Color(0xFFE74265),
@@ -73,7 +73,7 @@ class MiniGradientButton extends StatelessWidget {
                       style: GoogleFonts.figtree(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
-                          color: muted ? kHintGrey : Colors.white)),
+                          color: muted ? context.colors.textHint : Colors.white)),
             ),
           ),
         ),
@@ -87,9 +87,9 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-            color: kPinkTint, borderRadius: BorderRadius.circular(8)),
+            color: context.colors.pinkTint, borderRadius: BorderRadius.circular(8)),
         child: Text(text,
-            style: GoogleFonts.figtree(fontSize: 12, color: kBrandPink)),
+            style: GoogleFonts.figtree(fontSize: 12, color: context.colors.accent)),
       );
 }
 
@@ -108,7 +108,7 @@ class ClubResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tags = clubInterestLabels(club).take(3).toList();
-    final grey = GoogleFonts.figtree(fontSize: 13, color: kHintGrey);
+    final grey = GoogleFonts.figtree(fontSize: 13, color: context.colors.textHint);
     final note = club.isMember
         ? 'You\'re a member'
         : club.isPending
@@ -123,10 +123,10 @@ class ClubResultCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected ? kPinkTint : Colors.white,
+          color: selected ? context.colors.pinkTint : context.colors.card,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-              color: selected ? kBrandPink : kFieldBorder, width: 1.2),
+              color: selected ? context.colors.accent : context.colors.fieldBorder, width: 1.2),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,7 +149,7 @@ class ClubResultCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.figtree(
-                            fontSize: 13, color: Colors.black87)),
+                            fontSize: 13, color: context.colors.text)),
                   ],
                   if (tags.isNotEmpty) ...[
                     const SizedBox(height: 8),
@@ -165,15 +165,15 @@ class ClubResultCard extends StatelessWidget {
                         style: GoogleFonts.figtree(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: club.isMember ? kSuccessGreen : kBrandPink)),
+                            color: club.isMember ? context.colors.success : context.colors.accent)),
                   ],
                 ],
               ),
             ),
             const SizedBox(width: 6),
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 14),
-              child: Icon(Icons.chevron_right_rounded, color: Color(0xFF9A9A9A)),
+              child: Icon(Icons.chevron_right_rounded, color: context.colors.textHint),
             ),
           ],
         ),
@@ -198,9 +198,9 @@ class ClubSpotlightCard extends StatelessWidget {
         height: 212,
         padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.colors.card,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: kFieldBorder, width: 1.2),
+          border: Border.all(color: context.colors.fieldBorder, width: 1.2),
         ),
         child: Column(
           children: [
@@ -214,7 +214,7 @@ class ClubSpotlightCard extends StatelessWidget {
             Text(tags.isEmpty ? membersLabel(club.memberCount) : tags,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.figtree(fontSize: 12.5, color: kHintGrey)),
+                style: GoogleFonts.figtree(fontSize: 12.5, color: context.colors.textHint)),
             const Spacer(),
             MiniGradientButton(
               label: club.isPending ? 'Request sent' : 'View',

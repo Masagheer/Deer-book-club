@@ -10,11 +10,11 @@ import 'package:deer_bookclub_app/widgets/bookclub/club_list_status.dart';
 import 'package:deer_bookclub_app/widgets/cards/club_result_card.dart';
 import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 import '../welcome_page.dart';
 import 'club_ready_page.dart';
 import 'discover_bookclubs_page.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Find a bookclub by name and join it, or ask to join.
 class JoinBookclubPage extends StatefulWidget {
@@ -213,7 +213,7 @@ class _JoinBookclubPageState extends State<JoinBookclubPage> {
             ),
             const SizedBox(height: 8),
             Text('The owner approves new members, so they\'ll see this first.',
-                style: GoogleFonts.figtree(fontSize: 13, color: kHintGrey)),
+                style: GoogleFonts.figtree(fontSize: 13, color: context.colors.textHint)),
           ] else if (_sent) ...[
             const SizedBox(height: 18),
             const InfoNote(

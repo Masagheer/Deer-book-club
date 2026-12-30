@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:deer_bookclub_app/services/image_crop_service.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class CircleImagePicker extends StatefulWidget {
   final double imageWidth;
@@ -52,9 +53,9 @@ class _CircleImagePickerState extends State<CircleImagePicker> {
             child: Container(
               width: widget.imageWidth,
               height: widget.imageWidth,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(0xFFF7D7DE),
+                color: context.colors.blush,
               ),
               child: ClipOval(
                 child: selectedImage != null
@@ -78,7 +79,7 @@ class _CircleImagePickerState extends State<CircleImagePicker> {
                 width: iconSize,
                 height: iconSize,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.colors.card,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(

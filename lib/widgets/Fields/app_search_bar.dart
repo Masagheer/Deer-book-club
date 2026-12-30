@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The one search bar design of the app. Every search field uses it, so a
 /// change to the look belongs here.
@@ -53,13 +54,13 @@ class AppSearchBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: text == null
-                ? const Color(0x80ECF0F3)
+                ? context.pick(const Color(0x80ECF0F3), const Color(0xFF363636))
                 : text.withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: active
-                  ? kBrandPink
-                  : (text ?? Colors.black).withValues(alpha: 0.1),
+                  ? context.colors.accent
+                  : (text ?? context.colors.text).withValues(alpha: 0.1),
               width: 1.2,
             ),
             boxShadow: [
@@ -84,10 +85,10 @@ class AppSearchBar extends StatelessWidget {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: _clear,
-                    child: const Padding(
+                    child: Padding(
                       padding:
                           EdgeInsets.symmetric(horizontal: 7, vertical: 10),
-                      child: Icon(Icons.close, color: kBrandPink),
+                      child: Icon(Icons.close, color: context.colors.accent),
                     ),
                   ),
                 )
@@ -100,16 +101,16 @@ class AppSearchBar extends StatelessWidget {
       child: TextField(
         controller: controller,
         autofocus: autofocus,
-        cursorColor: kBrandPink,
+        cursorColor: context.colors.accent,
         textInputAction: TextInputAction.search,
-        style: GoogleFonts.figtree(fontSize: 15, color: text ?? Colors.black),
+        style: GoogleFonts.figtree(fontSize: 15, color: text ?? context.colors.text),
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         decoration: InputDecoration(
           hintText: placeholder,
           hintStyle: GoogleFonts.figtree(
             fontSize: 14,
-            color: hintColor ?? const Color(0xFFA2A2A2),
+            color: hintColor ?? context.colors.textFaint,
           ),
           border: InputBorder.none,
         ),

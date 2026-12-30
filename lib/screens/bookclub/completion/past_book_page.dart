@@ -15,6 +15,7 @@ import 'rating_page.dart';
 import 'past_book_cover.dart';
 import 'past_book_stats.dart';
 import 'past_books_cache.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class PastBookPage extends StatefulWidget {
   final PastBook past;
@@ -27,7 +28,6 @@ class PastBookPage extends StatefulWidget {
 
 class _PastBookPageState extends State<PastBookPage> {
   static const pink = Color(0xFFE74265);
-  static const grey = Color(0xFFA2A2A2);
 
   List<MemberResult> _results = [];
   ({int stars, String review})? _mine;
@@ -159,7 +159,7 @@ class _PastBookPageState extends State<PastBookPage> {
           Icon(
             i <= value.round() ? Icons.star_rounded : Icons.star_outline_rounded,
             size: size,
-            color: pink,
+            color: context.colors.accent,
           ),
       ],
     );
@@ -179,8 +179,8 @@ class _PastBookPageState extends State<PastBookPage> {
               child: const Text('Cancel')),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Remove',
-                  style: TextStyle(color: Color(0xFFE74265)))),
+              child: Text('Remove',
+                  style: TextStyle(color: context.colors.accent))),
         ],
       ),
     );
@@ -207,7 +207,7 @@ class _PastBookPageState extends State<PastBookPage> {
         : rated.fold<int>(0, (s, r) => s + r.stars!) / rated.length;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -259,7 +259,7 @@ class _PastBookPageState extends State<PastBookPage> {
                               style: GoogleFonts.breeSerif(fontSize: 20)),
                           Text(book.author,
                               style: GoogleFonts.figtree(
-                                  fontSize: 13, color: grey)),
+                                  fontSize: 13, color: context.colors.textFaint)),
                           if (past.completedAt != null ||
                               past.startedOn != null) ...[
                             const SizedBox(height: 4),
@@ -271,7 +271,7 @@ class _PastBookPageState extends State<PastBookPage> {
                                   '${past.dropped ? 'Dropped' : 'Finished'} ${formatDate(past.completedAt!.toIso8601String())}',
                               ].join('  •  '),
                               style: GoogleFonts.figtree(
-                                  fontSize: 12, color: grey),
+                                  fontSize: 12, color: context.colors.textFaint),
                             ),
                           ],
                           const SizedBox(height: 16),
@@ -280,7 +280,7 @@ class _PastBookPageState extends State<PastBookPage> {
                           if (past.dropped)
                             Text('Your bookclub didn\'t finish this one',
                                 style: GoogleFonts.figtree(
-                                    fontSize: 13, color: grey))
+                                    fontSize: 13, color: context.colors.textFaint))
                           else if (_loading)
                             const SizedBox.shrink()
                           else if (avg != null)
@@ -298,7 +298,7 @@ class _PastBookPageState extends State<PastBookPage> {
                           else
                             Text('No ratings yet',
                                 style: GoogleFonts.figtree(
-                                    fontSize: 13, color: grey)),
+                                    fontSize: 13, color: context.colors.textFaint)),
                           const SizedBox(height: 10),
 
                           // my rating
@@ -313,7 +313,7 @@ class _PastBookPageState extends State<PastBookPage> {
                                 child: Text(
                                   _mine == null ? 'Add rating' : 'Edit',
                                   style: GoogleFonts.figtree(
-                                      color: pink,
+                                      color: context.colors.accent,
                                       fontWeight: FontWeight.w600),
                                 ),
                               ),
@@ -334,9 +334,9 @@ class _PastBookPageState extends State<PastBookPage> {
                           ),
                           const SizedBox(height: 8),
                           if (_loading)
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.all(16),
-                              child: CircularProgressIndicator(color: pink),
+                              child: CircularProgressIndicator(color: context.colors.accent),
                             )
                           else if (_results.isEmpty)
                             Padding(
@@ -346,7 +346,7 @@ class _PastBookPageState extends State<PastBookPage> {
                                   ? 'Nobody has rated this yet.' 
                                   : 'No reading history.',
                                 style: GoogleFonts.figtree(
-                                    fontSize: 13, color: grey),
+                                    fontSize: 13, color: context.colors.textFaint),
                               ),
                             ),
                           for (final r in _results) _tile(r),
@@ -355,7 +355,7 @@ class _PastBookPageState extends State<PastBookPage> {
                             TextButton(
                               onPressed: _remove,
                               child: Text('Remove from past books',
-                                  style: GoogleFonts.figtree(color: pink)),
+                                  style: GoogleFonts.figtree(color: context.colors.accent)),
                             ),
                           ],
                         ],
@@ -373,9 +373,9 @@ class _PastBookPageState extends State<PastBookPage> {
     );
   }
 
-  static final _outlined = OutlinedButton.styleFrom(
-    foregroundColor: pink,
-    side: const BorderSide(color: pink),
+  ButtonStyle get _outlined => OutlinedButton.styleFrom(
+    foregroundColor: context.colors.accent,
+    side: BorderSide(color: context.colors.accent),
   );
 
   Widget _copyBox() {
@@ -450,7 +450,7 @@ class _PastBookPageState extends State<PastBookPage> {
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
         border: Border(
-            bottom: BorderSide(color: Colors.black.withOpacity(0.06))),
+            bottom: BorderSide(color: context.colors.text.withOpacity(0.06))),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,7 +474,7 @@ class _PastBookPageState extends State<PastBookPage> {
                   label,
                   style: GoogleFonts.figtree(
                     fontSize: 12,
-                    color: r.outcome == 'finished' ? pink : grey,
+                    color: r.outcome == 'finished' ? context.colors.accent : context.colors.textFaint,
                   ),
                 ),
                 if (r.stars != null) ...[
@@ -490,7 +490,7 @@ class _PastBookPageState extends State<PastBookPage> {
                     style: GoogleFonts.figtree(
                         fontSize: 13,
                         height: 1.35,
-                        color: Colors.black.withOpacity(0.75)),
+                        color: context.colors.text.withOpacity(0.75)),
                   ),
                 ],
               ],

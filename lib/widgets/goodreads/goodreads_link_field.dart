@@ -7,7 +7,7 @@ import 'package:deer_bookclub_app/screens/Onboarding/goodreads/goodreads_profile
     show showGoodreadsProfileHelpSheet;
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart' show showNote;
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Where the Goodreads profile link is pasted. Used in onboarding and in the
 /// account settings.
@@ -91,12 +91,12 @@ class _GoodreadsLinkFieldState extends State<GoodreadsLinkField> {
                 ? Row(
                     key: const ValueKey('link-ok'),
                     children: [
-                      const Icon(Icons.check_rounded,
-                          size: 16, color: kSuccessGreen),
+                      Icon(Icons.check_rounded,
+                          size: 16, color: context.colors.success),
                       const SizedBox(width: 6),
                       Text('Link looks good',
                           style: GoogleFonts.figtree(
-                              fontSize: 12.5, color: kSuccessGreen)),
+                              fontSize: 12.5, color: context.colors.success)),
                     ],
                   )
                 : null,

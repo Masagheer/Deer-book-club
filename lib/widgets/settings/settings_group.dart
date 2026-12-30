@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // The settings of a person and of a bookclub are both made of these, so they
 // always look the same. The page around them is SettingsListPage.
@@ -21,7 +22,7 @@ class SettingsGroup extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(28, 0, 28, 6),
               child: Text(title,
                   style: GoogleFonts.breeSerif(
-                      fontSize: 18, color: kBrandPink)),
+                      fontSize: 18, color: context.colors.accent)),
             ),
             ...children,
           ],
@@ -58,7 +59,7 @@ class SettingsRow extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(28, 10, 22, 10),
               child: Row(
                 children: [
-                  Icon(icon, size: 23, color: kBrandPink),
+                  Icon(icon, size: 23, color: context.colors.accent),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -66,14 +67,14 @@ class SettingsRow extends StatelessWidget {
                       children: [
                         Text(title,
                             style: GoogleFonts.breeSerif(
-                                fontSize: 15, color: Colors.black)),
+                                fontSize: 15, color: context.colors.text)),
                         const SizedBox(height: 2),
                         Text(
                           description,
                           style: GoogleFonts.figtree(
                               fontSize: 12.5,
                               height: 1.3,
-                              color: const Color(0xFF7C7C7C)),
+                              color: context.colors.textSoft),
                         ),
                       ],
                     ),
@@ -87,7 +88,7 @@ class SettingsRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.figtree(
-                            fontSize: 13, color: kHintGrey),
+                            fontSize: 13, color: context.colors.textHint),
                       ),
                     ),
                   if (badge > 0)
@@ -105,8 +106,8 @@ class SettingsRow extends StatelessWidget {
                               color: Colors.white)),
                     ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.chevron_right_rounded,
-                      color: Color(0xFF9A9A9A), size: 22),
+                  Icon(Icons.chevron_right_rounded,
+                      color: context.colors.textHint, size: 22),
                 ],
               ),
             ),
@@ -115,7 +116,7 @@ class SettingsRow extends StatelessWidget {
               thickness: 1,
               indent: 20,
               endIndent: 20,
-              color: const Color(0xFFCCCCCC).withValues(alpha: 0.5),
+              color: context.colors.textHint.withValues(alpha: 0.5),
             ),
           ],
         ),

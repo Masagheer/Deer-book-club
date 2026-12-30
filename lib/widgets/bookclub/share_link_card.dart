@@ -9,6 +9,7 @@ import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The club's invitation, drawn like a paper ticket, with copy and share.
 class ShareLinkCard extends StatefulWidget {
@@ -99,14 +100,14 @@ class _ShareLinkCardState extends State<ShareLinkCard> {
       );
 
   Widget _ticketBottom() => Container(
-        color: Colors.white,
+        color: context.colors.card,
         padding: const EdgeInsets.fromLTRB(18, 20, 10, 16),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _copy,
           child: Row(
             children: [
-              const Icon(Icons.link_rounded, color: kBrandPink, size: 22),
+              Icon(Icons.link_rounded, color: context.colors.accent, size: 22),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -122,7 +123,7 @@ class _ShareLinkCardState extends State<ShareLinkCard> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                 decoration: BoxDecoration(
-                  color: _copied ? const Color(0xFFE8F5EB) : kPinkTint,
+                  color: _copied ? context.colors.successTint : context.colors.pinkTint,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -130,7 +131,7 @@ class _ShareLinkCardState extends State<ShareLinkCard> {
                   style: GoogleFonts.figtree(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
-                      color: _copied ? kSuccessGreen : kBrandPink),
+                      color: _copied ? context.colors.success : context.colors.accent),
                 ),
               ),
             ],
@@ -145,7 +146,7 @@ class _ShareLinkCardState extends State<ShareLinkCard> {
       children: [
         PhysicalShape(
           clipper: const _TicketClipper(),
-          color: Colors.white,
+          color: context.colors.card,
           elevation: 8,
           shadowColor: kBrandPink.withValues(alpha: 0.35),
           clipBehavior: Clip.antiAlias,
@@ -154,11 +155,11 @@ class _ShareLinkCardState extends State<ShareLinkCard> {
               _ticketTop(),
               // the perforated line sits between the two notches
               Container(
-                color: Colors.white,
+                color: context.colors.card,
                 height: _TicketClipper.tear,
                 padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: const CustomPaint(
-                    size: Size.infinite, painter: _DashPainter()),
+                child: CustomPaint(
+                    size: Size.infinite, painter: _DashPainter(context.colors.pinkTintBorder)),
               ),
               _ticketBottom(),
             ],
@@ -172,7 +173,7 @@ class _ShareLinkCardState extends State<ShareLinkCard> {
                     ? Icons.how_to_reg_outlined
                     : Icons.meeting_room_outlined,
                 size: 18,
-                color: kBrandPink),
+                color: context.colors.accent),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -180,7 +181,7 @@ class _ShareLinkCardState extends State<ShareLinkCard> {
                     ? 'People who open this link ask to join, and you approve them.'
                     : 'People who open this link can join right away.',
                 style: GoogleFonts.figtree(
-                    fontSize: 13.5, height: 1.35, color: const Color(0xFF6E6E6E)),
+                    fontSize: 13.5, height: 1.35, color: context.colors.textSoft),
               ),
             ),
           ],
@@ -222,12 +223,13 @@ class _TicketClipper extends CustomClipper<Path> {
 }
 
 class _DashPainter extends CustomPainter {
-  const _DashPainter();
+  final Color color;
+  const _DashPainter(this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = kPinkTintBorder
+      ..color = color
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
     final y = size.height / 2;
@@ -237,5 +239,5 @@ class _DashPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_DashPainter old) => old.color != color;
 }

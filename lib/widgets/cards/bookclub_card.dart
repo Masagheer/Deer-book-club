@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // Bookclub card
 class BookclubCard extends StatelessWidget {
@@ -39,10 +40,10 @@ class BookclubCard extends StatelessWidget {
           vertical: 10,
         ),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.colors.card,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: Colors.black.withOpacity(0.08),
+            color: context.colors.text.withOpacity(0.08),
             width: 1.2,
           ),
         ),
@@ -97,7 +98,7 @@ class BookclubCard extends StatelessWidget {
                       bookclubName,
                       style: GoogleFonts.breeSerif(
                         fontSize: 13,
-                        color: Colors.black,
+                        color: context.colors.text,
                       ),
                     ),
 
@@ -108,7 +109,7 @@ class BookclubCard extends StatelessWidget {
                                 : "$currentBookx books currently being read",
                             style: GoogleFonts.figtree(
                               fontSize: 10,
-                              color: const Color(0xFFA2A2A2),
+                              color: context.colors.textFaint,
                             ),
                           )
                         : const SizedBox(),

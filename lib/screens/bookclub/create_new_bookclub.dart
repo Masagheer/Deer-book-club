@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/services/image_crop_service.dart';
 import 'package:deer_bookclub_app/widgets/social/social_links_editor.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class CreateNewBookclubPage extends StatefulWidget {
   const CreateNewBookclubPage({super.key});
@@ -193,7 +194,7 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           // Tap anywhere outside a field to close the keyboard
@@ -247,7 +248,7 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
                     const SizedBox(height: 4),
                     Text(
                       'Members can\'t chat inside the app, so add the places your club talks: WhatsApp, Discord, Instagram, X, anything.',
-                      style: GoogleFonts.figtree(fontSize: 12, color: const Color(0xFFA2A2A2)),
+                      style: GoogleFonts.figtree(fontSize: 12, color: context.colors.textFaint),
                     ),
                     const SizedBox(height: 14),
                     SocialLinksEditor(
@@ -341,7 +342,7 @@ class _BookclubImagePickerState extends State<BookclubImagePicker> {
               height: widget.imageWidth,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFFF7D7DE),
+                color: context.colors.blush,
                 image: selectedImage != null
                     ? DecorationImage(
                         image: FileImage(selectedImage!),
@@ -391,7 +392,7 @@ class _BookclubImagePickerState extends State<BookclubImagePicker> {
                   : widget.imageWidth / 4.375,
 
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.colors.card,
                   shape: BoxShape.circle,
 
                   boxShadow: [

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class Footer extends StatelessWidget{
   final String description;
@@ -27,7 +28,7 @@ class Footer extends StatelessWidget{
             textAlign: TextAlign.center,
             style: GoogleFonts.figtree(
               fontSize: 13,
-              color: Colors.black,
+              color: context.colors.text,
             ),
           ),
         ),
@@ -42,7 +43,7 @@ class Footer extends StatelessWidget{
             link,
             style: GoogleFonts.figtree(
               fontSize: 15,
-              color: Color(0xFFE74265),
+              color: context.colors.accent,
               fontWeight: FontWeight.bold,
             ),
           ),

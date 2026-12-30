@@ -6,6 +6,7 @@ import 'package:deer_bookclub_app/widgets/animations/reveal.dart';
 import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Private or public, and how people get in. Used in onboarding and in the
 /// club's settings.
@@ -54,14 +55,14 @@ class ClubAccessEditor extends StatelessWidget {
               ? const SizedBox.shrink()
               : Padding(
                   padding: const EdgeInsets.only(top: 24),
-                  child: v.isPrivate ? _private(v) : _public(v),
+                  child: v.isPrivate ? _private(context, v) : _public(v),
                 ),
         ),
       ],
     );
   }
 
-  Widget _private(ClubAccess v) => Column(
+  Widget _private(BuildContext context, ClubAccess v) => Column(
         key: const ValueKey('private'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -91,7 +92,7 @@ class ClubAccessEditor extends StatelessWidget {
                       ? 'People with your link send a request, and you approve each one.'
                       : 'People with your link become members right away.',
                   style: GoogleFonts.figtree(
-                      fontSize: 13, height: 1.35, color: const Color(0xFF6E6E6E)),
+                      fontSize: 13, height: 1.35, color: context.colors.textSoft),
                 ),
               ],
             ),

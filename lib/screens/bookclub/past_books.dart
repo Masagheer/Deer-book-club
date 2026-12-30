@@ -4,6 +4,7 @@ import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/cards/members_reading_card.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class PastBooksPage extends StatelessWidget{
 
@@ -34,7 +35,7 @@ class PastBooksPage extends StatelessWidget{
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -104,7 +105,7 @@ class PastBookDetailsState extends State<PastBookDetailsPage>{
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -135,7 +136,7 @@ class PastBookDetailsState extends State<PastBookDetailsPage>{
                   Text("Congratulations! You have finished your book",
                   style: GoogleFonts.figtree(
                     fontSize: 12,
-                    color: Colors.black
+                    color: context.colors.text
                   ),
                   ),
 
@@ -144,7 +145,7 @@ class PastBookDetailsState extends State<PastBookDetailsPage>{
                   Text("Add a rating:",
                   style: GoogleFonts.figtree(
                     fontSize: 12,
-                    color: Colors.black
+                    color: context.colors.text
                   ),
                   ),
 
@@ -157,7 +158,7 @@ class PastBookDetailsState extends State<PastBookDetailsPage>{
                     itemCount: 5,
                     itemBuilder: (context, _) => Icon(
                       Icons.star,
-                      color: Color(0xFFE74265),
+                      color: context.colors.accent,
                     ),
                     onRatingUpdate: (rating) {
                       print(rating);
@@ -176,7 +177,7 @@ class PastBookDetailsState extends State<PastBookDetailsPage>{
                     ),
                     const SizedBox(height: 10),
                     Divider(
-                      color: Colors.black.withOpacity(0.05),
+                      color: context.colors.text.withOpacity(0.05),
                     ),
                   ],
 

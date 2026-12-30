@@ -7,6 +7,7 @@ import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/support_service.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class ReportAnIssuePage extends StatefulWidget {
   const ReportAnIssuePage({
@@ -75,7 +76,7 @@ class _ReportAnIssuePageState extends State<ReportAnIssuePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -108,7 +109,7 @@ class _ReportAnIssuePageState extends State<ReportAnIssuePage> {
                           "*The more details you provide, the easier it is for us to fix the issue.",
                           style: GoogleFonts.figtree(
                             fontSize: 13,
-                            color: const Color(0xFFA2A2A2),
+                            color: context.colors.textFaint,
                             fontStyle: FontStyle.italic,
                           ),
                         ),

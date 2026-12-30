@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// "Go Back" + step progress bars. Reused by every onboarding step.
 /// Pass [onBack] = null on a step where going back isn't allowed.
@@ -62,14 +63,14 @@ class _OnboardingHeaderState extends State<OnboardingHeader> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.chevron_left_rounded,
-                      size: 24, color: Colors.black),
+                  Icon(Icons.chevron_left_rounded,
+                      size: 24, color: context.colors.text),
                   const SizedBox(width: 2),
                   Text(
                     'Go Back',
                     style: GoogleFonts.figtree(
                       fontSize: 14,
-                      color: Colors.black,
+                      color: context.colors.text,
                     ),
                   ),
                 ],
@@ -96,7 +97,7 @@ class _Segment extends StatelessWidget {
       width: w,
       height: 5,
       decoration: BoxDecoration(
-        color: const Color(0xFFD9D9D9),
+        color: context.colors.track,
         borderRadius: BorderRadius.circular(3),
       ),
       alignment: Alignment.centerLeft,

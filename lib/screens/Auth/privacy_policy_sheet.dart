@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'auth_widgets.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Slides up from the bottom over the auth page; drag down, tap the X, tap the
 /// dimmed area or press "I agree" to slide it back down.
@@ -10,7 +11,6 @@ Future<bool?> showPrivacyPolicySheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.white,
     barrierColor: Colors.black.withValues(alpha: 0.35),
     clipBehavior: Clip.antiAlias,
     shape: const RoundedRectangleBorder(
@@ -38,7 +38,7 @@ class _PrivacyPolicySheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDADDE1),
+                  color: context.colors.handle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -55,12 +55,12 @@ class _PrivacyPolicySheet extends StatelessWidget {
                       child: Container(
                         width: 38,
                         height: 38,
-                        decoration: const BoxDecoration(
-                          color: kSoftGrey,
+                        decoration: BoxDecoration(
+                          color: context.colors.softFill,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.close_rounded,
-                            size: 20, color: Colors.black),
+                        child: Icon(Icons.close_rounded,
+                            size: 20, color: context.colors.text),
                       ),
                     ),
                     Expanded(
@@ -70,7 +70,7 @@ class _PrivacyPolicySheet extends StatelessWidget {
                           style: GoogleFonts.figtree(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: Colors.black,
+                            color: context.colors.text,
                           ),
                         ),
                       ),
@@ -99,8 +99,8 @@ class _PrivacyPolicySheet extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.white.withValues(alpha: 0),
-                    Colors.white,
+                    context.colors.sheet.withValues(alpha: 0),
+                    context.colors.sheet,
                   ],
                   stops: const [0, 0.4],
                 ),
@@ -120,20 +120,20 @@ class _PrivacyPolicySheet extends StatelessWidget {
 class _PolicyText extends StatelessWidget {
   const _PolicyText();
 
-  Widget _h(String t) => Padding(
+  Widget _h(BuildContext context, String t) => Padding(
         padding: const EdgeInsets.only(top: 26, bottom: 8),
         child: Text(
           t,
-          style: GoogleFonts.breeSerif(fontSize: 20, color: Colors.black),
+          style: GoogleFonts.breeSerif(fontSize: 20, color: context.colors.text),
         ),
       );
 
-  Widget _p(String t) => Text(
+  Widget _p(BuildContext context, String t) => Text(
         t,
         style: GoogleFonts.figtree(
           fontSize: 14.5,
           height: 1.6,
-          color: const Color(0xFF555555),
+          color: context.colors.textSoft,
         ),
       );
 
@@ -148,54 +148,54 @@ class _PolicyText extends StatelessWidget {
             fontSize: 11,
             letterSpacing: 1.4,
             fontWeight: FontWeight.w600,
-            color: kHintGrey,
+            color: context.colors.textHint,
           ),
         ),
         const SizedBox(height: 10),
         Text(
           'Privacy Policy',
-          style: GoogleFonts.breeSerif(fontSize: 32, color: Colors.black),
+          style: GoogleFonts.breeSerif(fontSize: 32, color: context.colors.text),
         ),
         const SizedBox(height: 12),
-        _p('At Deer Bookclub, we believe reading together should feel safe '
+        _p(context, 'At Deer Bookclub, we believe reading together should feel safe '
             'and cozy. This policy explains what we collect, how we use it '
             'and the choices you have.'),
 
-        _h('1. Information we collect'),
-        _p('Account details you give us when you sign up, such as your '
+        _h(context, '1. Information we collect'),
+        _p(context, 'Account details you give us when you sign up, such as your '
             'username, email address and password. Optional profile details '
             'like your bio, avatar and Goodreads link. Your bookclub '
             'activity, such as the clubs you join, your reading progress and '
             'messages you post. Basic device information, including your '
             'time zone, so reading times show correctly.'),
 
-        _h('2. How we use your information'),
-        _p('To create and secure your account, run your bookclubs, show '
+        _h(context, '2. How we use your information'),
+        _p(context, 'To create and secure your account, run your bookclubs, show '
             'your profile to other members, send verification codes and '
             'important service emails, and improve the app. We only use '
             'what we need to do these things.'),
 
-        _h('3. Data protection & security'),
-        _p('Your data is stored with our backend provider and encrypted in '
+        _h(context, '3. Data protection & security'),
+        _p(context, 'Your data is stored with our backend provider and encrypted in '
             'transit. Passwords are never stored in plain text. No system '
             'is perfectly secure, but we work to protect your information '
             'and limit who can access it.'),
 
-        _h('4. Sharing of information'),
-        _p('We do not sell your personal data. Your username, bio and '
+        _h(context, '4. Sharing of information'),
+        _p(context, 'We do not sell your personal data. Your username, bio and '
             'avatar are visible to other members. Your email address is not '
             'shown to them. We share data with trusted service providers '
             'only to operate the app, and only under confidentiality '
             'obligations, or when the law requires it.'),
 
-        _h('5. Your rights & choices'),
-        _p('You can review and edit your profile at any time, and you can '
+        _h(context, '5. Your rights & choices'),
+        _p(context, 'You can review and edit your profile at any time, and you can '
             'ask us to delete your account and associated data. When an '
             'account is deleted, your profile and personal details are '
             'removed.'),
 
-        _h('6. Contact us'),
-        _p('Questions about this policy? Reach out through the Help section '
+        _h(context, '6. Contact us'),
+        _p(context, 'Questions about this policy? Reach out through the Help section '
             'in the app and we will get back to you.'),
       ],
     );

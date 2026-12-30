@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Plain text button ("Skip for now") with a soft press animation and a
 /// 48px-high tap area.
@@ -47,7 +48,7 @@ class _PressableTextButtonState extends State<PressableTextButton> {
                 style: GoogleFonts.figtree(
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
-                  color: Colors.black,
+                  color: context.colors.text,
                 ),
               ),
             ),

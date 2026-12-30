@@ -10,6 +10,7 @@ import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
 import 'package:deer_bookclub_app/widgets/headers/account_header.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_view.dart';
 import 'account_settings.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Your own profile (TikTok-style): see widgets/profile/profile_view.dart.
 class AccountDetailsPage extends StatefulWidget {
@@ -55,7 +56,7 @@ class _AccountDetailsState extends State<AccountDetailsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           ProfileView(

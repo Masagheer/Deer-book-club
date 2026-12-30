@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// "Add a book" followed by the books a club has read, three in a row. Used in
 /// onboarding and in the club's settings.
@@ -49,27 +49,27 @@ class PastBooksGrid extends StatelessWidget {
     );
   }
 
-  Widget _addTile(double width) => GestureDetector(
+  Widget _addTile(BuildContext context, double width) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onAdd,
         child: Container(
           width: width,
           height: width * 1.5,
           decoration: BoxDecoration(
-            color: kPinkTint,
+            color: context.colors.pinkTint,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: kPinkTintBorder, width: 1.2),
+            border: Border.all(color: context.colors.pinkTintBorder, width: 1.2),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.add_rounded, color: kBrandPink, size: 28),
+              Icon(Icons.add_rounded, color: context.colors.accent, size: 28),
               const SizedBox(height: 4),
               Text('Add a book',
                   style: GoogleFonts.figtree(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: kBrandPink)),
+                      color: context.colors.accent)),
             ],
           ),
         ),
@@ -82,7 +82,7 @@ class PastBooksGrid extends StatelessWidget {
           return Wrap(
             spacing: 14,
             runSpacing: 16,
-            children: [_addTile(w), for (final b in books) _cover(b, w)],
+            children: [_addTile(context, w), for (final b in books) _cover(b, w)],
           );
         },
       );

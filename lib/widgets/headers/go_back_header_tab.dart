@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../buttons/go_back_button.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The ONE header used everywhere. Turn parts on/off with the parameters:
 ///
@@ -46,7 +47,7 @@ class GoBackHeaderTab extends StatelessWidget {
   // hit area on the inner sides to avoid overflow on narrow phones.
   double get _sideHit => center != null ? 8 : _hitPadH;
 
-  Widget _right() {
+  Widget _right(BuildContext context) {
     if (actionLabel != null) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -61,7 +62,7 @@ class GoBackHeaderTab extends StatelessWidget {
           child: Text(
             actionLabel!,
             style: GoogleFonts.figtree(
-              color: onActionPressed == null ? Colors.black38 : Colors.black,
+              color: onActionPressed == null ? context.colors.textHint : context.colors.text,
               fontSize: 14,
             ),
           ),
@@ -81,12 +82,12 @@ class GoBackHeaderTab extends StatelessWidget {
             bottom: _hitPadV + 12 + 10,
           ),
           child: isLoading == true
-              ? const SizedBox(
+              ? SizedBox(
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: Color(0xFFE74265),
+                    color: context.colors.accent,
                   ),
                 )
               : Opacity(
@@ -150,7 +151,7 @@ class GoBackHeaderTab extends StatelessWidget {
                           ? Text(
                               pageName!,
                               style: GoogleFonts.figtree(
-                                color: Colors.black,
+                                color: context.colors.text,
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -162,7 +163,7 @@ class GoBackHeaderTab extends StatelessWidget {
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: _right(),
+                    child: _right(context),
                   ),
                 ),
               ],

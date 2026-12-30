@@ -5,6 +5,7 @@ import 'package:deer_bookclub_app/screens/streak/streak_page.dart';
 import 'package:deer_bookclub_app/services/streak_service.dart';
 
 import 'acorn_icon.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class AcornsTile extends StatefulWidget {
   const AcornsTile({super.key});
@@ -57,14 +58,14 @@ class _AcornsTileState extends State<AcornsTile> {
                             ? 'Read daily to earn acorns for your bookclub'
                             : 'Streak ${s.current}  •  Longest ${s.longest}',
                         style: GoogleFonts.figtree(
-                            fontSize: 12, color: const Color(0xFFA2A2A2)),
+                            fontSize: 12, color: context.colors.textFaint),
                       ),
                     ],
                   ),
                 ),
                 Text('${s?.acorns ?? 0}',
                     style: GoogleFonts.breeSerif(
-                        fontSize: 20, color: const Color(0xFFE74265))),
+                        fontSize: 20, color: context.colors.accent)),
               ],
             ),
           ),

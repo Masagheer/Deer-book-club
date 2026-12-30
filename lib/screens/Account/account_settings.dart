@@ -7,9 +7,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'contact_us_page.dart';
 import 'report_an_issue.dart';
 import 'account_settings_pages.dart';
+import 'appearance_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/forget_password_page.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/goodreads/goodreads_flow.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dart';
+import 'package:deer_bookclub_app/services/app_theme.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
@@ -18,6 +20,7 @@ import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_group.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_list_page.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Everything about your own account. Looks the same as the settings of a
 /// bookclub (SettingsListPage), and everything asked during profile setup can
@@ -187,6 +190,21 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
         ],
       ),
       SettingsGroup(
+        title: 'The app',
+        children: [
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: AppTheme.mode,
+            builder: (context, mode, _) => SettingsRow(
+              icon: Icons.dark_mode_outlined,
+              title: 'Light and dark mode',
+              description: 'The colors of the whole app',
+              value: AppTheme.label(mode),
+              onTap: () => _open(const AppearancePage()),
+            ),
+          ),
+        ],
+      ),
+      SettingsGroup(
         title: 'Your account',
         children: [
           if (email.isNotEmpty)
@@ -266,7 +284,7 @@ class _CreateBookPollState extends State<CreateBookPollPage>{
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
 
@@ -350,7 +368,7 @@ class _ManageMembersState extends State<ManageMembersPage>{
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
 
@@ -383,7 +401,7 @@ class _ManageMembersState extends State<ManageMembersPage>{
                         ),
                         const SizedBox(height: 10),
                         Divider(
-                            color: Colors.black.withOpacity(0.05),
+                            color: context.colors.text.withOpacity(0.05),
                         ),
 
                         // members card
@@ -398,7 +416,7 @@ class _ManageMembersState extends State<ManageMembersPage>{
                           ),
                           const SizedBox(height: 10),
                           Divider(
-                            color: Colors.black.withOpacity(0.05),
+                            color: context.colors.text.withOpacity(0.05),
                           ),
                         ],
                       ],
@@ -491,7 +509,7 @@ class MemberManageCard extends StatelessWidget{
                   joinedOn != null
                   ? Text("Joined $joinedOn",
                     style: GoogleFonts.figtree(
-                      color: Colors.black.withOpacity(0.5),
+                      color: context.colors.text.withOpacity(0.5),
                       fontSize: 12,
                     )
                   )
@@ -511,7 +529,7 @@ class MemberManageCard extends StatelessWidget{
                 onTap: (){},
                 child: Text("Make Admin",
                 style: GoogleFonts.figtree(
-                  color: Color(0xFFE74265),
+                  color: context.colors.accent,
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
                 ),
@@ -522,7 +540,7 @@ class MemberManageCard extends StatelessWidget{
                 onTap: (){},
                 child: Text("Remove",
                 style: GoogleFonts.figtree(
-                  color: Color(0xFFE74265),
+                  color: context.colors.accent,
                   fontWeight: FontWeight.normal,
                   fontSize: 14,
                 ),
@@ -553,7 +571,7 @@ class _PendingRequestsState extends State<PendingRequestsPage>{
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
 
@@ -581,7 +599,7 @@ class _PendingRequestsState extends State<PendingRequestsPage>{
                         for (int i = 0; i <= requests; i++)...[
                           PendingRequestCard(),
                           Divider(
-                            color: Color(0xFFE6E6E6),
+                            color: context.colors.divider,
                           ),
                         ],
                       ],
@@ -652,7 +670,7 @@ class _PendingRequestCardState extends State<PendingRequestCard>{
                           "23 hrs",
                           style: GoogleFonts.figtree(
                             fontSize: 12,
-                            color: Color(0xFFA2A2A2),
+                            color: context.colors.textFaint,
                           ),
                         ),
                       ],
@@ -664,7 +682,7 @@ class _PendingRequestCardState extends State<PendingRequestCard>{
                       'A user by the name of "Samara3838" wants\n to join your "Deer Bookclub" group.',
                       style: GoogleFonts.figtree(
                         fontSize: 12,
-                        color: Color(0xFFA2A2A2),
+                        color: context.colors.textFaint,
                       ),
                     ),
 
@@ -677,7 +695,7 @@ class _PendingRequestCardState extends State<PendingRequestCard>{
                         Text("View Profile",
                         style: GoogleFonts.figtree(
                           fontSize: 14,
-                          color: Color(0xFFE74265),
+                          color: context.colors.accent,
                         ),
                         ),
 
@@ -686,7 +704,7 @@ class _PendingRequestCardState extends State<PendingRequestCard>{
                             Text("Approve",
                             style: GoogleFonts.figtree(
                               fontSize: 14,
-                              color: Color(0xFFE74265),
+                              color: context.colors.accent,
                               fontWeight: FontWeight.bold,
                             ),
                             ),
@@ -694,7 +712,7 @@ class _PendingRequestCardState extends State<PendingRequestCard>{
                             Text("Deny",
                             style: GoogleFonts.figtree(
                               fontSize: 14,
-                              color: Color(0xFFE74265),
+                              color: context.colors.accent,
                             ),
                             ),
                           ],
