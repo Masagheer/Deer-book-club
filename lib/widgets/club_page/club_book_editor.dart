@@ -18,6 +18,11 @@ import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 class CurrentBookEditor extends StatefulWidget {
   final Book book;
 
+  /// How members get the book, in a few words, and the way to change it. Null
+  /// when there is nothing to choose.
+  final String? source;
+  final VoidCallback? onSource;
+
   /// True when it was saved.
   final Future<bool> Function(String title, File? cover) onSave;
   final VoidCallback onCancel;
@@ -31,6 +36,8 @@ class CurrentBookEditor extends StatefulWidget {
   const CurrentBookEditor({
     super.key,
     required this.book,
+    this.source,
+    this.onSource,
     required this.onSave,
     required this.onCancel,
     required this.onChanged,
@@ -181,6 +188,15 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
             ],
           ),
         ),
+        if (widget.source case final source?) ...[
+          _step(
+            Icons.file_copy_outlined,
+            'How members get it',
+            source,
+            () => widget.onSource?.call(),
+          ),
+          const SizedBox(height: 22),
+        ],
         Padding(
           padding: const EdgeInsets.fromLTRB(kClubSide, 0, kClubSide, 4),
           child: Text('Done with this book?',

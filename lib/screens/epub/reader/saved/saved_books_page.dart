@@ -49,8 +49,8 @@ class _SavedBooksPageState extends State<SavedBooksPage> {
         title: Text('Delete your copy of ${b.title}?'),
         content: const Text(
           'The book and its comments are removed from this phone. If the '
-          'shared copy is gone too, you can only get them back from another '
-          'member.',
+          'shared copy is gone too, you can only get the comments back from '
+          'another member.',
         ),
         actions: [
           TextButton(

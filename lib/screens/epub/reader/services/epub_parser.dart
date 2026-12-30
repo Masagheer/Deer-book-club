@@ -1,4 +1,3 @@
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:epubx/epubx.dart' show EpubReader, EpubChapter;
@@ -23,10 +22,6 @@ class EpubParser {
   String _curFile = '';
   int _curBase = 0;
   int _fileChars = 0;
-
-  /// Parses away from the UI, so the loading spinner keeps moving.
-  static Future<ParsedBook> parseInBackground(Uint8List bytes) =>
-      Isolate.run(() => EpubParser().parse(bytes));
 
   Future<ParsedBook> parse(Uint8List bytes) async {
     final book = await EpubReader.readBook(bytes);

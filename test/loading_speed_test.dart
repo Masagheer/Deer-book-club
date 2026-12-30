@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclubs_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/comments/comment_service.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/epub_check.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/services/epub_parser.dart';
 import 'package:deer_bookclub_app/services/epub_metadata.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
@@ -81,7 +82,7 @@ void main() {
   test('parsing in the background gives the same book', () async {
     final bytes = _epub(coverWidth: 100);
     final here = await EpubParser().parse(bytes);
-    final there = await EpubParser.parseInBackground(bytes);
+    final (there, _) = await EpubCheck.open(bytes, null);
     List<String> text(book) => [
           for (final c in book.chapters)
             for (final b in c.blocks) '${c.title}|${b.text}|${b.heading}'
