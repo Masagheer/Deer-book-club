@@ -1,0 +1,60 @@
+# Builds the iPhone and iPad app on Codemagic's Macs (codemagic.io), for when
+# GitHub's are not available. The same steps as .github/workflows/ios-*.yml.
+# Nothing starts by itself: press "Start new build" and pick a workflow.
+workflows:
+  ios-check:
+    name: iOS check
+    # Needs no Apple account
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.50.4
+      xcode: 27.2
+    scripts:
+      - name: Get the packages
+        script: flutter pub get
+      - name: Build for the simulator
+        script: flutter build ios --simulator --debug
+      - name: Open it on an iPhone and an iPad
+        script: tool/ios_pictures.sh
+      # The version for real devices uses other code than the simulator's
+      - name: Build for real devices, without signing
+        script: flutter build ios --release --no-codesign
+    artifacts:
+      - shots/*.png
+
+  ios-testflight:
+    name: iOS TestFlight
+    # Needs the four secrets from ios-testflight.yml as environment variables
+    # in a group called "apple", each marked as Secret. Never put them here:
+    # everyone can read this file.
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.50.4
+      xcode: 27.2
+      groups:
+        - apple
+    scripts:
+      - name: Prepare the project
+        script: |
+          flutter pub get
+          flutter build ios --release --config-only --no-codesign
+      - name: Get the certificate and profile from Apple
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files com.deerbookclub.app \
+            --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+      # Apple refuses a build number it has seen before, so use the time
+      - name: Build
+        script: |
+          flutter build ipa --release \
+            --build-number "$(date -u +%Y%m%d%H%M)" \
+            --export-options-plist "$HOME/export_options.plist"
+      - name: Send it to App Store Connect
+        script: app-store-connect publish --path build/ios/ipa/*.ipa
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
