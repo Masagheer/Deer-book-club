@@ -6,7 +6,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 // import 'package:table_calendar/table_calendar.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
-import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
@@ -18,12 +17,11 @@ import 'package:deer_bookclub_app/widgets/cards/join_request_card.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/screens/year_end/setup_page.dart';
-import 'package:deer_bookclub_app/models/club_draft.dart';
 import 'package:deer_bookclub_app/models/discovery_options.dart';
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
-import 'package:deer_bookclub_app/widgets/bookclub/club_list_status.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_group.dart';
+import 'package:deer_bookclub_app/widgets/settings/settings_list_page.dart';
 
 /// The list of everything that can be changed about a club. Each row shows what
 /// it is set to now and opens its own page.
@@ -122,65 +120,29 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage> {
     return c['rules_enabled'] == true ? _count(n, 'rule', 'rules') : 'Off';
   }
 
-  String _privacy(Map<String, dynamic> c) => ClubAccess(
-        isPrivate: c['is_private'] == true,
-        approvalRequired: c['approval_required'] != false,
-      ).label;
-
-  String _discovery(Map<String, dynamic> c) {
-    final n = ((c['interests'] as List?) ?? const []).length;
-    return [
-      languageLabel(c['language'] as String?) ?? 'No language yet',
-      locationLabel(c['country'] as String?),
-      if (n > 0) _count(n, 'interest', 'interests'),
-    ].join(', ');
-  }
-
-  Widget _face(Map<String, dynamic> c) {
-    final tagline = ((c['bio'] as String?) ?? '').trim();
-    return Center(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () =>
-            _open(ClubProfileSettingsPage(clubId: widget.bookclubId, club: c)),
-        child: Column(
-          children: [
-            ClubAvatar(imageUrl: c['image_url'] as String?, size: 104),
-            const SizedBox(height: 14),
-            Text((c['name'] as String?) ?? '',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.breeSerif(fontSize: 24, height: 1.15)),
-            if (tagline.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(tagline,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.figtree(
-                      fontSize: 14.5, color: const Color(0xFF7C7C7C))),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
   List<Widget> _content(Map<String, dynamic> c) {
     final id = widget.bookclubId;
     final n = _counts;
     return [
-      _face(c),
-      const SizedBox(height: 28),
+      SettingsFace(
+        avatar: ClubAvatar(imageUrl: c['image_url'] as String?, size: 104),
+        name: (c['name'] as String?) ?? '',
+        line: ((c['bio'] as String?) ?? '').trim(),
+        onTap: () => _open(ClubProfileSettingsPage(clubId: id, club: c)),
+      ),
       SettingsGroup(
         title: 'Your bookclub',
         children: [
           SettingsRow(
             icon: Icons.edit_outlined,
-            title: 'Picture, name and tagline',
-            value: c['name'] as String?,
+            title: 'Bookclub details',
+            description: 'The picture, name and tagline',
             onTap: () => _open(ClubProfileSettingsPage(clubId: id, club: c)),
           ),
           SettingsRow(
             icon: Icons.forum_outlined,
             title: 'Social media links',
+            description: 'Where your members talk outside the app',
             value: n == null
                 ? null
                 : n.links == 0
@@ -194,12 +156,14 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage> {
           SettingsRow(
             icon: Icons.gavel_rounded,
             title: 'House rules',
+            description: 'What new members see when they join',
             value: _rules(c),
             onTap: () => _open(ClubRulesSettingsPage(clubId: id, club: c)),
           ),
           SettingsRow(
             icon: Icons.auto_stories_outlined,
             title: 'Past books',
+            description: 'Add or remove books you already read together',
             value: n == null
                 ? null
                 : n.books == 0
@@ -216,13 +180,15 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage> {
           SettingsRow(
             icon: Icons.lock_outline_rounded,
             title: 'Privacy',
-            value: _privacy(c),
+            description: 'Who can find the bookclub and how people join',
+            value: c['is_private'] == true ? 'Private' : 'Public',
             onTap: () => _openPrivacy(c),
           ),
           SettingsRow(
             icon: Icons.language_rounded,
             title: 'Language, region and interests',
-            value: _discovery(c),
+            description: 'Helps the right readers find you',
+            value: languageLabel(c['language'] as String?),
             onTap: () => _open(DiscoverySettingsPage(clubId: id, club: c)),
           ),
         ],
@@ -233,14 +199,15 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage> {
           SettingsRow(
             icon: Icons.group_outlined,
             title: 'Manage members',
-            value: n == null ? null : _count(n.members, 'member', 'members'),
+            description: 'Make someone an admin or remove them',
+            value: n == null ? null : '${n.members}',
             onTap: () =>
                 _open(ManageMembersPage(bookclubId: id), always: true),
           ),
           SettingsRow(
             icon: Icons.how_to_reg_outlined,
             title: 'Join requests',
-            value: _pending == 0 ? 'None waiting' : 'Waiting for your answer',
+            description: 'Accept or turn down people who want to join',
             badge: _pending,
             onTap: () =>
                 _open(PendingRequestsPage(bookclubId: id), always: true),
@@ -248,11 +215,13 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage> {
           SettingsRow(
             icon: Icons.link_rounded,
             title: 'Share your invitation',
+            description: 'Send a link to your friends or group chat',
             onTap: () => _open(ShareLinkPage(clubId: id)),
           ),
           SettingsRow(
             icon: Icons.person_add_alt_outlined,
             title: 'Add members by username',
+            description: 'Find readers on Deer Bookclub and add them',
             onTap: () => _open(AddMembersPage(clubId: id), always: true),
           ),
         ],
@@ -264,21 +233,19 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage> {
             SettingsRow(
               icon: Icons.how_to_vote_outlined,
               title: 'Year-end voting',
+              description: 'Set up the vote for the best books of the year',
               onTap: () => openYearEndSetup(context, id),
             ),
           ],
         ),
-      Center(
-        child: Footer(
-          description:
-              "Deleting the bookclub deletes everything in it: the books, the reading progress, the members and the discussions.",
-          link: "Delete Bookclub",
-          spacing: 14,
-          onTap: () => showDeleteBookclubFlow(
-            context: context,
-            bookclubId: id,
-            imageUrl: (c['image_url'] as String?) ?? '',
-          ),
+      SettingsDelete(
+        description:
+            'Deleting the bookclub deletes everything in it: the books, the reading progress, the members and the discussions.',
+        link: 'Delete Bookclub',
+        onTap: () => showDeleteBookclubFlow(
+          context: context,
+          bookclubId: id,
+          imageUrl: (c['image_url'] as String?) ?? '',
         ),
       ),
     ];
@@ -287,43 +254,11 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final club = _club;
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Stack(
-        children: [
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                22,
-                // clears the header, with or without a status bar
-                (125 - MediaQuery.paddingOf(context).top).clamp(0.0, 125.0),
-                22,
-                30,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: club != null
-                    ? _content(club)
-                    : [
-                        _failed
-                            ? ClubListStatus(
-                                title: 'Couldn\'t load the settings',
-                                body: 'Check your connection and try again.',
-                                actionLabel: 'Try again',
-                                onAction: _load,
-                              )
-                            : const ClubListStatus(loading: true),
-                      ],
-              ),
-            ),
-          ),
-          GoBackHeaderTab(
-            pageName: "Bookclub Settings",
-            goBackLabel: "Go Back",
-            onPressed: () => Navigator.pop(context),
-          ),
-        ],
-      ),
+    return SettingsListPage(
+      pageName: 'Bookclub Settings',
+      children: club == null ? null : _content(club),
+      failed: _failed,
+      onRetry: _load,
     );
   }
 }
