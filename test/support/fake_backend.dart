@@ -25,6 +25,7 @@ class FakeBackend {
 
     dynamic answer = answers['${req.method} $name'] ?? answers[name] ?? [];
     if (answer is Function) answer = answer(body);
+    if (answer is http.Response) return answer; // a refusal
     // .single() / .maybeSingle() after a write ask for one object
     final one = (req.headers['Accept'] ?? '').contains('pgrst.object');
     if (one && answer is List) answer = answer.first;
