@@ -27,7 +27,7 @@ const _slides = [
     title: "Read together,\nin real time",
     subtitle:
         "See your friends' progress, react to highlights and chat inside the book.",
-    image: 'assets/Onboarding_img1.png',
+    image: 'assets/onboarding/read_together.webp',
     wash: 'assets/onboarding/waterfall.png',
   ),
   _Slide(
@@ -87,6 +87,10 @@ class _OnBoardingPageState extends State<OnBoardingPage> {
     final width = MediaQuery.of(context).size.width;
     // ~95 on your phone; scales with screen width, but never gets silly
     final barH = (width * 0.23).clamp(80.0, 120.0);
+    // The curved part of the bar keeps its shape on an iPad; plain black fills
+    // the rest.
+    final curveW = width < 600 ? width : barH * 402 / 102;
+    final sideW = (width - curveW) / 2;
 
     return Scaffold(
       backgroundColor: context.pick(kCream, AppColors.dark.page),
@@ -120,6 +124,9 @@ class _OnBoardingPageState extends State<OnBoardingPage> {
 
           // Skip
           SafeArea(
+            // at the edge of the screen on an iPad too
+            left: false,
+            right: false,
             child: Align(
               alignment: Alignment.topRight,
               child: AnimatedOpacity(
@@ -169,13 +176,30 @@ class _OnBoardingPageState extends State<OnBoardingPage> {
           ),
 
           // Black navbar bar (your SVG)
+          if (sideW > 0) ...[
+            // 1 wider, so no line shows where the parts meet
+            Positioned(
+              bottom: 0,
+              left: 0,
+              width: sideW + 1,
+              height: barH,
+              child: const ColoredBox(color: Colors.black),
+            ),
+            Positioned(
+              bottom: 0,
+              right: 0,
+              width: sideW + 1,
+              height: barH,
+              child: const ColoredBox(color: Colors.black),
+            ),
+          ],
           Positioned(
             bottom: 0,
-            left: 0,
-            right: 0,
+            left: sideW,
+            right: sideW,
             child: SvgPicture.asset(
               'assets/svgs/Navbar-bg.svg',
-              width: width,
+              width: curveW,
               height: barH,
               fit: BoxFit.fill,
               alignment: Alignment.center,
@@ -248,6 +272,7 @@ class _SlideView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tablet = MediaQuery.sizeOf(context).shortestSide >= 600;
     return Stack(
       children: [
         if (slide.wash != null)
@@ -273,25 +298,30 @@ class _SlideView extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: tablet ? 36 : 24),
                 Text(
                   slide.title,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.breeSerif(
-                    fontSize: 32,
+                    fontSize: tablet ? 44 : 32,
                     height: 1.15,
                     color: context.colors.text,
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  slide.subtitle,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.figtree(
-                    fontSize: 16,
-                    height: 1.4,
-                    color: context.colors.textSoft,
-                    fontWeight: FontWeight.w500,
+                ConstrainedBox(
+                  // two even lines on an iPad
+                  constraints:
+                      BoxConstraints(maxWidth: tablet ? 460 : double.infinity),
+                  child: Text(
+                    slide.subtitle,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.figtree(
+                      fontSize: tablet ? 20 : 16,
+                      height: 1.4,
+                      color: context.colors.textSoft,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -310,10 +340,16 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!slide.arch) {
-      // the drawing has a white background, so in dark mode it sits on a card
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(context.colors.isDark ? 28 : 0),
-        child: Image.asset(slide.image, fit: BoxFit.contain),
+      // the drawing is made for a light page, so in dark mode it sits on a card
+      return AspectRatio(
+        aspectRatio: 1204 / 1236,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: context.colors.isDark ? Colors.white : null,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Image.asset(slide.image, fit: BoxFit.contain),
+        ),
       );
     }
 
