@@ -43,6 +43,18 @@ class PastBooksSection extends StatelessWidget {
     );
   }
 
+  Widget _tagText(String text) => Text(text,
+      style: GoogleFonts.breeSerif(fontSize: 11, color: Colors.white));
+
+  Widget _tag(List<Widget> children) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: Colors.black54,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: children),
+      );
+
   Widget _cover(PastBook p) {
     return GestureDetector(
       onTap: () => onOpen(p),
@@ -61,29 +73,18 @@ class PastBooksSection extends StatelessWidget {
                     child: PastBookCover(p.book),
                   ),
                 ),
-                if (p.avgRating != null)
+                if (p.dropped)
+                  Positioned(top: 5, right: 5, child: _tag([_tagText('DNF')]))
+                else if (p.avgRating != null)
                   Positioned(
                     top: 5,
                     right: 5,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.star_rounded,
-                              size: 12, color: Colors.white),
-                          const SizedBox(width: 2),
-                          Text(p.avgRating!.toStringAsFixed(1),
-                              style: GoogleFonts.breeSerif(
-                                  fontSize: 11, color: Colors.white)),
-                        ],
-                      ),
-                    ),
+                    child: _tag([
+                      const Icon(Icons.star_rounded,
+                          size: 12, color: Colors.white),
+                      const SizedBox(width: 2),
+                      _tagText(p.avgRating!.toStringAsFixed(1)),
+                    ]),
                   ),
               ],
             ),

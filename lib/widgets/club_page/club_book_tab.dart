@@ -2,115 +2,161 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/models/book.dart';
+import 'package:deer_bookclub_app/models/book_progress.dart';
+import 'package:deer_bookclub_app/models/club_member.dart';
+import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_cover.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
-import 'package:deer_bookclub_app/widgets/club_page/club_members_tab.dart';
+import 'package:deer_bookclub_app/widgets/cards/continue_reading_card.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
-/// The book the club is reading: cover, title, how far I am, and the button
-/// that opens it.
-class CurrentBookHero extends StatelessWidget {
+/// The big cover, with something in one of its corners.
+class BookCoverFrame extends StatelessWidget {
+  final Widget child;
+  final Positioned corner;
+  const BookCoverFrame({super.key, required this.child, required this.corner});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 180,
+        height: 270,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ClipRRect(borderRadius: BorderRadius.circular(12), child: child),
+            corner,
+          ],
+        ),
+      );
+}
+
+/// The book the club is reading: cover, title, numbers and my progress.
+class CurrentBookView extends StatelessWidget {
   final Book book;
-  final double progress; // mine, 0 to 1
+  final ClubMember? me;
+  final BookProgress mine;
   final VoidCallback onRead;
-  const CurrentBookHero({
+  final VoidCallback? onHold; // null for members
+  const CurrentBookView({
     super.key,
     required this.book,
-    required this.progress,
+    required this.me,
+    required this.mine,
     required this.onRead,
+    this.onHold,
   });
+
+  Widget _readPill() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: kBrandPink,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.menu_book_rounded, color: Colors.white, size: 15),
+            const SizedBox(width: 5),
+            Text('Read',
+                style: GoogleFonts.figtree(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600)),
+          ],
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final chapters = book.chapterCount;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: kBlushSoft,
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Column(
-        children: [
-          Row(
+    final pages = book.pageCount;
+    final numbers = [
+      if (chapters != null)
+        StatItem(
+          icon: 'assets/svgs/chapter-icon.svg',
+          number: '$chapters',
+          label: 'Chapters',
+        ),
+      if (pages != null)
+        StatItem(
+          icon: 'assets/svgs/pages-icon.svg',
+          number: '$pages',
+          label: 'Pages',
+        ),
+      if (book.startedAt != null)
+        StatItem(number: formatDate(book.startedAt), label: 'Started'),
+    ];
+    final small =
+        GoogleFonts.figtree(fontSize: 12, height: 1.35, color: kHintGrey);
+
+    return Column(
+      children: [
+        Semantics(
+          button: true,
+          label: 'Read ${book.title}',
+          child: GestureDetector(
+            onTap: onRead,
+            onLongPress: onHold,
+            child: BookCoverFrame(
+              corner: Positioned(right: 10, bottom: 10, child: _readPill()),
+              child: PastBookCover(book),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(book.title,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.breeSerif(fontSize: 21, height: 1.2)),
+        const SizedBox(height: 3),
+        Text(book.author,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.figtree(fontSize: 14, color: kHintGrey)),
+        const SizedBox(height: 20),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              GestureDetector(
-                onTap: onRead,
-                child: Container(
-                  width: 108,
-                  height: 162,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: [
-                      BoxShadow(
-                        color: kInk.withValues(alpha: 0.22),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: PastBookCover(book),
-                ),
-              ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(book.title,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.breeSerif(
-                            fontSize: 22, height: 1.15, color: kInk)),
-                    const SizedBox(height: 4),
-                    Text(book.author,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            GoogleFonts.figtree(fontSize: 14, color: kInkSoft)),
-                    const SizedBox(height: 10),
-                    if (chapters != null)
-                      Text(chapters == 1 ? '1 chapter' : '$chapters chapters',
-                          style: GoogleFonts.figtree(
-                              fontSize: 13, color: kInkSoft)),
-                    if (book.startedAt != null)
-                      Text('Started ${formatDate(book.startedAt)}',
-                          style: GoogleFonts.figtree(
-                              fontSize: 13, color: kInkSoft)),
-                  ],
-                ),
-              ),
+              for (final (i, n) in numbers.indexed) ...[
+                if (i > 0) const SizedBox(width: 36),
+                n,
+              ],
             ],
           ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(child: ReadingBar(progress, track: Colors.white)),
-              const SizedBox(width: 12),
-              Text('${(progress * 100).round()}%',
-                  style: GoogleFonts.figtree(
-                      fontSize: 13.5, fontWeight: FontWeight.w600)),
-            ],
+        ),
+        const SizedBox(height: 24),
+        if (me case final me?) ...[
+          GestureDetector(
+            onTap: onRead,
+            child: ContinueReadingCard(
+              username: me.username,
+              avatarImage: AvatarRef.displayValue(me.avatarUrl) ??
+                  'assets/pfp.png',
+              progress: mine.value,
+              label: switch (mine.status) {
+                ReadingStatus.finished => 'Read Again',
+                ReadingStatus.notStarted => 'Start Reading',
+                _ => 'Continue Reading',
+              },
+            ),
           ),
           const SizedBox(height: 14),
-          AnimatedGradientButton(
-            label: progress <= 0
-                ? 'Start reading'
-                : progress >= 1
-                    ? 'Open the book'
-                    : 'Continue reading',
-            onPressed: onRead,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Progress can\'t be undone. If you skip ahead, that part counts as read and its comments will unlock.',
-            textAlign: TextAlign.center,
-            style:
-                GoogleFonts.figtree(fontSize: 12, height: 1.35, color: kInkSoft),
-          ),
         ],
-      ),
+        Text(
+          switch (mine.status) {
+            ReadingStatus.dnf =>
+              'You marked this book as DNF. Reading further cancels that.',
+            ReadingStatus.finished => 'You finished this book.',
+            _ =>
+              'Progress can\'t be undone. If you skip ahead, that part counts as read and its comments will unlock.',
+          },
+          textAlign: TextAlign.center,
+          style: small,
+        ),
+      ],
     );
   }
 }
@@ -118,14 +164,15 @@ class CurrentBookHero extends StatelessWidget {
 /// Shown while the club has no book. Owner and admins can upload one.
 class NoCurrentBook extends StatelessWidget {
   final bool uploading;
-  final String? lastFinished; // title of the book the club just finished
+  final PastBook? last; // the book the club just finished or dropped
   final VoidCallback? onUpload; // null for members
   const NoCurrentBook(
-      {super.key, required this.uploading, this.lastFinished, this.onUpload});
+      {super.key, required this.uploading, this.last, this.onUpload});
 
   @override
   Widget build(BuildContext context) {
     final upload = onUpload;
+    final last = this.last;
     return Padding(
       padding: const EdgeInsets.fromLTRB(40, 34, 40, 30),
       child: Column(
@@ -147,9 +194,11 @@ class NoCurrentBook extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            lastFinished != null
-                ? 'You finished $lastFinished!'
-                : 'No book selected',
+            last == null
+                ? 'No book selected'
+                : last.dropped
+                    ? 'You dropped ${last.book.title}'
+                    : 'You finished ${last.book.title}!',
             textAlign: TextAlign.center,
             style: GoogleFonts.breeSerif(fontSize: 19),
           ),

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
@@ -11,7 +13,6 @@ import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 import 'bookclub_settings_page.dart';
-import 'current_book_settings_page.dart';
 // import 'votes_page.dart';
 // import 'past_books.dart';
 import 'bookclubs_page.dart';
@@ -38,7 +39,12 @@ import 'package:deer_bookclub_app/services/streak_service.dart';
 import 'package:deer_bookclub_app/services/social_links_service.dart';
 import 'package:deer_bookclub_app/widgets/social/social_widgets.dart';
 import 'package:deer_bookclub_app/widgets/year_end/year_end_card.dart';
+import 'package:deer_bookclub_app/models/book_progress.dart';
 import 'package:deer_bookclub_app/models/club_member.dart';
+import 'package:deer_bookclub_app/services/bookclub_book_service.dart';
+import 'package:deer_bookclub_app/widgets/club_page/club_book_editor.dart';
+import 'package:deer_bookclub_app/widgets/settings/settings_form_page.dart'
+    show showDiscardSheet;
 import 'package:deer_bookclub_app/widgets/club_page/club_book_tab.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_details_tab.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_header.dart';
@@ -83,7 +89,9 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
   int memberCount = 0;
   List<ClubMember> members = [];
   bool membersFailed = false;
-  Map<String, double> progress = {}; // current book, by user id
+  Map<String, BookProgress> progress = {}; // current book, by user id
+  bool _editingBook = false; // the Current book tab is in edit mode
+  bool _bookEdits = false; // with something that isn't saved yet
   bool isMember = false;
   bool membershipChecked = false;
 
@@ -602,18 +610,18 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
     }
   }
 
-  /// How far everyone is in the current book (no row means 0%).
+  /// Where everyone is in the current book (no row: they never opened it).
   Future<void> _loadProgress(String? bookId) async {
     if (bookId == null) return;
     try {
       final rows = await supabase
           .from('bookclub_book_progress')
-          .select('user_id, progress')
+          .select('user_id, progress, finished_at, dnf_at')
           .eq('bookclub_book_id', bookId);
       if (!mounted) return;
       setState(() => progress = {
             for (final r in rows)
-              r['user_id'] as String: (r['progress'] as num).toDouble(),
+              r['user_id'] as String: BookProgress.fromRow(r),
           });
     } catch (e) {
       debugPrint('PROGRESS ERROR: $e'); // offline: keep what's there
@@ -883,6 +891,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
         await _localStorage.deleteCurrentBook(widget.bookclubId);
         setState(() {
           currentBook = null;
+          _editingBook = false; // someone else closed or removed it
         });
         return;
       }
@@ -901,6 +910,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
         epubPath: (data['epub_path'] as String?) ?? '',
         // epubPath: data['epub_path'] as String,
         chapterCount: data['chapter_count'] as int?,
+        pageCount: data['page_count'] as int?,
         startedAt: data['created_at'] as String?,
       );
 
@@ -925,6 +935,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
         coverUrl: book.coverUrl,
         epubPath: book.epubPath,
         chapterCount: book.chapterCount,
+        pageCount: book.pageCount,
         startedAt: book.startedAt,
       );
 
@@ -1213,25 +1224,52 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
     if (mounted) _loadProgress(book.id);
   }
 
-  Future<void> _editBook(Book book) async {
-    final result = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => CurrentBookSettingsPage(
-          bookclubId: widget.bookclubId,
-          bookclubBookId: book.id!,
-          currentBook: book,
-        ),
-      ),
-    );
-    if (!mounted) return;
-    if (result == 'deleted') {
-      // Instant: clear the cache and the screen, no network wait
-      await _localStorage.deleteCurrentBook(widget.bookclubId);
-      if (mounted) setState(() => currentBook = null);
-    } else if (result == 'updated') {
-      await loadCurrentBook(); // title changed, so refetch
-      _loadPastBooks();
+  bool get _editing => _editingBook && canEdit && currentBook != null;
+
+  void _setEditing(bool on) {
+    if (on) HapticFeedback.mediumImpact();
+    setState(() {
+      _editingBook = on;
+      _bookEdits = false;
+    });
+  }
+
+  /// Leaves edit mode, asking first when something isn't saved.
+  Future<void> _closeEditor() async {
+    FocusScope.of(context).unfocus();
+    if (_bookEdits && await showDiscardSheet(context) != true) return;
+    if (mounted) _setEditing(false);
+  }
+
+  /// The back button leaves edit mode first, then the page.
+  void _back() {
+    final nothingToLose = _tabs.index != 1 && !_bookEdits;
+    if (_editing && !nothingToLose) {
+      _closeEditor();
+    } else {
+      Navigator.pop(context, bookclubWasUpdated);
+    }
+  }
+
+  Future<bool> _saveBook(Book book, String title, File? cover) async {
+    if (!await _online()) return false;
+    try {
+      await BookclubBookService()
+          .updateBook(book: book, title: title, cover: cover);
+      await loadCurrentBook();
+      if (!mounted) return true;
+      bookclubWasUpdated = true;
+      _setEditing(false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Saved.')));
+      return true;
+    } catch (e) {
+      debugPrint('SAVE BOOK ERROR: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Couldn\'t save that. Please try again.')));
+      }
+      return false;
     }
   }
 
@@ -1264,6 +1302,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
     try {
       await change();
       if (!mounted) return;
+      _setEditing(false);
       // if that closed the book, it moves to the Past books shelf
       await Future.wait([loadCurrentBook(), _loadPastBooks()]);
     } catch (e) {
@@ -1290,6 +1329,27 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
         yes: 'Finish',
         error: 'Could not finish the book.',
         change: () => BookCompletionService.forceComplete(book.id!),
+      );
+
+  void _dropBook(Book book) => _changeBook(
+        title: 'Drop this book for everyone?',
+        text:
+            'The reading stops for the whole bookclub. The book goes to Past books marked DNF and isn\'t counted as read. This cannot be undone.',
+        yes: 'Drop it',
+        error: 'Could not drop the book.',
+        change: () => BookCompletionService.dropBook(book.id!),
+      );
+
+  void _removeBook(Book book) => _changeBook(
+        title: 'Remove this book?',
+        text:
+            'The book is deleted for everyone, with all the reading progress and comments. It won\'t be in Past books. This cannot be undone.',
+        yes: 'Remove',
+        error: 'Could not remove the book.',
+        change: () async {
+          await BookclubBookService().deleteBookclubBook(bookId: book.id!);
+          await _localStorage.deleteCurrentBook(widget.bookclubId);
+        },
       );
 
   // ───────────────────────── tabs ─────────────────────────
@@ -1373,11 +1433,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
           SliverToBoxAdapter(
             child: NoCurrentBook(
               uploading: isUploadingBook,
-              lastFinished: pastBooks
-                  .where((b) => b.source == 'app')
-                  .firstOrNull
-                  ?.book
-                  .title,
+              last: pastBooks.where((b) => b.source == 'app').firstOrNull,
               onUpload: canEdit ? selectBook : null,
             ),
           ),
@@ -1385,11 +1441,35 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       );
     }
 
-    double of(ClubMember m) => progress[m.userId] ?? 0;
-    // furthest along first; ties are sorted by name
+    if (_editing) {
+      return ProfileTabScroll(
+        key: const PageStorageKey('club-book-edit'),
+        bottomInset: _bottomInset,
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.only(top: 22),
+            sliver: SliverToBoxAdapter(
+              child: CurrentBookEditor(
+                key: ValueKey(book.id),
+                book: book,
+                onSave: (title, cover) => _saveBook(book, title, cover),
+                onCancel: _closeEditor,
+                onChanged: (changed) => _bookEdits = changed,
+                onFinish: () => _finishBook(book),
+                onDrop: () => _dropBook(book),
+                onRemove: () => _removeBook(book),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    BookProgress of(ClubMember m) => progress[m.userId] ?? BookProgress.none;
+    final mine = progress[_myId] ?? BookProgress.none;
     final others = members.where((m) => m.userId != _myId).toList()
       ..sort((a, b) {
-        final byProgress = of(b).compareTo(of(a));
+        final byProgress = BookProgress.compare(of(a), of(b));
         return byProgress != 0
             ? byProgress
             : a.username.toLowerCase().compareTo(b.username.toLowerCase());
@@ -1405,11 +1485,15 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
             child: ClubSection(
               title: 'Reading now',
               action: canEdit ? 'Edit' : null,
-              onAction: () => _editBook(book),
-              child: CurrentBookHero(
-                book: book,
-                progress: progress[_myId] ?? 0,
-                onRead: () => _read(book),
+              onAction: () => _setEditing(true),
+              child: Center(
+                child: CurrentBookView(
+                  book: book,
+                  me: members.where((m) => m.userId == _myId).firstOrNull,
+                  mine: mine,
+                  onRead: () => _read(book),
+                  onHold: canEdit ? () => _setEditing(true) : null,
+                ),
               ),
             ),
           ),
@@ -1418,8 +1502,17 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(kClubSide, 0, kClubSide, 6),
-              child: Text('How everyone is doing',
-                  style: GoogleFonts.breeSerif(fontSize: 19)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('How everyone is doing',
+                      style: GoogleFonts.breeSerif(fontSize: 19)),
+                  const SizedBox(height: 2),
+                  Text(BookProgress.summary(members.map(of)),
+                      style:
+                          GoogleFonts.figtree(fontSize: 13, color: kHintGrey)),
+                ],
+              ),
             ),
           ),
           SliverList.builder(
@@ -1427,30 +1520,21 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
             itemBuilder: (_, i) => ClubMemberRow(
               member: others[i],
               isMe: false,
-              progress: of(others[i]),
+              reading: of(others[i]),
             ),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 30)),
         ],
-        SliverToBoxAdapter(
-          child: Column(
-            children: [
-              QuietAction(
-                text:
-                    'Not finishing this one? You\'ll be counted as DNF, and you can change your mind by reading on.',
-                link: 'DNF Book',
-                onTap: () => _dnf(book),
-              ),
-              if (canEdit)
-                QuietAction(
-                  text:
-                      'Finish this book for everyone now. Readers who haven\'t finished are counted as unfinished.',
-                  link: 'Mark book as Finished',
-                  onTap: () => _finishBook(book),
-                ),
-            ],
+        if (mine.status == ReadingStatus.reading ||
+            mine.status == ReadingStatus.notStarted)
+          SliverToBoxAdapter(
+            child: QuietAction(
+              text:
+                  'Not finishing this one? You\'ll be counted as DNF, and you can change your mind by reading on.',
+              link: 'DNF Book',
+              onTap: () => _dnf(book),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -1552,7 +1636,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
               ownerName: ownerUsername,
               ownerAvatar: ownerAvatarUrl,
               onOwner: () => openProfile(context, club['owner_id'] as String?),
-              completed: pastBooks.length,
+              completed: pastBooks.where((b) => !b.dropped).length,
               members: memberCount,
               acorns: clubAcorns,
               onMembers: () => _tabs.animateTo(2),
@@ -1587,43 +1671,49 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
   Widget build(BuildContext context) {
     // the height of the header, whose title grows with the phone's text size
     final headerHeight = 92 + MediaQuery.textScalerOf(context).scale(16);
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Stack(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              // clears the header, with or without a status bar
-              padding: EdgeInsets.only(
-                top: (headerHeight - MediaQuery.paddingOf(context).top)
-                    .clamp(0.0, headerHeight),
+    return PopScope(
+      canPop: !_editing,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _back();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Stack(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                // clears the header, with or without a status bar
+                padding: EdgeInsets.only(
+                  top: (headerHeight - MediaQuery.paddingOf(context).top)
+                      .clamp(0.0, headerHeight),
+                ),
+                child: isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : bookclub == null
+                        ? Center(
+                            child: Text('Bookclub not found.',
+                                style: GoogleFonts.figtree(fontSize: 14)),
+                          )
+                        : _content(),
               ),
-              child: isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : bookclub == null
-                      ? Center(
-                          child: Text('Bookclub not found.',
-                              style: GoogleFonts.figtree(fontSize: 14)),
-                        )
-                      : _content(),
             ),
-          ),
-          CurvedNavbar(
-            selectedIndex: selectedIndex,
-            onChanged: (index) => setState(() => selectedIndex = index),
-            onUploadBook: () {},
-            controller: _editController,
-          ),
-          GoBackHeaderTab(
-            pageName: 'Bookclub',
-            goBackLabel: 'Go Back',
-            onPressed: () => Navigator.pop(context, bookclubWasUpdated),
-            // Only owner/admin can edit.
-            icon: canEdit ? 'assets/svgs/edit_pen.svg' : null,
-            onIconPressed: canEdit ? _openSettings : null,
-          ),
-        ],
+            CurvedNavbar(
+              selectedIndex: selectedIndex,
+              onChanged: (index) => setState(() => selectedIndex = index),
+              onUploadBook: () {},
+              controller: _editController,
+            ),
+            GoBackHeaderTab(
+              pageName: 'Bookclub',
+              goBackLabel: 'Go Back',
+              onPressed: _back,
+              // Only owner/admin can edit.
+              icon: canEdit ? 'assets/svgs/edit_pen.svg' : null,
+              onIconPressed: canEdit ? _openSettings : null,
+            ),
+          ],
+        ),
       ),
     );
   }

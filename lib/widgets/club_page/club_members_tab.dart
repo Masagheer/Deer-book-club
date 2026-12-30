@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:deer_bookclub_app/models/book_progress.dart';
 import 'package:deer_bookclub_app/models/club_member.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
@@ -13,10 +14,10 @@ class ClubMemberRow extends StatelessWidget {
   final ClubMember member;
   final bool isMe;
 
-  /// How far they are in the current book. Null shows when they joined.
-  final double? progress;
+  /// Where they are in the current book. Null shows when they joined.
+  final BookProgress? reading;
   const ClubMemberRow(
-      {super.key, required this.member, required this.isMe, this.progress});
+      {super.key, required this.member, required this.isMe, this.reading});
 
   Widget _tag(String text) => Container(
         margin: const EdgeInsets.only(left: 8),
@@ -34,7 +35,8 @@ class ClubMemberRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = progress;
+    final r = reading;
+    final note = GoogleFonts.figtree(fontSize: 13, color: kHintGrey);
     return InkWell(
       onTap: () => openProfile(context, member.userId),
       child: Padding(
@@ -57,32 +59,42 @@ class ClubMemberRow extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.breeSerif(fontSize: 15.5)),
                       ),
-                      if (p == null && member.role != 'member')
+                      if (r == null && member.role != 'member')
                         _tag(member.isOwner ? 'Owner' : 'Admin'),
                     ],
                   ),
-                  if (p == null)
-                    Text('Joined ${formatDate(member.joinedAt)}',
-                        style: GoogleFonts.figtree(
-                            fontSize: 13, color: kHintGrey))
-                  else ...[
-                    const SizedBox(height: 7),
-                    ReadingBar(p),
-                  ],
+                  if (r == null)
+                    Text('Joined ${formatDate(member.joinedAt)}', style: note)
+                  else
+                    switch (r.status) {
+                      ReadingStatus.finished => Text(
+                          'Finished ${formatDate(r.finishedAt!.toIso8601String())}',
+                          style: note),
+                      ReadingStatus.reading => Padding(
+                          padding: const EdgeInsets.only(top: 7, bottom: 5),
+                          child: ReadingBar(r.value),
+                        ),
+                      ReadingStatus.notStarted =>
+                        Text('Hasn\'t started yet', style: note),
+                      ReadingStatus.dnf =>
+                        Text('Doesn\'t want to read this one', style: note),
+                    },
                 ],
               ),
             ),
             const SizedBox(width: 12),
-            if (p == null)
+            if (r == null)
               const Icon(Icons.chevron_right_rounded, color: kInkLine)
             else
-              SizedBox(
-                width: 40,
-                child: Text('${(p * 100).round()}%',
-                    textAlign: TextAlign.end,
+              switch (r.status) {
+                ReadingStatus.finished => const Icon(Icons.check_circle_rounded,
+                    size: 21, color: kSuccessGreen),
+                ReadingStatus.reading => Text('${(r.value * 100).round()}%',
                     style: GoogleFonts.figtree(
                         fontSize: 13, fontWeight: FontWeight.w600)),
-              ),
+                ReadingStatus.notStarted => const SizedBox.shrink(),
+                ReadingStatus.dnf => _tag('DNF'),
+              },
           ],
         ),
       ),
@@ -92,8 +104,7 @@ class ClubMemberRow extends StatelessWidget {
 
 class ReadingBar extends StatelessWidget {
   final double value; // 0 to 1
-  final Color track;
-  const ReadingBar(this.value, {super.key, this.track = kSoftGrey});
+  const ReadingBar(this.value, {super.key});
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -101,7 +112,7 @@ class ReadingBar extends StatelessWidget {
         child: LinearProgressIndicator(
           value: value,
           minHeight: 6,
-          backgroundColor: track,
+          backgroundColor: kSoftGrey,
           valueColor: const AlwaysStoppedAnimation(kBrandPink),
         ),
       );

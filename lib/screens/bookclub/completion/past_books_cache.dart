@@ -37,6 +37,7 @@ class PastBooksCache {
         'cleaned': p.cleaned,
         'avgRating': p.avgRating,
         'ratingCount': p.ratingCount,
+        'dropped': p.dropped,
       };
 
   static DateTime? _d(dynamic v) =>
@@ -62,6 +63,7 @@ class PastBooksCache {
         cleaned: m['cleaned'] == true,
         avgRating: (m['avgRating'] as num?)?.toDouble(),
         ratingCount: (m['ratingCount'] as num?)?.toInt() ?? 0,
+        dropped: m['dropped'] == true,
       );
 
   static Future<List<Map>> _read(String clubId) async {
@@ -108,6 +110,7 @@ class PastBooksCache {
         cleaned: p.cleaned,
         avgRating: p.avgRating,
         ratingCount: p.ratingCount,
+        dropped: p.dropped,
       );
 
   /// Saves the fresh shelf, downloads covers that aren't on the phone yet,

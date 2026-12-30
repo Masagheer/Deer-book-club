@@ -13,8 +13,8 @@ const bookId = '00000000-0000-0000-0000-0000000000b1';
 const layla = '00000000-0000-0000-0000-00000000000b';
 const omar = '00000000-0000-0000-0000-00000000000c';
 
-/// A bookclub with four members, a current book, two finished books, links and
-/// rules, seen by someone who is [role] in it (null = hasn't joined).
+/// A bookclub with five members, a current book, past books (one dropped),
+/// links and rules, seen by someone who is [role] in it (null = hasn't joined).
 /// [picture] turns a file name into the link of a cover.
 void fillClub(
   FakeBackend api, {
@@ -46,14 +46,18 @@ void fillClub(
   final finished = [
     bookRow('b2', 'One Dark Window', 'Rachel Gillig', 'bookcover.png'),
     bookRow('b3', 'You Like It Darker', 'Stephen King', 'bookcover2.png'),
-    bookRow('b4', 'Rat Queens', 'Kurtis J. Wiebe', 'bookcover3.png'),
+    {
+      ...bookRow('b4', 'Rat Queens', 'Kurtis J. Wiebe', 'bookcover3.png'),
+      'status': 'dropped',
+    },
     bookRow('b5', 'The Likeness', 'Tana French', 'bookcover5.png'),
   ];
   final everyone = [
     if (role != null) (id: myId, role: role, name: 'maram', done: .42),
     (id: layla, role: role == 'owner' ? 'admin' : 'owner', name: 'layla.reads', done: .81),
-    (id: omar, role: 'member', name: 'omar', done: .15),
+    (id: omar, role: 'member', name: 'omar', done: 1.0),
     (id: 'u4', role: 'member', name: 'noor_and_books', done: 0.0),
+    (id: 'u5', role: 'member', name: 'yusuf', done: .12),
   ];
 
   api.answers.addAll({
@@ -103,7 +107,13 @@ void fillClub(
     ],
     'bookclub_book_progress': [
       for (final m in everyone)
-        if (m.done > 0) {'user_id': m.id, 'progress': m.done},
+        if (m.done > 0)
+          {
+            'user_id': m.id,
+            'progress': m.done,
+            'finished_at': m.done == 1 ? '2026-12-20T10:00:00Z' : null,
+            'dnf_at': m.name == 'yusuf' ? '2026-12-21T10:00:00Z' : null,
+          },
     ],
     'bookclub_social_links': [
       {'id': 'l1', 'url': 'https://discord.gg/moonlit', 'label': '', 'position': 0},

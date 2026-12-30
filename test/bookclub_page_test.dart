@@ -1,5 +1,5 @@
-import 'package:deer_bookclub_app/screens/bookclub/current_book_settings_page.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
+import 'package:deer_bookclub_app/widgets/club_page/club_book_editor.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_members_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:flutter/material.dart';
@@ -38,6 +38,12 @@ void main() {
     await settle(t, times: 10);
   }
 
+  /// Moves the page up, clear of the navbar.
+  Future<void> up(WidgetTester t, double by) async {
+    await t.drag(find.byType(NestedScrollView), Offset(0, -by));
+    await settle(t, times: 15);
+  }
+
   clubTest('the details tab: links, past books, rules, about, leaving',
       (t) async {
     fillClub(api, role: 'member');
@@ -54,40 +60,125 @@ void main() {
     expect(find.text('Delete Bookclub'), findsNothing);
   });
 
-  clubTest('the book tab: my progress, then the others furthest first',
-      (t) async {
+  clubTest('the book tab: my progress, then where everyone is', (t) async {
     fillClub(api, role: 'member');
     await openClub(t);
+    expect(find.text('3'), findsOneWidget); // completed, without the dropped one
     await tab(t, 'Current book');
     expect(find.text('House of Hollow'), findsOneWidget);
     expect(find.text('42%'), findsOneWidget);
-    expect(find.text('Continue reading'), findsOneWidget);
+    expect(find.text('Continue Reading'), findsOneWidget);
     expect(find.text('Edit'), findsNothing); // admins only
+    await up(t, 300);
+    await t.longPress(find.text('Read'));
+    await settle(t);
+    expect(find.byType(CurrentBookEditor), findsNothing);
+
     await show(t, find.text('DNF Book'));
     final names = t
         .widgetList<ClubMemberRow>(
             find.byType(ClubMemberRow, skipOffstage: false))
         .map((r) => r.member.username);
-    expect(names, ['layla.reads', 'omar', 'noor_and_books']);
-    expect(find.text('Mark book as Finished'), findsNothing);
+    expect(names, ['omar', 'layla.reads', 'noor_and_books', 'yusuf']);
+    expect(find.text('1 finished, 2 reading, 1 not started, 1 DNF'),
+        findsOneWidget);
+    expect(find.text('Hasn\'t started yet'), findsOneWidget);
+    expect(find.text('Doesn\'t want to read this one'), findsOneWidget);
 
     await t.tap(find.text('DNF Book'));
     await settle(t, times: 12);
-    await t.tap(find.text('DNF'));
+    await t.tap(find.text('DNF').last);
     await settle(t);
-    expect(api.calls.where((c) => c.name.contains('dnf')), hasLength(1));
+    expect(api.calls.where((c) => c.name == 'mark_dnf'), hasLength(1));
   });
 
-  clubTest('an admin can edit and finish the book', (t) async {
+  clubTest('someone who pressed DNF sees that, and no second DNF', (t) async {
+    fillClub(api, role: 'member');
+    api.answers['bookclub_book_progress'] = [
+      {'user_id': myId, 'progress': .2, 'dnf_at': '2026-12-21T10:00:00Z'},
+    ];
+    await openClub(t);
+    await tab(t, 'Current book');
+    await show(t, find.textContaining('You marked this book as DNF'));
+    await t.drag(find.byType(NestedScrollView), const Offset(0, -2000));
+    await settle(t);
+    expect(find.text('DNF Book'), findsNothing);
+  });
+
+  clubTest('holding the cover opens edit mode, and a new title is saved',
+      (t) async {
+    fillClub(api);
+    api.answers['PATCH bookclub_books'] = [{'id': bookId}];
+    // the page's own query answers reads, not writes
+    final reads = api.query.remove('bookclub_books')!;
+    api.query['bookclub_books'] =
+        (q) => q.containsKey('id') ? null : reads(q);
+    await openClub(t);
+    await tab(t, 'Current book');
+    await up(t, 300);
+    await t.longPress(find.text('Read'));
+    await settle(t);
+    expect(find.byType(CurrentBookEditor), findsOneWidget);
+
+    await t.enterText(find.byType(TextFormField), '');
+    await settle(t, times: 5);
+    expect(find.text('Book name must not be empty'), findsOneWidget);
+    await t.enterText(find.byType(TextFormField), 'House of Hollow 2');
+    await settle(t, times: 5);
+
+    // what was typed survives a look at another tab
+    await tab(t, 'Members');
+    await tab(t, 'Current book');
+    expect(find.text('House of Hollow 2'), findsOneWidget);
+
+    // back asks before losing it, and stays on the page
+    await t.binding.handlePopRoute();
+    await settle(t);
+    expect(find.text('Leave without saving?'), findsOneWidget);
+    await t.tap(find.text('Keep editing'));
+    await settle(t);
+
+    await t.tap(find.text('Save'));
+    await settle(t);
+    expect(api.bodies('PATCH', 'bookclub_books').single,
+        {'title': 'House of Hollow 2'});
+    expect(find.byType(CurrentBookEditor), findsNothing);
+  });
+
+  for (final (row, yes, call) in [
+    ('Mark as finished', 'Finish', 'complete_book'),
+    ('DNF for everyone', 'Drop it', 'drop_book'),
+    ('Remove the book', 'Remove', 'delete-bookclub-book'),
+  ]) {
+    clubTest('edit mode: $row asks first', (t) async {
+      fillClub(api);
+      api.answers[call] = {'ok': true};
+      await openClub(t);
+      await tab(t, 'Current book');
+      await t.tap(find.text('Edit'));
+      await settle(t);
+      await show(t, find.text(row));
+      await up(t, 200);
+      await t.tap(find.text(row));
+      await settle(t, times: 12);
+      expect(api.calls.where((c) => c.name == call), isEmpty);
+      await t.tap(find.text(yes));
+      await settle(t);
+      expect(api.calls.where((c) => c.name == call), hasLength(1));
+      expect(find.byType(CurrentBookEditor), findsNothing);
+    });
+  }
+
+  clubTest('back leaves edit mode, not the page', (t) async {
     fillClub(api);
     await openClub(t);
     await tab(t, 'Current book');
-    await show(t, find.text('Mark book as Finished'));
-    await t.drag(find.byType(NestedScrollView), const Offset(0, 1500));
-    await settle(t);
     await t.tap(find.text('Edit'));
     await settle(t);
-    expect(find.byType(CurrentBookSettingsPage), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await settle(t);
+    expect(find.byType(CurrentBookEditor), findsNothing);
+    expect(find.text('Reading now'), findsOneWidget);
   });
 
   clubTest('no book yet: only admins can upload one', (t) async {
@@ -162,7 +253,13 @@ void main() {
           greaterThanOrEqualTo(t.getSize(find.byType(GoBackHeaderTab)).height));
       await show(t, find.text('Delete Bookclub'));
       await tab(t, 'Current book');
-      await show(t, find.text('Mark book as Finished'));
+      await show(t, find.text('DNF Book'));
+      await t.drag(find.byType(NestedScrollView), const Offset(0, 3000));
+      await settle(t);
+      await up(t, t.getCenter(find.text('Edit')).dy - size.height * .45);
+      await t.tap(find.text('Edit'));
+      await settle(t);
+      await show(t, find.text('Remove the book'));
       await tab(t, 'Members');
     });
   }

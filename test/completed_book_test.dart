@@ -34,12 +34,17 @@ final book = Book(
   bookclubId: clubId,
 );
 
-PastBook past({bool cleaned = false, DateTime? until}) => PastBook(
+PastBook past({
+  bool cleaned = false,
+  DateTime? until,
+  bool dropped = false,
+}) => PastBook(
   book: book,
   source: 'app',
   completedAt: DateTime.now().subtract(const Duration(days: 1)),
   cleanupAfter: until ?? DateTime.now().add(const Duration(days: 6)),
   cleaned: cleaned,
+  dropped: dropped,
   avgRating: null,
   ratingCount: 0,
 );
@@ -280,6 +285,16 @@ void main() {
     expect(find.text('Share with members'), findsNothing);
   });
 
+  testWidgets('past book: a dropped one has no rating, but can be saved', (
+    t,
+  ) async {
+    await show(t, PastBookPage(past: past(dropped: true)));
+    expect(find.textContaining('Dropped '), findsOneWidget);
+    expect(find.textContaining('Finished '), findsNothing);
+    expect(find.text('Add rating'), findsNothing);
+    expect(find.text('Save a copy'), findsOneWidget);
+  });
+
   testWidgets('past book: after the shared copy is gone', (t) async {
     final gone = past(cleaned: true, until: DateTime(2026));
     await show(t, PastBookPage(past: gone));
@@ -349,23 +364,25 @@ void main() {
   });
 
   testWidgets('no current book: pick another one', (t) async {
-    Future<void> section({required bool admin, String? last}) => t.pumpWidget(
+    Future<void> section({required bool admin, PastBook? last}) => t.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: NoCurrentBook(
             uploading: false,
             onUpload: admin ? () {} : null,
-            lastFinished: last,
+            last: last,
           ),
         ),
       ),
     );
-    await section(admin: true, last: 'Misery');
+    await section(admin: true, last: past());
     expect(find.text('Upload a book'), findsOneWidget);
     expect(find.text('You finished Misery!'), findsOneWidget);
-    await section(admin: false, last: 'Misery');
+    await section(admin: false, last: past());
     expect(find.text('An admin will choose the next book.'), findsOneWidget);
     expect(find.text('Upload a book'), findsNothing);
+    await section(admin: false, last: past(dropped: true));
+    expect(find.text('You dropped Misery'), findsOneWidget);
     await section(admin: true);
     expect(find.text('No book selected'), findsOneWidget);
   });
