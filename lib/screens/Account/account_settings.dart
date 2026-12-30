@@ -17,6 +17,7 @@ import 'package:deer_bookclub_app/screens/Auth/privacy_policy_sheet.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/goodreads/goodreads_flow.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dart';
+import 'package:deer_bookclub_app/services/ad_gate.dart';
 import 'package:deer_bookclub_app/services/app_stats.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
 import 'package:deer_bookclub_app/services/auth_social_service.dart';
@@ -44,6 +45,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
   Map<String, dynamic>? _profile;
   bool _failed = false;
   bool _deleting = false;
+  bool _adChoices = false; // only where the law wants this button
   OwnCopiesSetting? _bookFiles;
   bool _ownsApp = false;
 
@@ -53,6 +55,9 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
   void initState() {
     super.initState();
     _load();
+    AdGate.canChangeConsent().then((yes) {
+      if (yes && mounted) setState(() => _adChoices = true);
+    });
     _loadBookFiles();
     AppStats.canSee().then((yes) {
       if (yes && mounted) setState(() => _ownsApp = true);
@@ -302,6 +307,13 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
             description: 'What is allowed here, and what we do with your data',
             onTap: () => showPrivacyPolicySheet(context, readOnly: true),
           ),
+          if (_adChoices)
+            SettingsRow(
+              icon: Icons.ads_click_rounded,
+              title: 'Ad privacy choices',
+              description: 'Change what you allowed for ads',
+              onTap: AdGate.changeConsent,
+            ),
         ],
       ),
       SettingsGroup(

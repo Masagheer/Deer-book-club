@@ -170,6 +170,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     _pendingThreadId = widget.openThreadId;
     WidgetsBinding.instance.addObserver(this);
     _openBook();
+    AdGate.bookOpened(); // the ad for when the book closes
     _restartHideTimer();
     if (!_saved && !_personal) {
       _commentChannel =
@@ -180,6 +181,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   @override
   void dispose() {
     ReadingTimeService.add(_clock.stop());
+    AdGate.bookClosed();
     _hideTimer?.cancel();
     _relayoutTimer?.cancel();
     _saveProgress();
@@ -481,7 +483,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     }
   }
 
-  /// Leaving the reader: ad (every time), streak, rating, then "save a copy".
+  /// Leaving the reader: ad (after 30 seconds or more), streak, rating, then "save a copy".
   Future<void> _exitReader() async {
     if (_exiting) return;
     _exiting = true;
@@ -490,11 +492,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       if (!_saved && !_personal) await _flushProgress();
 
       if (mounted) {
-        try {
-          await AdGate.show(context);
-        } catch (e) {
-          debugPrint('AD ERROR: $e'); // a broken ad never blocks leaving
-        }
+        await AdGate.show(); // returns at once when there is no ad
       }
 
       if (_personal && _dayLog != null) {
@@ -965,7 +963,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _loadThreads();
-      if (_pages.isNotEmpty) _clock.seen(at: _progressBefore(_currentPage));
+      if (_pages.isNotEmpty && !_exiting) {
+        _clock.seen(at: _progressBefore(_currentPage)); // not after an ad
+      }
     }
     if (state == AppLifecycleState.paused) {
       ReadingTimeService.add(_clock.stop());

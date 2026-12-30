@@ -1,1 +1,3 @@
 #include "Generated.xcconfig"
+// Lets the ads package ask the iPhone tracking question.
+OTHER_LDFLAGS=$(inherited) -weak_framework AppTrackingTransparency

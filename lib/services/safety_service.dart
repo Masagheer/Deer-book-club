@@ -110,7 +110,7 @@ class SafetyService {
   // ───────────────────────── community rules ─────────────────────────
 
   /// Raise this when the terms change in a way people must agree to again.
-  static const termsVersion = 1;
+  static const termsVersion = 2; // 2: the app shows ads
 
   static Map<String, dynamic> get termsAccepted =>
       {'terms_version': termsVersion};

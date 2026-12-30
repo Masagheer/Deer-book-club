@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:deer_bookclub_app/screens/Auth/choose_username_page.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/profile_setup_page.dart';
 import 'package:deer_bookclub_app/services/auth_social_service.dart';
+import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -103,7 +104,7 @@ void main() {
       await settle(t);
       expect(api.bodies('PATCH', 'profiles').single, {'username': 'nora_reads'});
       expect(meta['username'], 'nora_reads');
-      expect(meta['terms_version'], 1);
+      expect(meta['terms_version'], SafetyService.termsVersion);
       expect(SocialAuthService.needsUsername, isFalse);
       expect(find.byType(ProfileSetupPage), findsOneWidget);
       await close(t);
