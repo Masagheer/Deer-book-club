@@ -70,13 +70,18 @@ const List<LegalSection> kPrivacy = [
         'you upload, comments, pictures, likes, ratings and votes.\n\n'
         'Your reading: your place in each book, reading time, reading days and '
         'streaks, and your time zone so days are counted correctly.\n\n'
-        'Reports, blocks and messages you send us.',
+        'Reports, blocks and messages you send us.\n\n'
+        'How the app is doing: the days your account opened it. Also, without '
+        'your name or account, a random number for each installed copy of the '
+        'app, its version, whether it is on Android or an iPhone or iPad, and '
+        'errors that happened in it.',
   ),
   (
     title: '2. Why we use it',
     body: 'To run your account and your bookclubs, show your progress, send you '
         'notifications and account emails, keep people safe, and answer you. '
-        'We don\'t sell your data, and we don\'t use it to show you ads.',
+        'We also count how many people keep using the app, and look at its '
+        'errors to fix them. We don\'t sell your data, and we don\'t use it to show you ads.',
   ),
   (
     title: '3. What other people see',
@@ -100,7 +105,9 @@ const List<LegalSection> kPrivacy = [
     title: '5. How long we keep it',
     body: 'We keep your data while you have an account. The shared book file '
         'and its comments are removed 7 days after a bookclub finishes the '
-        'book, and notifications after 30 days. Members can save their own '
+        'book, and notifications after 30 days. Error reports are removed '
+        'after 90 days, and the number of an installed copy a year after it '
+        'was last used. Members can save their own '
         'copy of a finished book with its comments on their phone, and we '
         'can\'t remove those copies.',
   ),
@@ -108,7 +115,9 @@ const List<LegalSection> kPrivacy = [
     title: '6. Deleting your data',
     body: 'Delete your account in Account Settings, or on our account deletion '
         'web page. This removes your profile, email, reading history, '
-        'comments, uploaded files and the bookclubs you own. Star ratings you '
+        'comments, uploaded files, the days you opened the app and the '
+        'bookclubs you own. We keep the dates the account was made and '
+        'deleted, with nothing that says whose it was. Star ratings you '
         'gave stay in a club\'s average without your name. We keep reports '
         'about broken rules, without your account attached.',
   ),

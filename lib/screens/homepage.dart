@@ -162,7 +162,7 @@ class _HomePageState extends State<HomePage> {
         avatarFilePath = loadedAvatarFilePath;
       });
     } catch (error, stackTrace) {
-      print('HOMEPAGE PROFILE LOAD ERROR: $error');
+      debugPrint('HOMEPAGE PROFILE LOAD ERROR: $error');
       print(stackTrace);
     }
   }
@@ -223,7 +223,7 @@ class _HomePageState extends State<HomePage> {
       print("📚 LOAD BOOKS: books state now = ${books.length}");
 
     } catch (e, stackTrace) {
-      print("❌ LOAD BOOKS ERROR: $e");
+      debugPrint("❌ LOAD BOOKS ERROR: $e");
       print(stackTrace);
 
       if (!mounted) return;
@@ -317,7 +317,7 @@ class _HomePageState extends State<HomePage> {
       print("📚 ADD BOOK: current books = ${books.length}");
 
     } catch (e, stackTrace) {
-      print("❌ ADD BOOK ERROR: $e");
+      debugPrint("❌ ADD BOOK ERROR: $e");
       print(stackTrace);
     }
   }
