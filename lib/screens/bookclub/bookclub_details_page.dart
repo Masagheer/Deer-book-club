@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -1789,7 +1790,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
   @override
   Widget build(BuildContext context) {
     // the height of the header, whose title grows with the phone's text size
-    final headerHeight = 92 + MediaQuery.textScalerOf(context).scale(16);
+    final headerHeight =
+        headerTop(context) + 52 + MediaQuery.textScalerOf(context).scale(16);
     return PopScope(
       canPop: !_editing,
       onPopInvokedWithResult: (popped, _) {

@@ -15,6 +15,7 @@ import 'package:deer_bookclub_app/services/app_theme.dart';
 import 'package:deer_bookclub_app/services/app_usage.dart';
 import 'package:deer_bookclub_app/widgets/theme/theme_snap.dart';
 import 'package:deer_bookclub_app/services/goodreads/goodreads_import_announcer.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 
 
 // lets us open pages from outside a widget (when a notification is tapped)
@@ -129,7 +130,9 @@ class MyApp extends StatelessWidget {
       themeMode: mode,
       // every page changes in the same frame instead of fading
       themeAnimationStyle: AnimationStyle.noAnimation,
-      builder: (context, child) => ThemeSnap(child: child!),
+      // ScreenFit makes every page fit iPads and iPhones with a notch
+      builder: (context, child) =>
+          ThemeSnap(child: ScreenFit(child: child!)),
       home: signedIn ? const HomePage() : const OnBoardingPage(),
       debugShowCheckedModeBanner: false,
       // home: const MyHomePage(),

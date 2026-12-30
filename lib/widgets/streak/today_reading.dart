@@ -39,6 +39,8 @@ class _TodayReadingState extends State<TodayReading> {
       showDragHandle: true,
       isScrollControlled: true,
       builder: (sheet) => SafeArea(
+        left: false,
+        right: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           child: Column(

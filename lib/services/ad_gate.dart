@@ -4,9 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AdGate {
+  /// Off until real ads are connected. The app stores refuse apps that show an
+  /// empty "Your ad shows here" screen, so nothing is shown until then.
+  static const bool ready = false;
+
   /// Shows an ad and returns when the user continues.
   /// If the ad can't load, this must still return, so a failed ad never blocks anyone.
   static Future<void> show(BuildContext context) async {
+    if (!ready) return;
     await showGeneralDialog<void>(
       context: context,
       barrierDismissible: false,

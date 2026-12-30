@@ -75,6 +75,8 @@ Future<bool?> showNoLinksSheet(BuildContext context) {
       borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
     ),
     builder: (context) => SafeArea(
+      left: false,
+      right: false,
       top: false,
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),

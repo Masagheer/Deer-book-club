@@ -67,6 +67,8 @@ Future<PendingMedia?> pickAttachment({
             onTap: () => Navigator.pop(ctx, value),
           );
       return SafeArea(
+        left: false,
+        right: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

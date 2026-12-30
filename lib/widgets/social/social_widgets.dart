@@ -433,6 +433,8 @@ class _SocialSheetState extends State<_SocialSheet> {
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
+          left: false,
+          right: false,
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 22, 24, 16),
@@ -1013,6 +1015,8 @@ class _JoinPopup extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
+        left: false,
+        right: false,
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),

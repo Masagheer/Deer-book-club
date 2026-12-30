@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Deer Bookclub App</string>
+	<string>Deer Bookclub</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>deer_bookclub_app</string>
+	<string>Deer Bookclub</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -24,8 +24,42 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- Links that open the app. The same ones as in AndroidManifest.xml. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.deerbookclub.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>deerbookclub</string>
+				<string>io.deerbookclub</string>
+				<!-- kGoogleIosClientId backwards: Google sign-in returns here -->
+				<string>com.googleusercontent.apps.716254964705-2mc53erjaobd6jmbraaobtqf49s19ti4</string>
+			</array>
+		</dict>
+	</array>
+	<!-- The app_links package handles links, not Flutter itself. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<!-- The app only uses ordinary https, so Apple needs no export papers. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Shown by iOS when it asks for permission. -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Deer Bookclub uses the photos you choose for your profile picture, bookclub pictures, book covers, stickers and comments.</string>
+	<!-- The picture and file pickers contain code for the camera, microphone and
+	     music library. The app never uses it, but Apple wants a reason anyway. -->
+	<key>NSCameraUsageDescription</key>
+	<string>Deer Bookclub uses the camera only if you choose to take a picture for your profile, bookclub or comments.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Deer Bookclub does not record sound. The microphone would only be used if you recorded a video.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Deer Bookclub does not use your music. This would only be asked if you picked a file from your music library.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -56,8 +90,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>

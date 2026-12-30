@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class BlockedPeoplePage extends StatefulWidget {
@@ -68,8 +69,11 @@ class _BlockedPeoplePageState extends State<BlockedPeoplePage> {
             style: GoogleFonts.figtree(fontSize: 15, color: context.colors.textHint)),
       );
     }
+    // no SafeArea, so the list can scroll behind the header
+    final safe = MediaQuery.paddingOf(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 100, 24, 24),
+      padding: EdgeInsets.fromLTRB(safe.left + 24, headerTop(context) + 60,
+          safe.right + 24, safe.bottom + 24),
       children: [
         for (final p in people)
           Padding(
