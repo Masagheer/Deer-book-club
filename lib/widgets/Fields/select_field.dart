@@ -4,7 +4,7 @@ import 'package:deer_bookclub_app/models/discovery_options.dart';
 import 'package:deer_bookclub_app/widgets/Fields/app_search_bar.dart';
 import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Dropdown-looking field that opens a searchable list in a bottom sheet.
 class SelectField extends StatelessWidget {
@@ -31,7 +31,6 @@ class SelectField extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
       clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -61,9 +60,9 @@ class SelectField extends StatelessWidget {
             height: 50,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: kPaleGrey,
+              color: context.colors.paleFill,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: kFieldBorder, width: 1.1),
+              border: Border.all(color: context.colors.fieldBorder, width: 1.1),
             ),
             child: Row(
               children: [
@@ -72,11 +71,11 @@ class SelectField extends StatelessWidget {
                     current?.label ?? 'Choose',
                     style: GoogleFonts.figtree(
                         fontSize: 15,
-                        color: current == null ? kHintGrey : Colors.black),
+                        color: current == null ? context.colors.textHint : context.colors.text),
                   ),
                 ),
-                const Icon(Icons.keyboard_arrow_down_rounded,
-                    color: kBrandPink),
+                Icon(Icons.keyboard_arrow_down_rounded,
+                    color: context.colors.accent),
               ],
             ),
           ),
@@ -84,7 +83,7 @@ class SelectField extends StatelessWidget {
         if (current?.hint != null) ...[
           const SizedBox(height: 6),
           Text(current!.hint!,
-              style: GoogleFonts.figtree(fontSize: 12.5, color: kHintGrey)),
+              style: GoogleFonts.figtree(fontSize: 12.5, color: context.colors.textHint)),
         ],
       ],
     );
@@ -140,7 +139,7 @@ class _OptionSheetState extends State<_OptionSheet> {
                   ),
                   TapTarget(
                     onTap: () => Navigator.pop(context),
-                    child: const Icon(Icons.close_rounded, color: kBrandPink),
+                    child: Icon(Icons.close_rounded, color: context.colors.accent),
                   ),
                 ],
               ),
@@ -151,7 +150,7 @@ class _OptionSheetState extends State<_OptionSheet> {
                 alignment: Alignment.centerLeft,
                 child: Text(widget.subtitle,
                     style: GoogleFonts.figtree(
-                        fontSize: 14.5, color: const Color(0xFF7C7C7C))),
+                        fontSize: 14.5, color: context.colors.textSoft)),
               ),
             ),
             Padding(
@@ -167,7 +166,7 @@ class _OptionSheetState extends State<_OptionSheet> {
               child: shown.isEmpty
                   ? Center(
                       child: Text('Nothing matches "$_query".',
-                          style: GoogleFonts.figtree(color: kHintGrey)))
+                          style: GoogleFonts.figtree(color: context.colors.textHint)))
                   : ListView.builder(
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
@@ -191,7 +190,7 @@ class _OptionSheetState extends State<_OptionSheet> {
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: BoxDecoration(
-          color: on ? kPinkTint : kPaleGrey,
+          color: on ? context.colors.pinkTint : context.colors.paleFill,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -206,11 +205,11 @@ class _OptionSheetState extends State<_OptionSheet> {
                   if (o.hint != null)
                     Text(o.hint!,
                         style: GoogleFonts.figtree(
-                            fontSize: 13, color: const Color(0xFF7C7C7C))),
+                            fontSize: 13, color: context.colors.textSoft)),
                 ],
               ),
             ),
-            if (on) const Icon(Icons.check_rounded, color: kBrandPink, size: 20),
+            if (on) Icon(Icons.check_rounded, color: context.colors.accent, size: 20),
           ],
         ),
       ),

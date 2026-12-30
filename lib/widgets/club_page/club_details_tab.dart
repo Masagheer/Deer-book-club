@@ -8,7 +8,7 @@ import 'package:deer_bookclub_app/services/social_links.dart';
 import 'package:deer_bookclub_app/services/social_links_service.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_section.dart';
 import 'package:deer_bookclub_app/widgets/social/social_widgets.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The club's links as a row of app icons. A tap opens the link.
 class ClubLinksSection extends StatelessWidget {
@@ -25,7 +25,7 @@ class ClubLinksSection extends StatelessWidget {
     );
   }
 
-  Widget _tile(Widget badge, String label, VoidCallback onTap) =>
+  Widget _tile(BuildContext context, Widget badge, String label, VoidCallback onTap) =>
       GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -38,7 +38,7 @@ class ClubLinksSection extends StatelessWidget {
               Text(label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.figtree(fontSize: 12.5, color: kInkSoft)),
+                  style: GoogleFonts.figtree(fontSize: 12.5, color: context.colors.inkSoft)),
             ],
           ),
         ),
@@ -60,21 +60,21 @@ class ClubLinksSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final l in links)
-              _tile(
+              _tile(context, 
                   SocialBadge(info: l.info, size: 56),
                   // the club's own name for it tells two Discords apart
                   (l.label ?? '').isEmpty ? l.title : l.label!,
                   () => _open(context, l)),
             if (links.isEmpty)
-              _tile(
+              _tile(context, 
                 Container(
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: kPinkTint,
+                    color: context.colors.pinkTint,
                     borderRadius: BorderRadius.circular(56 / 3),
                   ),
-                  child: const Icon(Icons.add_rounded, color: kBrandPink),
+                  child: Icon(Icons.add_rounded, color: context.colors.accent),
                 ),
                 'Add a link',
                 manage!,
@@ -115,12 +115,12 @@ class ClubRulesSection extends StatelessWidget {
                     width: 30,
                     child: Text('${i + 1}',
                         style: GoogleFonts.breeSerif(
-                            fontSize: 21, color: kBrandPink)),
+                            fontSize: 21, color: context.colors.accent)),
                   ),
                   Expanded(
                     child: Text(rule,
                         style: GoogleFonts.figtree(
-                            fontSize: 14.5, height: 1.35, color: kInk)),
+                            fontSize: 14.5, height: 1.35, color: context.colors.ink)),
                   ),
                 ],
               ),
@@ -141,15 +141,15 @@ class ClubAboutSection extends StatelessWidget {
     'August', 'September', 'October', 'November', 'December',
   ];
 
-  Widget _line(IconData icon, String text) => Padding(
+  Widget _line(BuildContext context, IconData icon, String text) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: kInkSoft),
+            Icon(icon, size: 20, color: context.colors.inkSoft),
             const SizedBox(width: 12),
             Expanded(
               child: Text(text,
-                  style: GoogleFonts.figtree(fontSize: 14.5, color: kInk)),
+                  style: GoogleFonts.figtree(fontSize: 14.5, color: context.colors.ink)),
             ),
           ],
         ),
@@ -178,16 +178,16 @@ class ClubAboutSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (access != null)
-            _line(
+            _line(context, 
                 access.isPrivate
                     ? Icons.lock_outline_rounded
                     : Icons.public_rounded,
                 access.label),
           if (language != null)
-            _line(Icons.language_rounded,
+            _line(context, Icons.language_rounded,
                 '$language, ${locationLabel(club['country'] as String?)}'),
           if (made != null)
-            _line(Icons.cake_outlined,
+            _line(context, Icons.cake_outlined,
                 'Started in ${_months[made.month - 1]} ${made.year}'),
           if (interests.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -200,12 +200,12 @@ class ClubAboutSection extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: kPinkTint,
+                      color: context.colors.pinkTint,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(i,
                         style: GoogleFonts.figtree(
-                            fontSize: 13, color: kBrandDark)),
+                            fontSize: 13, color: context.colors.accentDeep)),
                   ),
               ],
             ),

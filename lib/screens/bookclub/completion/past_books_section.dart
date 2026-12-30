@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/widgets/club_page/club_section.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
 import 'book_completion_service.dart';
 import 'past_book_cover.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class PastBooksSection extends StatelessWidget {
   final List<PastBook> books;
@@ -26,7 +26,7 @@ class PastBooksSection extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: kClubSide),
               child: Text(
                 'Books you finish, or add from before, show up here.',
-                style: GoogleFonts.figtree(fontSize: 14, color: kHintGrey),
+                style: GoogleFonts.figtree(fontSize: 14, color: context.colors.textHint),
               ),
             )
           : SizedBox(
@@ -37,7 +37,7 @@ class PastBooksSection extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: kClubSide),
                 itemCount: books.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (_, i) => _cover(books[i]),
+                itemBuilder: (_, i) => _cover(context, books[i]),
               ),
             ),
     );
@@ -55,7 +55,7 @@ class PastBooksSection extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: children),
       );
 
-  Widget _cover(PastBook p) {
+  Widget _cover(BuildContext context, PastBook p) {
     return GestureDetector(
       onTap: () => onOpen(p),
       child: SizedBox(
@@ -96,7 +96,7 @@ class PastBooksSection extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.breeSerif(
-                      fontSize: 13, color: Colors.black)),
+                      fontSize: 13, color: context.colors.text)),
             ),
             SizedBox(
               width: 98,
@@ -106,7 +106,7 @@ class PastBooksSection extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: GoogleFonts.figtree(
                       fontSize: 11,
-                      color: const Color(0xFFA2A2A2),
+                      color: context.colors.textFaint,
                       fontWeight: FontWeight.w600)),
             ),
           ],

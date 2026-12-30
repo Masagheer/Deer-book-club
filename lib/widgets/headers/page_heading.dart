@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // Heading & Subtitle
 class HeadingAndSubtitle extends StatelessWidget{
@@ -21,7 +22,7 @@ class HeadingAndSubtitle extends StatelessWidget{
         // heading
         Text(heading,
         style: GoogleFonts.breeSerif(
-          color: Colors.black,
+          color: context.colors.text,
           fontSize: 28
         ),
         ),
@@ -29,7 +30,7 @@ class HeadingAndSubtitle extends StatelessWidget{
         // Subtitle
         Text(subtitle,
         style: GoogleFonts.figtree(
-          color: Color(0xFFA2A2A2),
+          color: context.colors.textFaint,
           fontSize: 17,
           fontWeight: FontWeight.bold,
           ),

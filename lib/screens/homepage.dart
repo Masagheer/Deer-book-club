@@ -29,6 +29,7 @@ import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 import 'package:deer_bookclub_app/screens/edit_book_page.dart';
 import 'package:deer_bookclub_app/services/epub_metadata.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 void openPersonalBook(BuildContext context, Book book) {
   Navigator.push(
@@ -435,7 +436,7 @@ class _HomePageState extends State<HomePage> {
       controller: _editController,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        backgroundColor: Colors.white,
+        backgroundColor: context.colors.page,
         body: Stack(
           children: [
             SafeArea(
@@ -843,7 +844,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
         .showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF2A2A2A),
+        backgroundColor: context.pick(const Color(0xFF2A2A2A), const Color(0xFF4A4A4A)),
         duration: const Duration(seconds: 2),
         margin: const EdgeInsets.only(bottom: 90, left: 24, right: 24),
         shape: RoundedRectangleBorder(
@@ -934,7 +935,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
           const SizedBox(height: 10),
           Text(
             "Currently reading",
-            style: GoogleFonts.breeSerif(color: Colors.black, fontSize: 13),
+            style: GoogleFonts.breeSerif(color: context.colors.text, fontSize: 13),
           ),
           const SizedBox(height: 10),
 
@@ -1059,7 +1060,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
           // ),
 
           const SizedBox(height: 15),
-          Divider(color: const Color(0xFFE6E6E6)),
+          Divider(color: context.colors.divider),
           const SizedBox(height: 15),
 
           widget.streakCard,

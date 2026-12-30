@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/services/reading_time_service.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// "Today's Reading": the minutes read today on an arc that fills up to the
 /// daily goal. Tap it to change the goal.
@@ -35,7 +36,6 @@ class _TodayReadingState extends State<TodayReading> {
   Future<void> _changeGoal() async {
     final picked = await showModalBottomSheet<int>(
       context: context,
-      backgroundColor: Colors.white,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (sheet) => SafeArea(
@@ -48,7 +48,7 @@ class _TodayReadingState extends State<TodayReading> {
             children: [
               Text(
                 'Daily reading goal',
-                style: GoogleFonts.breeSerif(fontSize: 22, color: kInk),
+                style: GoogleFonts.breeSerif(fontSize: 22, color: context.colors.ink),
               ),
               const SizedBox(height: 16),
               Wrap(
@@ -62,14 +62,14 @@ class _TodayReadingState extends State<TodayReading> {
                         '$m min',
                         style: GoogleFonts.figtree(
                           fontWeight: FontWeight.w600,
-                          color: m == _goal ? Colors.white : kBrandPink,
+                          color: m == _goal ? Colors.white : context.colors.accent,
                         ),
                       ),
                       selected: m == _goal,
                       showCheckmark: false,
                       selectedColor: kBrandPink,
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: kBrandPink),
+                      backgroundColor: context.colors.card,
+                      side: BorderSide(color: context.colors.accent),
                       onSelected: (_) => Navigator.pop(sheet, m),
                     ),
                 ],
@@ -111,27 +111,27 @@ class _TodayReadingState extends State<TodayReading> {
             duration: const Duration(milliseconds: 1100),
             curve: Curves.easeOutCubic,
             builder: (_, v, child) =>
-                CustomPaint(painter: _ArcPainter(v), child: child),
+                CustomPaint(painter: _ArcPainter(v, context.colors.pinkTintBorder), child: child),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 Text(
                   'Today\'s reading',
-                  style: GoogleFonts.breeSerif(fontSize: 15, color: kInk),
+                  style: GoogleFonts.breeSerif(fontSize: 15, color: context.colors.ink),
                 ),
                 Text(
                   read == null ? '-:--' : _time(read),
                   style: GoogleFonts.breeSerif(
                     fontSize: 44,
                     height: 1.15,
-                    color: kInk,
+                    color: context.colors.ink,
                   ),
                 ),
                 Text(
                   part >= 1
                       ? 'You hit your $_goal-minute goal!'
                       : 'of your $_goal-minute goal',
-                  style: GoogleFonts.figtree(fontSize: 13, color: kInkSoft),
+                  style: GoogleFonts.figtree(fontSize: 13, color: context.colors.inkSoft),
                 ),
                 const SizedBox(height: 6),
               ],
@@ -145,7 +145,8 @@ class _TodayReadingState extends State<TodayReading> {
 
 class _ArcPainter extends CustomPainter {
   final double part;
-  _ArcPainter(this.part);
+  final Color track;
+  _ArcPainter(this.part, this.track);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -157,7 +158,7 @@ class _ArcPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 9
       ..strokeCap = StrokeCap.round
-      ..color = kPinkTintBorder;
+      ..color = track;
     canvas.drawArc(box, math.pi, math.pi, false, line);
     if (part > 0) {
       canvas.drawArc(
@@ -171,5 +172,5 @@ class _ArcPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ArcPainter old) => old.part != part;
+  bool shouldRepaint(_ArcPainter old) => old.part != part || old.track != track;
 }

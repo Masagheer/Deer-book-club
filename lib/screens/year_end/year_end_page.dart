@@ -15,6 +15,7 @@ import 'package:deer_bookclub_app/widgets/year_end/avatar_pile.dart';
 import 'package:deer_bookclub_app/widgets/year_end/book_cover.dart';
 import 'package:deer_bookclub_app/widgets/year_end/confetti.dart';
 import 'package:deer_bookclub_app/widgets/year_end/countdown.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Where every card and notification leads. Shows whatever the club's round is
 /// up to: the lobby, "your vote is in", the countdown, or the recap. Members
@@ -98,7 +99,6 @@ class _YearEndPageState extends State<YearEndPage> {
 
   void _showVoters(YearEndRound r) => showModalBottomSheet(
     context: context,
-    backgroundColor: Colors.white,
     showDragHandle: true,
     isScrollControlled: true,
     builder: (_) => _VotersSheet(r),
@@ -111,9 +111,9 @@ class _YearEndPageState extends State<YearEndPage> {
     height: 210,
     alignment: Alignment.center,
     decoration: BoxDecoration(
-      color: kCream,
+      color: context.colors.cream,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: kPinkTintBorder),
+      border: Border.all(color: context.colors.pinkTintBorder),
     ),
     child: CoverFan(r.books, coverWidth: 96),
   );
@@ -127,14 +127,14 @@ class _YearEndPageState extends State<YearEndPage> {
         children: [
           Text(
             'Here now',
-            style: GoogleFonts.breeSerif(fontSize: 17, color: kInk),
+            style: GoogleFonts.breeSerif(fontSize: 17, color: context.colors.ink),
           ),
           const SizedBox(height: 10),
           if (others.isEmpty)
             Text(
               'Just you so far. Tell your club to hop on!',
               textAlign: TextAlign.center,
-              style: GoogleFonts.figtree(fontSize: 13, color: kInkSoft),
+              style: GoogleFonts.figtree(fontSize: 13, color: context.colors.inkSoft),
             )
           else ...[
             Wrap(
@@ -145,7 +145,7 @@ class _YearEndPageState extends State<YearEndPage> {
                 for (final m in others.take(10))
                   PopIn(
                     key: ValueKey(m.id),
-                    child: RingedAvatar(m, size: 46, ring: kBlush),
+                    child: RingedAvatar(m, size: 46, ring: context.colors.blush),
                   ),
               ],
             ),
@@ -153,7 +153,7 @@ class _YearEndPageState extends State<YearEndPage> {
             Text(
               _names([for (final m in others) m.name]),
               textAlign: TextAlign.center,
-              style: GoogleFonts.figtree(fontSize: 13, color: kInkSoft),
+              style: GoogleFonts.figtree(fontSize: 13, color: context.colors.inkSoft),
             ),
           ],
         ],
@@ -187,14 +187,14 @@ class _YearEndPageState extends State<YearEndPage> {
           Expanded(
             child: Text(
               '${r.votedCount} of ${r.members.length} voted',
-              style: GoogleFonts.breeSerif(fontSize: 16, color: kInk),
+              style: GoogleFonts.breeSerif(fontSize: 16, color: context.colors.ink),
             ),
           ),
           Text(
             'See all',
-            style: GoogleFonts.figtree(fontSize: 13, color: kBrandDark),
+            style: GoogleFonts.figtree(fontSize: 13, color: context.colors.accentDeep),
           ),
-          const Icon(Icons.chevron_right_rounded, size: 18, color: kBrandDark),
+          Icon(Icons.chevron_right_rounded, size: 18, color: context.colors.accentDeep),
         ],
       ),
     ),
@@ -209,15 +209,15 @@ class _YearEndPageState extends State<YearEndPage> {
     width: double.infinity,
     padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
     decoration: BoxDecoration(
-      color: kCream,
+      color: context.colors.cream,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: kPinkTintBorder),
+      border: Border.all(color: context.colors.pinkTintBorder),
     ),
     child: Column(
       children: [
         Text(
           label.toUpperCase(),
-          style: GoogleFonts.figtree(fontSize: 13, color: kBrandDark),
+          style: GoogleFonts.figtree(fontSize: 13, color: context.colors.accentDeep),
         ),
         const SizedBox(height: 4),
         Countdown(
@@ -227,13 +227,13 @@ class _YearEndPageState extends State<YearEndPage> {
           builder: (_, left) => Text(
             left,
             textAlign: TextAlign.center,
-            style: GoogleFonts.breeSerif(fontSize: 24, color: kInk),
+            style: GoogleFonts.breeSerif(fontSize: 24, color: context.colors.ink),
           ),
         ),
         const SizedBox(height: 4),
         Text(
           yearEndWhen(until),
-          style: GoogleFonts.figtree(fontSize: 13, color: kInkSoft),
+          style: GoogleFonts.figtree(fontSize: 13, color: context.colors.inkSoft),
         ),
       ],
     ),
@@ -295,10 +295,10 @@ class _YearEndPageState extends State<YearEndPage> {
   Widget build(BuildContext context) {
     final r = _round;
     if (_loading) {
-      return const YearEndScaffold(
+      return YearEndScaffold(
         child: Padding(
           padding: EdgeInsets.only(top: 220),
-          child: Center(child: CircularProgressIndicator(color: kBrandPink)),
+          child: Center(child: CircularProgressIndicator(color: context.colors.accent)),
         ),
       );
     }
@@ -448,19 +448,19 @@ class _VotersSheet extends StatelessWidget {
       children: [
         Text(
           '${round.votedCount} of ${round.members.length} voted',
-          style: GoogleFonts.breeSerif(fontSize: 26, color: kInk),
+          style: GoogleFonts.breeSerif(fontSize: 26, color: context.colors.ink),
         ),
         const SizedBox(height: 6),
         Text(
           'Votes are private. This list only shows who submitted.',
-          style: GoogleFonts.figtree(fontSize: 14, color: kInkSoft),
+          style: GoogleFonts.figtree(fontSize: 14, color: context.colors.inkSoft),
         ),
         const SizedBox(height: 14),
         for (final m in round.members)
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: kFieldBorder)),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: context.colors.fieldBorder)),
             ),
             child: Row(
               children: [
@@ -469,14 +469,14 @@ class _VotersSheet extends StatelessWidget {
                 Expanded(
                   child: Text(
                     m.name,
-                    style: GoogleFonts.breeSerif(fontSize: 14, color: kInk),
+                    style: GoogleFonts.breeSerif(fontSize: 14, color: context.colors.ink),
                   ),
                 ),
                 Text(
                   m.voted ? 'Voted' : 'Not yet',
                   style: GoogleFonts.figtree(
                     fontSize: 13,
-                    color: m.voted ? kBrandDark : kHintGrey,
+                    color: m.voted ? context.colors.accentDeep : context.colors.textHint,
                   ),
                 ),
               ],

@@ -22,6 +22,7 @@ import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_group.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_list_page.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The list of everything that can be changed about a club. Each row shows what
 /// it is set to now and opens its own page.
@@ -279,7 +280,7 @@ class _CreateBookPollState extends State<CreateBookPollPage>{
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
 
@@ -520,8 +521,8 @@ class _ManageMembersState extends State<ManageMembersPage> {
       enableDrag: true,
       builder: (sheetContext) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: context.colors.sheet,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
           child: SafeArea(
@@ -538,7 +539,7 @@ class _ManageMembersState extends State<ManageMembersPage> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.12),
+                      color: context.colors.text.withOpacity(0.12),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -554,7 +555,7 @@ class _ManageMembersState extends State<ManageMembersPage> {
                     textAlign: TextAlign.center,
                     style: GoogleFonts.figtree(
                       fontSize: 16,
-                      color: const Color(0xFFA2A2A2),
+                      color: context.colors.textFaint,
                     ),
                   ),
                   const SizedBox(height: 28),
@@ -594,7 +595,7 @@ class _ManageMembersState extends State<ManageMembersPage> {
                     child: Text(
                       'Cancel',
                       style: GoogleFonts.figtree(
-                        color: Colors.black54,
+                        color: context.colors.textSoft,
                         fontSize: 16,
                       ),
                     ),
@@ -649,7 +650,7 @@ class _ManageMembersState extends State<ManageMembersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -695,7 +696,7 @@ class _ManageMembersState extends State<ManageMembersPage> {
                                 if (i != members.length - 1) ...[
                                   const SizedBox(height: 10),
                                   Divider(
-                                    color: Colors.black.withOpacity(0.05),
+                                    color: context.colors.text.withOpacity(0.05),
                                   ),
                                   const SizedBox(height: 10),
                                 ],
@@ -797,7 +798,7 @@ class MemberManageCard extends StatelessWidget {
                       Text(
                         "Joined $joinedOn",
                         style: GoogleFonts.figtree(
-                          color: Colors.black.withOpacity(0.5),
+                          color: context.colors.text.withOpacity(0.5),
                           fontSize: 12,
                         ),
                       ),
@@ -818,7 +819,7 @@ class MemberManageCard extends StatelessWidget {
                   child: Text(
                     isAdmin ? "Demote Admin" : "Make Admin",
                     style: GoogleFonts.figtree(
-                      color: const Color(0xFFE74265),
+                      color: context.colors.accent,
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
                     ),
@@ -828,8 +829,8 @@ class MemberManageCard extends StatelessWidget {
               if (canRemove)
                 GestureDetector(
                   onTap: onRemove,
-                  child: const Icon(Icons.delete_outline,
-                      color: Color(0xFFE74265), size: 20),
+                  child: Icon(Icons.delete_outline,
+                      color: context.colors.accent, size: 20),
                 ),
             ],
           ),
@@ -917,7 +918,7 @@ class _PendingRequestsState extends State<PendingRequestsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -960,7 +961,7 @@ class _PendingRequestsState extends State<PendingRequestsPage> {
                                           ),
                                         ),
                               ),
-                              const Divider(color: Color(0xFFE6E6E6)),
+                              Divider(color: context.colors.divider),
                             ],
                           ],
                         ),
@@ -1000,7 +1001,7 @@ class PendingRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pink =
-        GoogleFonts.figtree(fontSize: 14, color: const Color(0xFFE74265));
+        GoogleFonts.figtree(fontSize: 14, color: context.colors.accent);
     final hasAvatar = avatarUrl != null && avatarUrl!.isNotEmpty;
 
     return Padding(
@@ -1025,7 +1026,7 @@ class PendingRequestCard extends StatelessWidget {
                       time,
                       style: GoogleFonts.figtree(
                         fontSize: 12,
-                        color: const Color(0xFFA2A2A2),
+                        color: context.colors.textFaint,
                       ),
                     ),
                   ],
@@ -1035,7 +1036,7 @@ class PendingRequestCard extends StatelessWidget {
                   'A user by the name of “$username” wants to join your “$bookclubName” group.',
                   style: GoogleFonts.figtree(
                     fontSize: 12,
-                    color: const Color(0xFFA2A2A2),
+                    color: context.colors.textFaint,
                   ),
                 ),
                 const SizedBox(height: 12),

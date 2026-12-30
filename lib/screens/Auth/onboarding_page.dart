@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'login_page.dart';
 import 'auth_page.dart';
 import 'package:deer_bookclub_app/widgets/backgrounds/cozy_background.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class _Slide {
   final String title;
@@ -88,7 +89,7 @@ class _OnBoardingPageState extends State<OnBoardingPage> {
     final barH = (width * 0.23).clamp(80.0, 120.0);
 
     return Scaffold(
-      backgroundColor: kCream,
+      backgroundColor: context.pick(kCream, AppColors.dark.page),
       body: Stack(
         children: [
           // Slides
@@ -135,7 +136,7 @@ class _OnBoardingPageState extends State<OnBoardingPage> {
                     style: GoogleFonts.figtree(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: Colors.grey.shade600,
+                      color: context.colors.textSoft,
                     ),
                   ),
                 ),
@@ -159,7 +160,7 @@ class _OnBoardingPageState extends State<OnBoardingPage> {
                   width: active ? 26 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: active ? kPink : const Color(0xFFE9D9CF),
+                    color: active ? kPink : context.pick(const Color(0xFFE9D9CF), const Color(0xFF5C5250)),
                     borderRadius: BorderRadius.circular(8),
                   ),
                 );
@@ -279,7 +280,7 @@ class _SlideView extends StatelessWidget {
                   style: GoogleFonts.breeSerif(
                     fontSize: 32,
                     height: 1.15,
-                    color: Colors.black,
+                    color: context.colors.text,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -289,7 +290,7 @@ class _SlideView extends StatelessWidget {
                   style: GoogleFonts.figtree(
                     fontSize: 16,
                     height: 1.4,
-                    color: Colors.grey.shade600,
+                    color: context.colors.textSoft,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -309,7 +310,11 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!slide.arch) {
-      return Image.asset(slide.image, fit: BoxFit.contain);
+      // the drawing has a white background, so in dark mode it sits on a card
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(context.colors.isDark ? 28 : 0),
+        child: Image.asset(slide.image, fit: BoxFit.contain),
+      );
     }
 
     const radius = BorderRadius.vertical(
@@ -324,7 +329,8 @@ class _Hero extends StatelessWidget {
           borderRadius: radius,
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFFD9A98F).withOpacity(0.35),
+              color: context.pick(
+                  const Color(0xFFD9A98F), Colors.black).withOpacity(0.35),
               blurRadius: 24,
               offset: const Offset(0, 12),
             ),

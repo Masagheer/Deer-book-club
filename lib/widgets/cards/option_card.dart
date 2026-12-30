@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/buttons/custom_radio.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Rounded square with an icon, used at the start of option rows.
 class IconTile extends StatelessWidget {
   final IconData icon;
-  final Color background;
-  final Color foreground;
+  final Color? background; // the soft pink when null
+  final Color? foreground;
   final double size;
   const IconTile({
     super.key,
     required this.icon,
-    this.background = kPinkTint,
-    this.foreground = kBrandPink,
+    this.background,
+    this.foreground,
     this.size = 48,
   });
 
@@ -22,10 +22,11 @@ class IconTile extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: background,
+          color: background ?? context.colors.pinkTint,
           borderRadius: BorderRadius.circular(size * 0.27),
         ),
-        child: Icon(icon, color: foreground, size: size * 0.48),
+        child: Icon(icon,
+            color: foreground ?? context.colors.accent, size: size * 0.48),
       );
 }
 
@@ -80,10 +81,10 @@ class _OptionCardState extends State<OptionCard> {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: on || _pressed ? kPinkTint : Colors.white,
+              color: on || _pressed ? context.colors.pinkTint : context.colors.card,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                  color: on ? kBrandPink : kFieldBorder, width: 1.2),
+                  color: on ? context.colors.accent : context.colors.fieldBorder, width: 1.2),
             ),
             child: Row(
               children: [
@@ -101,15 +102,15 @@ class _OptionCardState extends State<OptionCard> {
                         style: GoogleFonts.figtree(
                             fontSize: 13.5,
                             height: 1.3,
-                            color: const Color(0xFF7C7C7C)),
+                            color: context.colors.textSoft),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 10),
                 if (selected == null)
-                  const Icon(Icons.chevron_right_rounded,
-                      color: Color(0xFF9A9A9A), size: 24)
+                  Icon(Icons.chevron_right_rounded,
+                      color: context.colors.textHint, size: 24)
                 else
                   CustomRadio(onTap: widget.onTap, selected: selected, size: 22),
               ],
@@ -138,14 +139,14 @@ class InfoNote extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: kPinkTint,
+          color: context.colors.pinkTint,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: kPinkTintBorder),
+          border: Border.all(color: context.colors.pinkTintBorder),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: kBrandPink, size: 20),
+            Icon(icon, color: context.colors.accent, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -159,7 +160,7 @@ class InfoNote extends StatelessWidget {
                       style: GoogleFonts.figtree(
                           fontSize: 13,
                           height: 1.4,
-                          color: const Color(0xFF6E6E6E))),
+                          color: context.colors.textSoft)),
                 ],
               ),
             ),

@@ -55,6 +55,7 @@ import 'package:deer_bookclub_app/widgets/profile/profile_parts.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_tiles.dart' show TabEmpty;
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class BookclubDetailsPage extends StatefulWidget {
   final String bookclubId;
@@ -1294,7 +1295,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(yes, style: const TextStyle(color: kBrandPink)),
+            child: Text(yes, style: TextStyle(color: context.colors.accent)),
           ),
         ],
       ),
@@ -1517,7 +1518,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
                   const SizedBox(height: 2),
                   Text(BookProgress.summary(members.map(of)),
                       style:
-                          GoogleFonts.figtree(fontSize: 13, color: kHintGrey)),
+                          GoogleFonts.figtree(fontSize: 13, color: context.colors.textHint)),
                 ],
               ),
             ),
@@ -1568,7 +1569,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
                             onPressed: _refreshMembers,
                             child: Text('Try again',
                                 style: GoogleFonts.figtree(
-                                    color: kBrandPink,
+                                    color: context.colors.accent,
                                     fontWeight: FontWeight.w600)),
                           ),
                         ],
@@ -1590,7 +1591,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
                         style: GoogleFonts.figtree(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: kBrandPink)),
+                            color: context.colors.accent)),
                   ),
                 ),
               ),
@@ -1685,7 +1686,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
         if (!popped) _back();
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: context.colors.page,
         body: Stack(
           children: [
             SafeArea(

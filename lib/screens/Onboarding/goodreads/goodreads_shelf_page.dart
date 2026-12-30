@@ -13,6 +13,7 @@ import 'goodreads_flow.dart';
 import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Screen G — "Your reading shelf": review before anything is added.
 class GoodreadsShelfPage extends StatefulWidget {
@@ -104,7 +105,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
           const SizedBox(height: 4),
           Text(
             'Only your Read shelf is imported. Other shelves are skipped.',
-            style: GoogleFonts.figtree(fontSize: 12.5, color: kHintGrey),
+            style: GoogleFonts.figtree(fontSize: 12.5, color: context.colors.textHint),
           ),
         ],
       ),
@@ -117,7 +118,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
     final tileW = (width - 44 - 24) / 3;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -162,7 +163,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
                                       const Eyebrow('Your read books'),
                                       Text('${_ctrl.selectedCount} selected',
                                           style: GoogleFonts.figtree(
-                                              fontSize: 12.5, color: kHintGrey)),
+                                              fontSize: 12.5, color: context.colors.textHint)),
                                     ],
                                   ),
                                   const SizedBox(height: 10),
@@ -176,7 +177,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
                                 padding: const EdgeInsets.symmetric(vertical: 40),
                                 child: Center(
                                   child: Text('No books match.',
-                                      style: GoogleFonts.figtree(color: kHintGrey)),
+                                      style: GoogleFonts.figtree(color: context.colors.textHint)),
                                 ),
                               ),
                             )
@@ -267,7 +268,6 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
@@ -282,7 +282,7 @@ class _GoodreadsShelfPageState extends State<GoodreadsShelfPage> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDADDE1),
+                  color: context.colors.handle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -358,7 +358,9 @@ class ImportedBookTile extends StatelessWidget {
           maxLines: 5,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
-          style: GoogleFonts.breeSerif(fontSize: 12.5, height: 1.15),
+          // always dark: the cover behind it is a light color in both modes
+          style: GoogleFonts.breeSerif(
+              fontSize: 12.5, height: 1.15, color: kInk),
         ),
       ),
     );
@@ -380,31 +382,31 @@ class ImportedBookTile extends StatelessWidget {
     );
   }
 
-  ({String label, Color bg, Color fg}) _pill() {
+  ({String label, Color bg, Color fg}) _pill(BuildContext context) {
     if (book.duplicate) {
-      return (label: 'In your library', bg: kSoftGrey, fg: kHintGrey);
+      return (label: 'In your library', bg: context.colors.softFill, fg: context.colors.textHint);
     }
     return switch (book.status) {
       ImportStatus.read =>
-        (label: 'Read', bg: kPinkTint, fg: kBrandPink),
+        (label: 'Read', bg: context.colors.pinkTint, fg: context.colors.accent),
       ImportStatus.reading =>
-        (label: 'Reading', bg: const Color(0xFFE6DDF5), fg: const Color(0xFF5B3E8A)),
+        (label: 'Reading', bg: context.pick(const Color(0xFFE6DDF5), const Color(0xFF3B3152)), fg: context.pick(const Color(0xFF5B3E8A), const Color(0xFFC9B5F0))),
       ImportStatus.dnf => (
           label: 'Did Not Finish',
-          bg: const Color(0xFFD9E8F5),
-          fg: const Color(0xFF2F5F8A)
+          bg: context.pick(const Color(0xFFD9E8F5), const Color(0xFF2A3B4C)),
+          fg: context.pick(const Color(0xFF2F5F8A), const Color(0xFFA5CDEE))
         ),
       null => (
           label: 'Choose status',
-          bg: const Color(0xFFFFF1D6),
-          fg: const Color(0xFF9A6A00)
+          bg: context.pick(const Color(0xFFFFF1D6), const Color(0xFF45371A)),
+          fg: context.pick(const Color(0xFF9A6A00), const Color(0xFFF0C56B))
         ),
     };
   }
 
   @override
   Widget build(BuildContext context) {
-    final pill = _pill();
+    final pill = _pill(context);
     final canSelect = !book.duplicate && book.status != null;
 
     return Column(
@@ -464,7 +466,7 @@ class ImportedBookTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
-          style: GoogleFonts.figtree(fontSize: 12, color: const Color(0xFF6E6E6E)),
+          style: GoogleFonts.figtree(fontSize: 12, color: context.colors.textSoft),
         ),
         TextLink('Details', onTap: onEdit),
       ],
@@ -480,7 +482,6 @@ Future<void> showEditBookSheet(BuildContext context, GoodreadsBook book) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.white,
     barrierColor: Colors.black.withValues(alpha: 0.35),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -512,7 +513,6 @@ class _EditBookSheetState extends State<_EditBookSheet> {
   Future<void> _remove() async {
     final ok = await showModalBottomSheet<bool>(
       context: context,
-      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
@@ -526,7 +526,7 @@ class _EditBookSheetState extends State<_EditBookSheet> {
             Text(
               'It won\'t be added to your library. Your Goodreads account isn\'t affected.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.figtree(fontSize: 14, color: const Color(0xFF6E6E6E)),
+              style: GoogleFonts.figtree(fontSize: 14, color: context.colors.textSoft),
             ),
             const SizedBox(height: 18),
             AnimatedGradientButton(
@@ -558,7 +558,7 @@ class _EditBookSheetState extends State<_EditBookSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDADDE1),
+                  color: context.colors.handle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -574,8 +574,8 @@ class _EditBookSheetState extends State<_EditBookSheet> {
                     borderRadius: BorderRadius.circular(8),
                     child: b.coverUrl != null
                         ? Image.network(b.coverUrl!, fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(color: kPinkTint))
-                        : Container(color: kPinkTint),
+                            errorBuilder: (_, __, ___) => Container(color: context.colors.pinkTint))
+                        : Container(color: context.colors.pinkTint),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -586,14 +586,14 @@ class _EditBookSheetState extends State<_EditBookSheet> {
                       Text(b.title, style: GoogleFonts.breeSerif(fontSize: 19, height: 1.15)),
                       const SizedBox(height: 4),
                       Text(b.author,
-                          style: GoogleFonts.figtree(fontSize: 14, color: const Color(0xFF6E6E6E))),
+                          style: GoogleFonts.figtree(fontSize: 14, color: context.colors.textSoft)),
                       if (b.series != null)
                         Text(
                             '${b.series}${b.seriesNumber != null ? ' #${b.seriesNumber}' : ''}',
-                            style: GoogleFonts.figtree(fontSize: 12.5, color: kHintGrey)),
+                            style: GoogleFonts.figtree(fontSize: 12.5, color: context.colors.textHint)),
                       const SizedBox(height: 8),
                       Text(_meta,
-                          style: GoogleFonts.figtree(fontSize: 12.5, color: kHintGrey)),
+                          style: GoogleFonts.figtree(fontSize: 12.5, color: context.colors.textHint)),
                     ],
                   ),
                 ),

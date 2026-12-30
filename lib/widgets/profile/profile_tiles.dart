@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/models/profile_models.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
 /// Decoded at this width (about 3x the tile) so a long grid stays light on
 /// memory and scrolls smoothly.
@@ -18,14 +19,14 @@ const _palette = [
 ];
 
 /// Fades the picture in over a soft grey block, so tiles never pop.
-Widget _fadeImage(
+Widget _fadeImage(BuildContext context, 
   String url, {
   required Widget Function() fallback,
 }) {
   return Stack(
     fit: StackFit.expand,
     children: [
-      const ColoredBox(color: kSoftGrey),
+      ColoredBox(color: context.colors.softFill),
       Image(
         image: netImage(url, width: kTileDecodeWidth),
         fit: BoxFit.cover,
@@ -64,7 +65,9 @@ class TitlePlaceholder extends StatelessWidget {
           maxLines: 5,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
-          style: GoogleFonts.breeSerif(fontSize: 12.5, height: 1.15),
+          // always dark: the cover behind it is a light color in both modes
+          style: GoogleFonts.breeSerif(
+              fontSize: 12.5, height: 1.15, color: kInk),
         ),
       ),
     );
@@ -98,7 +101,7 @@ class BookCoverTile extends StatelessWidget {
         children: [
           (url == null || url.isEmpty)
               ? TitlePlaceholder(book.title)
-              : _fadeImage(url, fallback: () => TitlePlaceholder(book.title)),
+              : _fadeImage(context, url, fallback: () => TitlePlaceholder(book.title)),
           if (rating != null) ...[
             const Positioned(left: 0, right: 0, bottom: 0, height: 44, child: _bottomShade),
             Positioned(
@@ -145,7 +148,7 @@ class ClubTile extends StatelessWidget {
         children: [
           (url == null || url.isEmpty)
               ? _asset()
-              : _fadeImage(url, fallback: _asset),
+              : _fadeImage(context, url, fallback: _asset),
           const Positioned(left: 0, right: 0, bottom: 0, height: 56, child: _bottomShade),
           Positioned(
             left: 8,
@@ -181,7 +184,7 @@ class ReadingTile extends StatelessWidget {
         children: [
           (url == null || url.isEmpty)
               ? TitlePlaceholder(book.title)
-              : _fadeImage(url, fallback: () => TitlePlaceholder(book.title)),
+              : _fadeImage(context, url, fallback: () => TitlePlaceholder(book.title)),
           const Positioned(left: 0, right: 0, bottom: 0, height: 62, child: _bottomShade),
           Positioned(
             left: 8,
@@ -240,7 +243,7 @@ class SkeletonTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: Tween<double>(begin: 0.45, end: 1).animate(pulse),
-      child: const ColoredBox(color: kSoftGrey),
+      child: ColoredBox(color: context.colors.softFill),
     );
   }
 }
@@ -259,13 +262,13 @@ class TabEmpty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 46, color: const Color(0xFFC9CDD2)),
+            Icon(icon, size: 46, color: context.pick(const Color(0xFFC9CDD2), const Color(0xFF6A6A6A))),
             const SizedBox(height: 12),
             Text(
               text,
               textAlign: TextAlign.center,
               style: GoogleFonts.figtree(
-                  fontSize: 14.5, height: 1.4, color: kHintGrey),
+                  fontSize: 14.5, height: 1.4, color: context.colors.textHint),
             ),
           ],
         ),

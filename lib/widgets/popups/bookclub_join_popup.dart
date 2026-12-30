@@ -11,6 +11,7 @@ import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
 import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Members open the club page. Everyone else gets the join popup.
 Future<void> openBookclub(BuildContext context, String bookclubId) async {
@@ -99,7 +100,7 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
         const SizedBox(height: 2),
         Text(label,
             style: GoogleFonts.figtree(
-                fontSize: 14, color: const Color(0xFFA2A2A2))),
+                fontSize: 14, color: context.colors.textFaint)),
       ],
     );
   }
@@ -127,6 +128,7 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
               child: Image.asset(
                 'assets/popup-curved-top.png',
                 fit: BoxFit.fill,
+                color: context.colors.sheet,
                 width: double.infinity,
               ),
             ),
@@ -134,7 +136,7 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
             // white content
             Container(
               width: double.infinity,
-              color: Colors.white,
+              color: context.colors.sheet,
               padding: const EdgeInsets.fromLTRB(28, 40, 28, 40),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -217,7 +219,7 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
               height: 80,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 3),
+                border: Border.all(color: context.colors.sheet, width: 3),
               ),
               child: ClipOval(
                 child: (image != null && image.isNotEmpty)
@@ -244,11 +246,11 @@ class _BookclubJoinPopupState extends State<BookclubJoinPopup> {
             child: Container(
               width: 38,
               height: 38,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF2F2F2),
+              decoration: BoxDecoration(
+                color: context.colors.softFill,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.close, size: 18, color: Color(0xFFA2A2A2)),
+              child: Icon(Icons.close, size: 18, color: context.colors.textFaint),
             ),
           ),
         ),

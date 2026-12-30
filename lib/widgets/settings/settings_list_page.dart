@@ -5,6 +5,7 @@ import 'package:deer_bookclub_app/widgets/bookclub/club_list_status.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The page a list of settings sits on: picture and name on top, the groups,
 /// and deleting it all at the bottom. Used for a person and for a bookclub.
@@ -26,7 +27,7 @@ class SettingsListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: context.colors.page,
         body: Stack(
           children: [
             SafeArea(
@@ -101,7 +102,7 @@ class SettingsFace extends StatelessWidget {
                         height: 30,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: context.colors.card,
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
@@ -126,7 +127,7 @@ class SettingsFace extends StatelessWidget {
                   Text(line,
                       textAlign: TextAlign.center,
                       style: GoogleFonts.figtree(
-                          fontSize: 14, color: const Color(0xFF7C7C7C))),
+                          fontSize: 14, color: context.colors.textSoft)),
                 ],
               ],
             ),

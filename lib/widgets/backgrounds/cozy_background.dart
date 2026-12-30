@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 const kCream = Color(0xFFFFF8F0);
 const kPink = Color(0xFFEC3E60);
@@ -8,20 +9,20 @@ class CozyBackground extends StatelessWidget {
   final Widget child;
   final String? image;
   final double washOpacity;
-  final Color color;
+  final Color? color; // cream, or the dark page, when null
 
   const CozyBackground({
     super.key,
     required this.child,
     this.image = 'assets/onboarding/waterfall.png',
     this.washOpacity = 0.28,
-    this.color = kCream,
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: color,
+      color: color ?? context.pick(kCream, AppColors.dark.page),
       child: Stack(
         children: [
           if (image != null)
@@ -57,23 +58,23 @@ class CozyBackground extends StatelessWidget {
 class CozyAuthScaffold extends StatelessWidget {
   final List<Widget> children;
   final MainAxisAlignment mainAxisAlignment;
-  final Color backgroundColor;
+  final Color? backgroundColor; // the page colour when null
   final String? washImage;
 
   const CozyAuthScaffold({
     super.key,
     required this.children,
     this.mainAxisAlignment = MainAxisAlignment.center,
-    this.backgroundColor = Colors.white,
+    this.backgroundColor,
     this.washImage,
   });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor: backgroundColor ?? context.colors.page,
       body: CozyBackground(
-        color: backgroundColor,
+        color: backgroundColor ?? context.colors.page,
         image: washImage,
         child: SafeArea(
           child: LayoutBuilder(

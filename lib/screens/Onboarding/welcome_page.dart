@@ -13,6 +13,7 @@ import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 import 'bookclub/club_basics_page.dart';
 import 'bookclub/discover_bookclubs_page.dart';
 import 'bookclub/join_bookclub_page.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Leaves onboarding for the homepage.
 void goToHome(BuildContext context) {
@@ -101,8 +102,8 @@ class _WelcomePageState extends State<WelcomePage>
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.white,
-            border: Border.all(color: kBrandPink, width: 2),
+            color: context.colors.page,
+            border: Border.all(color: context.colors.accent, width: 2),
             boxShadow: [
               BoxShadow(
                 color: kBrandPink.withValues(alpha: 0.18),
@@ -118,7 +119,7 @@ class _WelcomePageState extends State<WelcomePage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, c) => SingleChildScrollView(
@@ -152,7 +153,7 @@ class _WelcomePageState extends State<WelcomePage>
                           style: GoogleFonts.figtree(
                               fontSize: 15.5,
                               height: 1.35,
-                              color: const Color(0xFF7C7C7C)),
+                              color: context.colors.textSoft),
                         ),
                       ),
                       const SizedBox(height: 30),
@@ -190,10 +191,10 @@ class _WelcomePageState extends State<WelcomePage>
                         0.5,
                         0.92,
                         OptionCard(
-                          leading: const IconTile(
+                          leading: IconTile(
                             icon: Icons.explore_rounded,
-                            background: Color(0xFFFBD5DC),
-                            foreground: Color(0xFFC52C4F),
+                            background: context.colors.blush,
+                            foreground: context.colors.accentDeep,
                           ),
                           title: 'Discover bookclubs',
                           subtitle: 'See bookclubs that match your taste',

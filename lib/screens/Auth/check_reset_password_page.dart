@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/screens/Auth/set_new_password_page.dart';
 import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
 import 'package:deer_bookclub_app/widgets/buttons/go_back_button.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class CheckResetPasswordPage extends StatefulWidget {
   const CheckResetPasswordPage({super.key});
@@ -65,7 +66,7 @@ class _CheckResetPasswordPageState extends State<CheckResetPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),

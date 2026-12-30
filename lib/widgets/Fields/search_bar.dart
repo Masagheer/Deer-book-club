@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/widgets/Fields/app_search_bar.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // Searchbar widget
 class CustomBookSearchBar extends StatefulWidget {
@@ -57,8 +58,8 @@ class _CustomBookSearchBarState extends State<CustomBookSearchBar> {
                   builder: (context, setModalState) {
                     return Container(
                       height: MediaQuery.of(context).size.height * 0.48,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
+                      decoration: BoxDecoration(
+                        color: context.colors.sheet,
                         borderRadius: BorderRadius.vertical(
                           top: Radius.circular(30),
                         ),
@@ -81,7 +82,7 @@ class _CustomBookSearchBarState extends State<CustomBookSearchBar> {
                                   "Sort",
                                   style: GoogleFonts.breeSerif(
                                     fontSize: 22,
-                                    color: Colors.black,
+                                    color: context.colors.text,
                                   ),
                                 ),
                                 GestureDetector(
@@ -92,12 +93,12 @@ class _CustomBookSearchBarState extends State<CustomBookSearchBar> {
                                     width: 42,
                                     height: 42,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF0F0F0),
+                                      color: context.colors.softFill,
                                       shape: BoxShape.circle,
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.close,
-                                      color: Color(0xFFA2A2A2),
+                                      color: context.colors.textFaint,
                                     ),
                                   ),
                                 ),
@@ -106,10 +107,10 @@ class _CustomBookSearchBarState extends State<CustomBookSearchBar> {
                           ),
                           Divider(
                             height: 1,
-                            color: Colors.black.withOpacity(0.08),
+                            color: context.colors.text.withOpacity(0.08),
                           ),
 
-                          _bookclubSortOption(
+                          _bookclubSortOption(context, 
                             title: "Sort by Currently Reading",
                             selected:
                                 selectedSort ==
@@ -123,7 +124,7 @@ class _CustomBookSearchBarState extends State<CustomBookSearchBar> {
                             },
                           ),
 
-                          _bookclubSortOption(
+                          _bookclubSortOption(context, 
                             title: "Sort by Recently Added",
                             selected:
                                 selectedSort ==
@@ -136,7 +137,7 @@ class _CustomBookSearchBarState extends State<CustomBookSearchBar> {
                             },
                           ),
 
-                          _bookclubSortOption(
+                          _bookclubSortOption(context, 
                             title: "Sort by Reading Progress",
                             selected:
                                 selectedSort ==
@@ -150,7 +151,7 @@ class _CustomBookSearchBarState extends State<CustomBookSearchBar> {
                             },
                           ),
 
-                          _bookclubSortOption(
+                          _bookclubSortOption(context, 
                             title: "Sort by Page Count",
                             selected:
                                 selectedSort == "Sort by Page Count",
@@ -162,7 +163,7 @@ class _CustomBookSearchBarState extends State<CustomBookSearchBar> {
                             },
                           ),
 
-                          _bookclubSortOption(
+                          _bookclubSortOption(context, 
                             title: "Sort by Alphabetical",
                             selected:
                                 selectedSort == "Sort by Alphabetical",
@@ -191,7 +192,7 @@ class _CustomBookSearchBarState extends State<CustomBookSearchBar> {
   }
 }
 
-Widget _bookclubSortOption({
+Widget _bookclubSortOption(BuildContext context, {
   required String title,
   required VoidCallback onTap,
   required bool borderOn,
@@ -204,7 +205,7 @@ Widget _bookclubSortOption({
       padding: const EdgeInsets.symmetric(horizontal: 24),
       decoration: BoxDecoration(
         border: borderOn
-            ? Border(bottom: BorderSide(color: Colors.black.withOpacity(0.08)))
+            ? Border(bottom: BorderSide(color: context.colors.text.withOpacity(0.08)))
             : null,
       ),
       child: Row(
@@ -212,7 +213,7 @@ Widget _bookclubSortOption({
         children: [
           Text(
             title,
-            style: GoogleFonts.breeSerif(fontSize: 16, color: Colors.black),
+            style: GoogleFonts.breeSerif(fontSize: 16, color: context.colors.text),
           ),
 
           Container(
@@ -220,7 +221,7 @@ Widget _bookclubSortOption({
             height: 20,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE74265), width: 1.5),
+              border: Border.all(color: context.colors.accent, width: 1.5),
             ),
             child: selected
                 ? Center(
@@ -492,7 +493,7 @@ class _CustomBookclubSearchBarState extends State<CustomBookclubSearchBar> {
 //                                     color: Colors.black.withOpacity(0.08),
 //                                   ),
 
-//                                   _sortOption(
+//                                   _sortOption(context, 
 //                                     title: "Sort by Currently Reading",
 //                                     selected:
 //                                         selectedSort ==
@@ -506,7 +507,7 @@ class _CustomBookclubSearchBarState extends State<CustomBookclubSearchBar> {
 //                                     },
 //                                   ),
 
-//                                   _sortOption(
+//                                   _sortOption(context, 
 //                                     title: "Sort by Recently Added",
 //                                     selected:
 //                                         selectedSort ==
@@ -519,7 +520,7 @@ class _CustomBookclubSearchBarState extends State<CustomBookclubSearchBar> {
 //                                     },
 //                                   ),
 
-//                                   _sortOption(
+//                                   _sortOption(context, 
 //                                     title: "Sort by Reading Progress",
 //                                     selected:
 //                                         selectedSort ==
@@ -533,7 +534,7 @@ class _CustomBookclubSearchBarState extends State<CustomBookclubSearchBar> {
 //                                     },
 //                                   ),
 
-//                                   _sortOption(
+//                                   _sortOption(context, 
 //                                     title: "Sort by Page Count",
 //                                     selected:
 //                                         selectedSort == "Sort by Page Count",
@@ -545,7 +546,7 @@ class _CustomBookclubSearchBarState extends State<CustomBookclubSearchBar> {
 //                                     },
 //                                   ),
 
-//                                   _sortOption(
+//                                   _sortOption(context, 
 //                                     title: "Sort by Alphabetical",
 //                                     selected:
 //                                         selectedSort == "Sort by Alphabetical",
@@ -576,7 +577,7 @@ class _CustomBookclubSearchBarState extends State<CustomBookclubSearchBar> {
 //   }
 // }
 
-Widget _sortOption({
+Widget _sortOption(BuildContext context, {
   required String title,
   required VoidCallback onTap,
   required bool borderOn,
@@ -589,7 +590,7 @@ Widget _sortOption({
       padding: const EdgeInsets.symmetric(horizontal: 24),
       decoration: BoxDecoration(
         border: borderOn
-            ? Border(bottom: BorderSide(color: Colors.black.withOpacity(0.08)))
+            ? Border(bottom: BorderSide(color: context.colors.text.withOpacity(0.08)))
             : null,
       ),
       child: Row(
@@ -597,7 +598,7 @@ Widget _sortOption({
         children: [
           Text(
             title,
-            style: GoogleFonts.breeSerif(fontSize: 16, color: Colors.black),
+            style: GoogleFonts.breeSerif(fontSize: 16, color: context.colors.text),
           ),
 
           Container(
@@ -605,7 +606,7 @@ Widget _sortOption({
             height: 20,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE74265), width: 1.5),
+              border: Border.all(color: context.colors.accent, width: 1.5),
             ),
             child: selected
                 ? Center(

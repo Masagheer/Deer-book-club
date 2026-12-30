@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/animations/reveal.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // Shared pieces live in widgets/ now; re-exported so auth_page.dart keeps working.
 export 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
@@ -96,7 +97,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
           padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
           child: Text(
             msg,
-            style: GoogleFonts.figtree(fontSize: 12.5, color: kErrorRed),
+            style: GoogleFonts.figtree(fontSize: 12.5, color: context.colors.error),
           ),
         ),
       );
@@ -120,22 +121,22 @@ class _AuthTextFieldState extends State<AuthTextField> {
     final focused = widget.focusNode.hasFocus;
 
     final accent = hasError
-        ? kErrorRed
+        ? context.colors.error
         : widget.success
-            ? kSuccessGreen
-            : kBrandPink;
+            ? context.colors.success
+            : context.colors.accent;
     final idleColor = hasError
-        ? kErrorRed
+        ? context.colors.error
         : widget.success
-            ? kSuccessGreen
-            : kFieldBorder;
+            ? context.colors.success
+            : context.colors.fieldBorder;
     final labelColor = hasError
-        ? kErrorRed
+        ? context.colors.error
         : widget.success
-            ? kSuccessGreen
+            ? context.colors.success
             : focused
-                ? kBrandPink
-                : kHintGrey;
+                ? context.colors.accent
+                : context.colors.textHint;
 
     final labelStyle = GoogleFonts.figtree(fontSize: 14, color: labelColor);
 
@@ -170,8 +171,8 @@ class _AuthTextFieldState extends State<AuthTextField> {
             inputFormatters: widget.inputFormatters,
             onChanged: widget.onChanged,
             onSubmitted: widget.onSubmitted,
-            cursorColor: kBrandPink,
-            style: GoogleFonts.breeSerif(fontSize: 15, color: Colors.black),
+            cursorColor: context.colors.accent,
+            style: GoogleFonts.breeSerif(fontSize: 15, color: context.colors.text),
             decoration: InputDecoration(
               labelText: widget.label,
               labelStyle: labelStyle,
@@ -179,9 +180,9 @@ class _AuthTextFieldState extends State<AuthTextField> {
               floatingLabelBehavior: FloatingLabelBehavior.always,
               hintText: widget.hint,
               hintStyle:
-                  GoogleFonts.breeSerif(fontSize: 15, color: kHintGrey),
+                  GoogleFonts.breeSerif(fontSize: 15, color: context.colors.textHint),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: context.colors.field,
               contentPadding:
                   EdgeInsets.symmetric(horizontal: 18, vertical: widget.verticalPadding),
               enabledBorder: _border(idleColor, 1.2),
@@ -201,7 +202,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
                               : Icons.visibility_outlined,
                           key: ValueKey(_obscure),
                           size: 20,
-                          color: focused ? kBrandPink : kHintGrey,
+                          color: focused ? context.colors.accent : context.colors.textHint,
                         ),
                       ),
                     )
@@ -239,7 +240,7 @@ class AuthTabSelector extends StatelessWidget {
     this.height = 52,
   });
 
-  Widget _tab(String label, bool selected, VoidCallback onTap) {
+  Widget _tab(BuildContext context, String label, bool selected, VoidCallback onTap) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -249,7 +250,7 @@ class AuthTabSelector extends StatelessWidget {
           style: GoogleFonts.figtree(
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: selected ? kBrandPink : kHintGrey,
+            color: selected ? context.colors.accent : context.colors.textHint,
           ),
           child: Text(label),
         ),
@@ -263,7 +264,7 @@ class AuthTabSelector extends StatelessWidget {
       height: height,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: kSoftGrey,
+        color: context.colors.softFill,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Stack(
@@ -278,7 +279,7 @@ class AuthTabSelector extends StatelessWidget {
               heightFactor: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.colors.card,
                   borderRadius: BorderRadius.circular(11),
                   boxShadow: [
                     BoxShadow(
@@ -294,10 +295,10 @@ class AuthTabSelector extends StatelessWidget {
           Positioned.fill(
             child: Row(
               children: [
-                Expanded(child: _tab('Login', isLogin, () => onChanged(true))),
+                Expanded(child: _tab(context, 'Login', isLogin, () => onChanged(true))),
                 Expanded(
                     child:
-                        _tab('Register', !isLogin, () => onChanged(false))),
+                        _tab(context, 'Register', !isLogin, () => onChanged(false))),
               ],
             ),
           ),
@@ -351,7 +352,7 @@ class _SocialAuthButtonState extends State<SocialAuthButton> {
           duration: const Duration(milliseconds: 180),
           height: widget.height,
           decoration: BoxDecoration(
-            color: _pressed ? const Color(0xFFE0E5EA) : kSoftGrey,
+            color: _pressed ? context.pick(const Color(0xFFE0E5EA), const Color(0xFF4A4A4A)) : context.colors.softFill,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -364,7 +365,7 @@ class _SocialAuthButtonState extends State<SocialAuthButton> {
                 style: GoogleFonts.figtree(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: kBrandPink,
+                  color: context.colors.accent,
                 ),
               ),
             ],
@@ -438,10 +439,10 @@ class AnimatedCheckRow extends StatelessWidget {
               width: 20,
               height: 20,
               decoration: BoxDecoration(
-                color: value ? kBrandPink : Colors.white,
+                color: value ? kBrandPink : context.colors.field,
                 borderRadius: BorderRadius.circular(5),
                 border: Border.all(
-                  color: value ? kBrandPink : const Color(0xFFBDBDBD),
+                  color: value ? context.colors.textHint : context.colors.textHint,
                   width: 1.4,
                 ),
               ),
@@ -456,7 +457,7 @@ class AnimatedCheckRow extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               label,
-              style: GoogleFonts.figtree(fontSize: 14, color: Colors.black),
+              style: GoogleFonts.figtree(fontSize: 14, color: context.colors.text),
             ),
           ],
         ),
@@ -513,9 +514,9 @@ class _SuggestionChipState extends State<SuggestionChip>
       child: ScaleTransition(
         scale: Tween<double>(begin: 0.85, end: 1).animate(_anim),
         child: Material(
-          color: const Color(0xFFFDECEF),
+          color: context.colors.pinkTint,
           shape: StadiumBorder(
-            side: BorderSide(color: kBrandPink.withValues(alpha: 0.25)),
+            side: BorderSide(color: context.colors.accent.withValues(alpha: 0.25)),
           ),
           child: InkWell(
             customBorder: const StadiumBorder(),
@@ -527,7 +528,7 @@ class _SuggestionChipState extends State<SuggestionChip>
                 style: GoogleFonts.figtree(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: kBrandPink,
+                  color: context.colors.accent,
                 ),
               ),
             ),

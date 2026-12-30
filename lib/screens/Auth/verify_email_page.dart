@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/go_back_button.dart';
 import 'package:deer_bookclub_app/widgets/backgrounds/cozy_background.dart';
 import 'package:deer_bookclub_app/widgets/animations/fade_slide_in.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // Verify email
 class VerifyEmailPage extends StatefulWidget {
@@ -213,7 +214,7 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
                     Text(
                       _timerText,
                       style: GoogleFonts.breeSerif(
-                        color: const Color(0xFFE83E63),
+                        color: context.colors.accent,
                         fontSize: 15,
                       ),
                     ),
@@ -236,9 +237,9 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
                     autoFocus: true,
                     textStyle: GoogleFonts.breeSerif(
                       fontSize: 13,
-                      color: Colors.black,
+                      color: context.colors.text,
                     ),
-                    cursorColor: const Color(0xFFE83E63),
+                    cursorColor: context.colors.accent,
                     pinTheme: PinTheme(
                       shape: PinCodeFieldShape.box,
                       borderRadius: BorderRadius.circular(10),
@@ -248,9 +249,9 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
                       activeColor: const Color.fromARGB(124, 230, 230, 230),
                       inactiveColor: const Color.fromARGB(124, 230, 230, 230),
                       selectedColor: const Color(0xFFE83E63),
-                      activeFillColor: Colors.white,
-                      inactiveFillColor: Colors.white,
-                      selectedFillColor: Colors.white,
+                      activeFillColor: context.colors.field,
+                      inactiveFillColor: context.colors.field,
+                      selectedFillColor: context.colors.field,
                     ),
                     onChanged: (value) => _code = value,
                     onCompleted: (value) => _verify(value),
@@ -261,7 +262,7 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
 
                 Text(
                   "Didn’t receive OTP?",
-                  style: GoogleFonts.figtree(fontSize: 14, color: Colors.black),
+                  style: GoogleFonts.figtree(fontSize: 14, color: context.colors.text),
                 ),
 
                 GestureDetector(
@@ -276,8 +277,8 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: _canResend
-                            ? const Color(0xFFE83E63)
-                            : Colors.grey,
+                            ? context.colors.accent
+                            : context.colors.textHint,
                       ),
                     ),
                   ),

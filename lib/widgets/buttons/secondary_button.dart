@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // Connect with Google button
 class SecondaryButton extends StatelessWidget{
@@ -22,8 +23,8 @@ class SecondaryButton extends StatelessWidget{
           borderRadius: BorderRadius.circular(10),
           gradient: LinearGradient(
             colors: [
-              Color(0xFFECF0F3),
-              Color(0xFFECF0F3),
+              context.colors.softFill,
+              context.colors.softFill,
             ],
           ),
         ),
@@ -41,7 +42,7 @@ class SecondaryButton extends StatelessWidget{
                   textAlign: TextAlign.center,
                   style: GoogleFonts.figtree(
                     fontSize: 15,
-                    color: Color(0xFFEC3E60),
+                    color: context.colors.accent,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

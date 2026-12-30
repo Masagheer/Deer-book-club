@@ -11,10 +11,8 @@ import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
-const _ink = Color(0xFF2B1D22);
-const _muted = Color(0xFF6F6166);
-const _blush = Color(0xFFFFF1F1);
 
 Route<void> _fadeTo(Widget page) => PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 350),
@@ -136,23 +134,23 @@ class _SwitchSheetState extends State<_SwitchSheet>
       final sure = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: context.colors.sheet,
           title: Text('Remove @${account.username}?',
-              style: GoogleFonts.breeSerif(fontSize: 20, color: _ink)),
+              style: GoogleFonts.breeSerif(fontSize: 20, color: context.colors.ink)),
           content: Text(
               'This only removes the profile from this phone. The account '
               'is not deleted, and you can log in to it again.',
-              style: GoogleFonts.figtree(fontSize: 14, color: _muted)),
+              style: GoogleFonts.figtree(fontSize: 14, color: context.colors.inkSoft)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog, false),
-              child: Text('Cancel', style: GoogleFonts.figtree(color: _muted)),
+              child: Text('Cancel', style: GoogleFonts.figtree(color: context.colors.inkSoft)),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialog, true),
               child: Text('Remove',
                   style: GoogleFonts.figtree(
-                      fontWeight: FontWeight.w600, color: kBrandPink)),
+                      fontWeight: FontWeight.w600, color: context.colors.accent)),
             ),
           ],
         ),
@@ -173,8 +171,8 @@ class _SwitchSheetState extends State<_SwitchSheet>
     return PopScope(
       canPop: !_busy,
       child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: context.colors.sheet,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
@@ -211,7 +209,7 @@ class _SwitchSheetState extends State<_SwitchSheet>
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFD9CFD2),
+                color: context.colors.handle,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -221,17 +219,17 @@ class _SwitchSheetState extends State<_SwitchSheet>
             children: [
               Expanded(
                 child: Text('Switch Profile',
-                    style: GoogleFonts.breeSerif(fontSize: 24, color: _ink)),
+                    style: GoogleFonts.breeSerif(fontSize: 24, color: context.colors.ink)),
               ),
               IconButton(
                 onPressed: _busy ? null : () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded, size: 22, color: _muted),
+                icon: Icon(Icons.close_rounded, size: 22, color: context.colors.inkSoft),
               ),
             ],
           ),
           if (list.length > 4)
             Text('${list.length} profiles',
-                style: GoogleFonts.figtree(fontSize: 13, color: _muted)),
+                style: GoogleFonts.figtree(fontSize: 13, color: context.colors.inkSoft)),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -239,7 +237,7 @@ class _SwitchSheetState extends State<_SwitchSheet>
                   style: GoogleFonts.figtree(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFFB3261E))),
+                      color: context.colors.error)),
             ),
           const SizedBox(height: 8),
           ConstrainedBox(
@@ -271,16 +269,16 @@ class _SwitchSheetState extends State<_SwitchSheet>
                     Container(
                       width: 46,
                       height: 46,
-                      decoration: const BoxDecoration(
-                          color: _blush, shape: BoxShape.circle),
-                      child: const Icon(Icons.add_rounded, color: _ink),
+                      decoration: BoxDecoration(
+                          color: context.colors.blushSoft, shape: BoxShape.circle),
+                      child: Icon(Icons.add_rounded, color: context.colors.ink),
                     ),
                     const SizedBox(width: 14),
                     Text('Add Account',
                         style: GoogleFonts.figtree(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            color: _ink)),
+                            color: context.colors.ink)),
                   ],
                 ),
               ),
@@ -319,13 +317,13 @@ class _SwitchSheetState extends State<_SwitchSheet>
                             style: GoogleFonts.figtree(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
-                                color: _ink)),
+                                color: context.colors.ink)),
                       ),
                       if (active) ...[
                         const SizedBox(width: 8),
                         Text('Active',
                             style: GoogleFonts.figtree(
-                                fontSize: 12, color: kBrandPink)),
+                                fontSize: 12, color: context.colors.accent)),
                       ],
                     ],
                   ),
@@ -337,19 +335,19 @@ class _SwitchSheetState extends State<_SwitchSheet>
                             : '@${account.username} · hold to remove',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.figtree(fontSize: 12, color: _muted),
+                    style: GoogleFonts.figtree(fontSize: 12, color: context.colors.inkSoft),
                   ),
                   if (count > 0)
                     Row(
                       children: [
-                        const Icon(Icons.circle, size: 7, color: kBrandPink),
+                        Icon(Icons.circle, size: 7, color: context.colors.accent),
                         const SizedBox(width: 5),
                         Text(
                           '$count new notification${count == 1 ? '' : 's'}',
                           style: GoogleFonts.figtree(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: kBrandPink),
+                              color: context.colors.accent),
                         ),
                       ],
                     ),
@@ -362,8 +360,8 @@ class _SwitchSheetState extends State<_SwitchSheet>
               height: 26,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected ? kBrandPink : Colors.white,
-                border: Border.all(color: kBrandPink, width: 1.4),
+                color: selected ? kBrandPink : context.colors.field,
+                border: Border.all(color: context.colors.accent, width: 1.4),
               ),
               child: selected && _busy
                   ? const Padding(

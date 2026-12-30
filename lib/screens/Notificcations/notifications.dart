@@ -21,6 +21,7 @@ import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart'; // o
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart'; // BookclubLeavePopup
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/screens/year_end/year_end_page.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // Map<String, Map<String, dynamic>> profilesById = {};
 // Map<String, Map<String, dynamic>> clubsById = {};
@@ -140,8 +141,8 @@ class _NotificationState extends State<NotificationPage> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: context.colors.sheet,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
@@ -160,7 +161,7 @@ class _NotificationState extends State<NotificationPage> {
                   'This deletes your notifications. Join requests and invitations you haven\'t answered yet are kept.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.figtree(
-                      fontSize: 16, color: const Color(0xFFA2A2A2)),
+                      fontSize: 16, color: context.colors.textFaint),
                 ),
                 const SizedBox(height: 24),
                 GestureDetector(
@@ -185,7 +186,7 @@ class _NotificationState extends State<NotificationPage> {
                   onPressed: () => Navigator.pop(sheetContext, false),
                   child: Text('Cancel',
                       style: GoogleFonts.figtree(
-                          color: Colors.black54, fontSize: 16)),
+                          color: context.colors.textSoft, fontSize: 16)),
                 ),
               ],
             ),
@@ -873,7 +874,7 @@ class _NotificationState extends State<NotificationPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -911,7 +912,7 @@ class _NotificationState extends State<NotificationPage> {
                                 onDismissed: (_) => deleteOne(n),
                                 child: cardFor(n),
                               ),
-                              const Divider(color: Color(0xFFE6E6E6)),
+                              Divider(color: context.colors.divider),
                             ],
                           ],
                         ),
@@ -942,10 +943,10 @@ class _NotificationState extends State<NotificationPage> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 22, vertical: 14),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.55),
+                          color: context.colors.card.withOpacity(0.55),
                           borderRadius: BorderRadius.circular(30),
                           border:
-                              Border.all(color: Colors.white.withOpacity(0.7)),
+                              Border.all(color: context.colors.card.withOpacity(0.7)),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withOpacity(0.08),
@@ -957,13 +958,13 @@ class _NotificationState extends State<NotificationPage> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.delete_sweep_outlined,
-                                color: Color(0xFFE74265), size: 20),
+                            Icon(Icons.delete_sweep_outlined,
+                                color: context.colors.accent, size: 20),
                             const SizedBox(width: 8),
                             Text(
                               'Clean up',
                               style: GoogleFonts.figtree(
-                                color: const Color(0xFFE74265),
+                                color: context.colors.accent,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 15,
                               ),
@@ -1011,7 +1012,7 @@ class NotificationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pink =
-        GoogleFonts.figtree(fontSize: 14, color: const Color(0xFFE74265));
+        GoogleFonts.figtree(fontSize: 14, color: context.colors.accent);
 
     return Padding(
       padding: const EdgeInsets.only(top: 5, bottom: 5, right: 30, left: 30),
@@ -1029,7 +1030,7 @@ class NotificationCard extends StatelessWidget {
                 time,
                 style: GoogleFonts.figtree(
                   fontSize: 12,
-                  color: const Color(0xFFA2A2A2),
+                  color: context.colors.textFaint,
                 ),
               ),
             ],
@@ -1044,8 +1045,8 @@ class NotificationCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: const Color(0xFFE74265).withOpacity(0.08),
                 borderRadius: BorderRadius.circular(8),
-                border: const Border(
-                  left: BorderSide(color: Color(0xFFE74265), width: 3),
+                border: Border(
+                  left: BorderSide(color: context.colors.accent, width: 3),
                 ),
               ),
               child: Text(
@@ -1062,7 +1063,7 @@ class NotificationCard extends StatelessWidget {
             paragraph,
             style: GoogleFonts.figtree(
               fontSize: 12,
-              color: const Color(0xFFA2A2A2),
+              color: context.colors.textFaint,
             ),
           ),
           const SizedBox(height: 12),

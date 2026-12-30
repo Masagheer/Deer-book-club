@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // Go back button
 class GoBackButton extends StatelessWidget {
@@ -28,13 +29,14 @@ class GoBackButton extends StatelessWidget {
                   'assets/Arrow_back.png',
                   width: 7,
                   height: 12,
+                  color: context.colors.text,
                 ),
                 const SizedBox(width: 12),
                 Text(
                   label,
                   style: GoogleFonts.figtree(
                     fontSize: 13,
-                    color: Colors.black,
+                    color: context.colors.text,
                   ),
                 ),
               ],

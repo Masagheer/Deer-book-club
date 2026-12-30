@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Large avatar with a pencil badge. Cross-fades when the picture changes.
 /// [tapLayer] sits on top of the circle and receives the taps (the page puts
@@ -56,7 +56,7 @@ class AvatarPreview extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.colors.card,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
@@ -66,8 +66,8 @@ class AvatarPreview extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Icon(Icons.edit_outlined,
-                  size: 19, color: kBrandPink),
+              child: Icon(Icons.edit_outlined,
+                  size: 19, color: context.colors.accent),
             ),
           ),
           if (tapLayer != null)

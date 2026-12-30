@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class BookCardHorizontal extends StatelessWidget{
   final VoidCallback crossBtn;
@@ -52,7 +53,7 @@ class BookCardHorizontal extends StatelessWidget{
                           "One Dark Window",
                           style: GoogleFonts.breeSerif(
                             fontSize: 14,
-                            color: Colors.black,
+                            color: context.colors.text,
                           ),
                         ),
                       ),
@@ -66,7 +67,7 @@ class BookCardHorizontal extends StatelessWidget{
                     text: TextSpan(
                       style: GoogleFonts.figtree(
                         fontSize: 12,
-                        color: const Color(0xFF4B4B4B),
+                        color: context.colors.textSoft,
                         height: 1.4,
                       ),
 
@@ -97,7 +98,7 @@ class BookCardHorizontal extends StatelessWidget{
                               "more",
                               style: GoogleFonts.figtree(
                                 color:
-                                    const Color(0xFFE74265),
+                                    context.colors.accent,
 
                                 fontWeight:
                                     FontWeight.w600,
@@ -130,7 +131,7 @@ class BookCardHorizontal extends StatelessWidget{
                   onPressed: crossBtn, 
                   icon: Icon(Icons.close,
                   size: 18,
-                  color: Color(0xFFE74265),
+                  color: context.colors.accent,
                   )
                 ),
               ),

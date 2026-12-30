@@ -8,6 +8,7 @@ import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_section.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// One member. The whole row opens their profile.
 class ClubMemberRow extends StatelessWidget {
@@ -19,24 +20,24 @@ class ClubMemberRow extends StatelessWidget {
   const ClubMemberRow(
       {super.key, required this.member, required this.isMe, this.reading});
 
-  Widget _tag(String text) => Container(
+  Widget _tag(BuildContext context, String text) => Container(
         margin: const EdgeInsets.only(left: 8),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
-          color: kPinkTint,
+          color: context.colors.pinkTint,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(text,
             style: GoogleFonts.figtree(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: kBrandDark)),
+                color: context.colors.accentDeep)),
       );
 
   @override
   Widget build(BuildContext context) {
     final r = reading;
-    final note = GoogleFonts.figtree(fontSize: 13, color: kHintGrey);
+    final note = GoogleFonts.figtree(fontSize: 13, color: context.colors.textHint);
     return InkWell(
       onTap: () => openProfile(context, member.userId),
       child: Padding(
@@ -60,7 +61,7 @@ class ClubMemberRow extends StatelessWidget {
                             style: GoogleFonts.breeSerif(fontSize: 15.5)),
                       ),
                       if (r == null && member.role != 'member')
-                        _tag(member.isOwner ? 'Owner' : 'Admin'),
+                        _tag(context, member.isOwner ? 'Owner' : 'Admin'),
                     ],
                   ),
                   if (r == null)
@@ -84,16 +85,16 @@ class ClubMemberRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             if (r == null)
-              const Icon(Icons.chevron_right_rounded, color: kInkLine)
+              Icon(Icons.chevron_right_rounded, color: context.colors.inkLine)
             else
               switch (r.status) {
-                ReadingStatus.finished => const Icon(Icons.check_circle_rounded,
-                    size: 21, color: kSuccessGreen),
+                ReadingStatus.finished => Icon(Icons.check_circle_rounded,
+                    size: 21, color: context.colors.success),
                 ReadingStatus.reading => Text('${(r.value * 100).round()}%',
                     style: GoogleFonts.figtree(
                         fontSize: 13, fontWeight: FontWeight.w600)),
                 ReadingStatus.notStarted => const SizedBox.shrink(),
-                ReadingStatus.dnf => _tag('DNF'),
+                ReadingStatus.dnf => _tag(context, 'DNF'),
               },
           ],
         ),
@@ -112,7 +113,7 @@ class ReadingBar extends StatelessWidget {
         child: LinearProgressIndicator(
           value: value,
           minHeight: 6,
-          backgroundColor: kSoftGrey,
+          backgroundColor: context.colors.softFill,
           valueColor: const AlwaysStoppedAnimation(kBrandPink),
         ),
       );

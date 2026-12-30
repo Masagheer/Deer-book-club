@@ -11,6 +11,8 @@ import 'package:deer_bookclub_app/screens/account/other_account.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 import 'package:deer_bookclub_app/services/account_switcher.dart';
+import 'package:deer_bookclub_app/services/app_theme.dart';
+import 'package:deer_bookclub_app/widgets/theme/theme_snap.dart';
 import 'package:deer_bookclub_app/services/goodreads/goodreads_import_announcer.dart';
 import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 
@@ -28,6 +30,9 @@ Future<void> main() async {
   const supabaseUrl = 'https://jilzlknrrtipfxkxijqg.supabase.co';
   const supabaseKey = 'sb_publishable_XRAqMRYvKgltMmPy9qZHxA_UzpdWsz0';
 
+  // light or dark, known before anything is drawn
+  final theme = AppTheme.load();
+
   await Supabase.initialize(
     url: supabaseUrl,
     publishableKey: supabaseKey,
@@ -35,6 +40,7 @@ Future<void> main() async {
 
   // remembers signed-in accounts (must come after initialize)
   await AccountSwitcher.instance.init(url: supabaseUrl, anonKey: supabaseKey);
+  await theme;
 
   // restart notifications whenever the account changes.
   // This also runs for a user who is already logged in when the app opens.
@@ -106,16 +112,24 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: AppTheme.mode,
+      builder: (context, mode, _) => _app(mode),
+    );
+  }
+
+  Widget _app(ThemeMode mode) {
     return MaterialApp(
       navigatorKey: navigatorKey,
       title: 'Flutter Demo',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFE74265),
-        ),
-      ),
-      // makes every page fit iPads and iPhones with a notch
-      builder: (_, child) => ScreenFit(child: child!),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: mode,
+      // every page changes in the same frame instead of fading
+      themeAnimationStyle: AnimationStyle.noAnimation,
+      // ScreenFit makes every page fit iPads and iPhones with a notch
+      builder: (context, child) =>
+          ThemeSnap(child: ScreenFit(child: child!)),
       home: signedIn ? const HomePage() : const OnBoardingPage(),
       debugShowCheckedModeBanner: false,
       // home: const MyHomePage(),

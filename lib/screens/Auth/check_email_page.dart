@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/screens/homepage.dart';
 import 'package:deer_bookclub_app/widgets/headers/page_heading.dart';
 import 'package:deer_bookclub_app/widgets/buttons/go_back_button.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // check mailbox page
 class CheckEmailPage extends StatefulWidget {
@@ -69,7 +70,7 @@ class _CheckEmailPage extends State<CheckEmailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: SafeArea(
         child: Padding(padding: EdgeInsets.symmetric(horizontal: 20),
           child: Column(

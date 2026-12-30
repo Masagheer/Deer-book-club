@@ -5,8 +5,8 @@ import 'package:deer_bookclub_app/models/year_end.dart';
 import 'package:deer_bookclub_app/screens/year_end/year_end_scaffold.dart';
 import 'package:deer_bookclub_app/widgets/Fields/search_bar.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/year_end/book_cover.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Every book the club finished this year, for when there are too many covers
 /// to fit on a page. Pops the chosen book.
@@ -50,11 +50,11 @@ class _BookSearchPageState extends State<BookSearchPage> {
         children: [
           Text(
             'Find a book',
-            style: GoogleFonts.breeSerif(fontSize: 28, color: kInk),
+            style: GoogleFonts.breeSerif(fontSize: 28, color: context.colors.ink),
           ),
           Text(
             '${all.length} finished in ${widget.round.year}, newest first',
-            style: GoogleFonts.figtree(fontSize: 13, color: kInkSoft),
+            style: GoogleFonts.figtree(fontSize: 13, color: context.colors.inkSoft),
           ),
           const SizedBox(height: 14),
           CustomBookclubSearchBar(
@@ -68,7 +68,7 @@ class _BookSearchPageState extends State<BookSearchPage> {
               child: Text(
                 'No book matches that.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.figtree(fontSize: 14, color: kInkSoft),
+                style: GoogleFonts.figtree(fontSize: 14, color: context.colors.inkSoft),
               ),
             ),
           for (final b in found)
@@ -77,8 +77,8 @@ class _BookSearchPageState extends State<BookSearchPage> {
               onTap: () => setState(() => _picked = b.id),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: kFieldBorder)),
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: context.colors.fieldBorder)),
                 ),
                 child: Row(
                   children: [
@@ -95,7 +95,7 @@ class _BookSearchPageState extends State<BookSearchPage> {
                             style: GoogleFonts.figtree(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: kInk,
+                              color: context.colors.ink,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -105,7 +105,7 @@ class _BookSearchPageState extends State<BookSearchPage> {
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.figtree(
                               fontSize: 13,
-                              color: kInkSoft,
+                              color: context.colors.inkSoft,
                             ),
                           ),
                         ],
@@ -117,7 +117,7 @@ class _BookSearchPageState extends State<BookSearchPage> {
                           ? Icons.check_circle_rounded
                           : Icons.circle_outlined,
                       size: 26,
-                      color: kBrandPink,
+                      color: context.colors.accent,
                     ),
                   ],
                 ),

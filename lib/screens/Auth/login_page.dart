@@ -10,6 +10,7 @@ import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/backgrounds/cozy_background.dart';
 import 'package:deer_bookclub_app/widgets/animations/fade_slide_in.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -136,12 +137,12 @@ class _LoginPageState extends State<LoginPage> {
             children: [
               Text(
                 "Welcome back,",
-                style: GoogleFonts.breeSerif(color: Colors.black, fontSize: 28),
+                style: GoogleFonts.breeSerif(color: context.colors.text, fontSize: 28),
               ),
               Text(
                 "Sign in to continue",
                 style: GoogleFonts.figtree(
-                  color: const Color(0xFFA2A2A2),
+                  color: context.colors.textFaint,
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
                 ),
@@ -188,7 +189,7 @@ class _LoginPageState extends State<LoginPage> {
               },
               child: Text(
                 "Forgot Password?",
-                style: GoogleFonts.figtree(color: Colors.black, fontSize: 14),
+                style: GoogleFonts.figtree(color: context.colors.text, fontSize: 14),
               ),
             ),
           ),
@@ -224,7 +225,7 @@ class _LoginPageState extends State<LoginPage> {
                     TextSpan(
                       text: "I'm a new user, ",
                       style: GoogleFonts.figtree(
-                        color: Colors.black,
+                        color: context.colors.text,
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
@@ -232,7 +233,7 @@ class _LoginPageState extends State<LoginPage> {
                     TextSpan(
                       text: "Sign Up",
                       style: GoogleFonts.figtree(
-                        color: kPink,
+                        color: context.colors.accent,
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),

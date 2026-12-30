@@ -6,6 +6,7 @@ import 'package:deer_bookclub_app/services/reading_time_service.dart';
 import 'package:deer_bookclub_app/services/streak_service.dart';
 import 'package:deer_bookclub_app/widgets/streak/animated_flame.dart';
 import 'package:deer_bookclub_app/widgets/streak/week_row.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class StreakCard extends StatefulWidget {
   const StreakCard({super.key});
@@ -64,9 +65,9 @@ class _StreakCardState extends State<StreakCard> {
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.colors.card,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFF3DDE2)),
+              border: Border.all(color: context.colors.pinkTintBorder),
               boxShadow: [
                 BoxShadow(
                   color: pink.withOpacity(0.08),
@@ -93,15 +94,15 @@ class _StreakCardState extends State<StreakCard> {
                             style: GoogleFonts.figtree(
                               fontSize: 12,
                               color: !readToday && current > 0
-                                  ? pink
-                                  : const Color(0xFFA2A2A2),
+                                  ? context.colors.accent
+                                  : context.colors.textFaint,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded,
-                        color: Color(0xFFA2A2A2)),
+                    Icon(Icons.chevron_right_rounded,
+                        color: context.colors.textFaint),
                   ],
                 ),
                 const SizedBox(height: 14),

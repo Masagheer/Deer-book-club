@@ -7,6 +7,7 @@ import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/step_progress_bar.dart';
 import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The layout every full-page step shares: the header (with progress when
 /// [total] is given), a heading, scrolling content that fades in, and the
@@ -102,7 +103,7 @@ class _StepPageState extends State<StepPage>
     return PopScope(
       canPop: !widget.busy, // no leaving halfway through a save
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: context.colors.page,
         body: Stack(
           children: [
             SafeArea(

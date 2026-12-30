@@ -7,6 +7,7 @@ import 'package:deer_bookclub_app/screens/bookclub/bookclubs_page.dart';
 import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart';
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:deer_bookclub_app/widgets/navbar_background.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class CurvedNavbar extends StatefulWidget {
   final int selectedIndex;
@@ -137,7 +138,7 @@ class _CustomNavbarState extends State<CurvedNavbar>
                         Container(
                           width: 220,
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: context.colors.card,
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: const [
                               BoxShadow(
@@ -153,8 +154,8 @@ class _CustomNavbarState extends State<CurvedNavbar>
                                 title: "Upload Ebook",
                                 onTap: widget.onUploadBook,
                               ),
-                              const Divider(
-                                  height: 1, color: Color(0xFFE6E6E6)),
+                              Divider(
+                                  height: 1, color: context.colors.divider),
                               _menuButton(
                                 title: "Create Booclub",
                                 onTap: () async {
@@ -183,7 +184,7 @@ class _CustomNavbarState extends State<CurvedNavbar>
                                 width: 18,
                                 height: 18,
                                 decoration:
-                                    const BoxDecoration(color: Colors.white),
+                                    BoxDecoration(color: context.colors.card),
                               ),
                             ),
                           ),

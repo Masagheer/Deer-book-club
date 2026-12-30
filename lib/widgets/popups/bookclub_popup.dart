@@ -5,6 +5,7 @@ import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
 import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class BookclubRulesPopup extends StatelessWidget {
   final String? imageUrl;
@@ -47,6 +48,7 @@ class BookclubRulesPopup extends StatelessWidget {
                     child: Image.asset(
                       'assets/popup-curved-top.png',
                       fit: BoxFit.fill,
+                      color: context.colors.sheet,
                     ),
                   ),
                 ],
@@ -56,7 +58,7 @@ class BookclubRulesPopup extends StatelessWidget {
             // DYNAMIC BODY
             Container(
               width: double.infinity,
-              color: Colors.white,
+              color: context.colors.sheet,
 
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -73,7 +75,7 @@ class BookclubRulesPopup extends StatelessWidget {
                         "Bookclub Rules",
                         style: GoogleFonts.breeSerif(
                           fontSize: 22,
-                          color: Colors.black,
+                          color: context.colors.text,
                         ),
                       ),
 
@@ -90,7 +92,7 @@ class BookclubRulesPopup extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: GoogleFonts.figtree(
                               fontSize: 14,
-                              color: const Color(0xFFA2A2A2),
+                              color: context.colors.textFaint,
                               height: 1.4,
                             ),
                           );
@@ -121,7 +123,7 @@ class BookclubRulesPopup extends StatelessWidget {
               height: 65,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 3),
+                border: Border.all(color: context.colors.sheet, width: 3),
               ),
               child: ClipOval(
                 child: imageUrl != null && imageUrl!.isNotEmpty
@@ -170,14 +172,14 @@ class BookclubRulesPopup extends StatelessWidget {
             child: Container(
               width: 38,
               height: 38,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF2F2F2),
+              decoration: BoxDecoration(
+                color: context.colors.softFill,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.close,
                 size: 18,
-                color: Color(0xFFA2A2A2),
+                color: context.colors.textFaint,
               ),
             ),
           ),
@@ -247,6 +249,7 @@ class BookclubLeavePopup extends StatelessWidget {
                     child: Image.asset(
                       'assets/popup-curved-top.png',
                       fit: BoxFit.fill,
+                      color: context.colors.sheet,
                     ),
                   ),
                 ],
@@ -256,7 +259,7 @@ class BookclubLeavePopup extends StatelessWidget {
             // DYNAMIC BODY
             Container(
               width: double.infinity,
-              color: Colors.white,
+              color: context.colors.sheet,
 
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -277,7 +280,7 @@ class BookclubLeavePopup extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: GoogleFonts.breeSerif(
                           fontSize: 22,
-                          color: Colors.black,
+                          color: context.colors.text,
                         ),
                       ),
 
@@ -310,7 +313,7 @@ class BookclubLeavePopup extends StatelessWidget {
               height: 65,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 3),
+                border: Border.all(color: context.colors.sheet, width: 3),
               ),
               child: ClipOval(
                 child: imageUrl != null && imageUrl!.isNotEmpty
@@ -359,14 +362,14 @@ class BookclubLeavePopup extends StatelessWidget {
             child: Container(
               width: 38,
               height: 38,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF2F2F2),
+              decoration: BoxDecoration(
+                color: context.colors.softFill,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.close,
                 size: 18,
-                color: Color(0xFFA2A2A2),
+                color: context.colors.textFaint,
               ),
             ),
           ),
