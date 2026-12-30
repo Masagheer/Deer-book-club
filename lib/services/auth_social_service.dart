@@ -18,7 +18,8 @@ import 'package:deer_bookclub_app/services/safety_service.dart';
 /// (CFBundleURLSchemes), or the app closes when Google opens.
 const kGoogleWebClientId =
     '716254964705-7ni287mlmils5f83ttn3a9ganc2ckfbo.apps.googleusercontent.com';
-const kGoogleIosClientId = '';
+const kGoogleIosClientId =
+    '716254964705-2mc53erjaobd6jmbraaobtqf49s19ti4.apps.googleusercontent.com';
 
 /// True once "Sign in with Apple" is ticked for com.deerbookclub.app in the
 /// Apple Developer account, and Apple is switched on in Supabase.
