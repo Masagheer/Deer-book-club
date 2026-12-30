@@ -23,11 +23,13 @@ class BookAccess {
   /// none = there is no file any more.
   final String file;
   final bool ownCopies; // everyone reads their own copy of this book
+  final bool shared; // someone confirmed the club's file may be shared
   final bool canCheck;
   final String? link; // where to get the same book
 
   const BookAccess(this.file, {
     this.ownCopies = false,
+    this.shared = false,
     this.canCheck = false,
     this.link,
   });
@@ -39,6 +41,7 @@ class BookAccess {
     return BookAccess(
       j['access'] as String,
       ownCopies: j['own_copies'] == true,
+      shared: j['shared'] == true,
       canCheck: j['can_check'] == true,
       link: j['copy_url'] as String?,
     );

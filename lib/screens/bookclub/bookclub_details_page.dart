@@ -17,7 +17,7 @@ import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copy_page.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
-import 'book_link_page.dart';
+import 'book_source_page.dart';
 import 'bookclub_settings_page.dart';
 // import 'votes_page.dart';
 // import 'past_books.dart';
@@ -1130,13 +1130,13 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
 
       final ownCopies = (await OwnCopiesSetting.load()).on;
       if (!mounted) return;
-      String? link;
+      BookSource? source;
       if (ownCopies) {
-        link = await Navigator.push<String>(
+        source = await Navigator.push<BookSource>(
           context,
-          MaterialPageRoute(builder: (_) => const BookLinkPage()),
+          MaterialPageRoute(builder: (_) => const BookSourcePage()),
         );
-        if (link == null || !mounted) return;
+        if (source == null || !mounted) return;
       }
 
       setState(() {
@@ -1146,7 +1146,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       final book = await _epubService.uploadBookToBookclub(
         bookclubId: widget.bookclubId,
         epubPath: pickedPath,
-        copyUrl: link,
+        copyUrl: source?.link,
+        shared: source?.isShared ?? false,
       );
 
       if (!mounted) return;
@@ -1306,13 +1307,38 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
     }
   }
 
-  Future<bool> _saveBook(
-      Book book, String title, File? cover, String? link) async {
+  /// Own copies or the club's file, and the link. Saved at once.
+  Future<void> _changeSource(Book book, BookAccess access) async {
+    final source = await Navigator.push<BookSource>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BookSourcePage(
+          shared: access.shared,
+          link: access.link ?? '',
+          buttonLabel: 'Save',
+        ),
+      ),
+    );
+    if (source == null || !mounted || !await _online()) return;
+    try {
+      await BookclubBookService().setSource(book.id!, source.link);
+      await _loadAccess(book.id!);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Saved.')));
+    } catch (e) {
+      debugPrint('BOOK SOURCE ERROR: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Couldn\'t save that. Please try again.')));
+    }
+  }
+
+  Future<bool> _saveBook(Book book, String title, File? cover) async {
     if (!await _online()) return false;
     try {
       await BookclubBookService()
-          .updateBook(
-              book: book, title: title, cover: cover, copyUrl: link);
+          .updateBook(book: book, title: title, cover: cover);
       await loadCurrentBook();
       if (!mounted) return true;
       bookclubWasUpdated = true;
@@ -1519,9 +1545,16 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
               child: CurrentBookEditor(
                 key: ValueKey(book.id),
                 book: book,
-                link: _access?.ownCopies == true ? _access!.link ?? '' : null,
-                onSave: (title, cover, link) =>
-                    _saveBook(book, title, cover, link),
+                source: switch (_access) {
+                  BookAccess(ownCopies: true) =>
+                    'Everyone adds their own copy. Change the link, or share the file if it\'s a free book.',
+                  // a book from before own copies can only stay shared
+                  BookAccess(shared: true, canCheck: true) =>
+                    'Your file is shared with the bookclub, because it\'s a free book.',
+                  _ => null,
+                },
+                onSource: () => _changeSource(book, _access!),
+                onSave: (title, cover) => _saveBook(book, title, cover),
                 onCancel: _closeEditor,
                 onChanged: (changed) => _bookEdits = changed,
                 onFinish: () => _finishBook(book),
