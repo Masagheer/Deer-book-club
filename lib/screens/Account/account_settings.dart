@@ -1,3 +1,4 @@
+import 'package:deer_bookclub_app/widgets/popups/app_feedback.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/popups/account_switch_sheet.dart';
 import 'package:flutter/material.dart';
@@ -9,10 +10,12 @@ import 'report_an_issue.dart';
 import 'account_settings_pages.dart';
 import 'blocked_people_page.dart';
 import 'appearance_page.dart';
+import 'app_stats_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/forget_password_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/privacy_policy_sheet.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/goodreads/goodreads_flow.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dart';
+import 'package:deer_bookclub_app/services/app_stats.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
@@ -38,6 +41,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
   Map<String, dynamic>? _profile;
   bool _failed = false;
   bool _deleting = false;
+  bool _ownsApp = false;
 
   User? get _user => Supabase.instance.client.auth.currentUser;
 
@@ -45,6 +49,9 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
   void initState() {
     super.initState();
     _load();
+    AppStats.canSee().then((yes) {
+      if (yes && mounted) setState(() => _ownsApp = true);
+    });
   }
 
   /// What is saved on the phone first, then the latest from the server.
@@ -149,6 +156,18 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
         line: ((p['bio'] as String?) ?? '').trim(),
         onTap: () => _open(ProfileSettingsPage(profile: p)),
       ),
+      if (_ownsApp)
+        SettingsGroup(
+          title: 'Deer Bookclub team',
+          children: [
+            SettingsRow(
+              icon: Icons.insights_rounded,
+              title: 'App stats',
+              description: 'Who keeps using the app, and what goes wrong in it',
+              onTap: () => _open(const AppStatsPage()),
+            ),
+          ],
+        ),
       SettingsGroup(
         title: 'Your profile',
         children: [
@@ -252,6 +271,12 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
       SettingsGroup(
         title: 'Help',
         children: [
+          SettingsRow(
+            icon: Icons.star_border_rounded,
+            title: 'Rate the app',
+            description: 'Tell us what you like, and what could be better',
+            onTap: () => showAppFeedback(context),
+          ),
           SettingsRow(
             icon: Icons.flag_outlined,
             title: 'Report an issue',

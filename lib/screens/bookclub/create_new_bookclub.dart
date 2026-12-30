@@ -127,13 +127,13 @@ class _CreateNewBookclubState extends State<CreateNewBookclubPage> {
 
       return true;
     } on PostgrestException catch (error) {
-      print('Failed to create bookclub: ${error.message}');
+      debugPrint('CREATE BOOKCLUB ERROR: ${error.message}');
       return false;
     } on StorageException catch (error) {
-      print('Failed to upload bookclub image: ${error.message}');
+      debugPrint('CREATE BOOKCLUB IMAGE ERROR: ${error.message}');
       return false;
     } catch (error) {
-      print('Failed to create bookclub: $error');
+      debugPrint('CREATE BOOKCLUB ERROR: $error');
       return false;
     }
   }

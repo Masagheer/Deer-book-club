@@ -38,7 +38,7 @@ class _CheckResetPasswordPageState extends State<CheckResetPasswordPage> {
         }
       },
       onError: (error, stackTrace) {
-        print("RESET AUTH ERROR: $error");
+        debugPrint("RESET AUTH ERROR: $error");
       },
     );
   }

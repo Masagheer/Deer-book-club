@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 import 'package:deer_bookclub_app/services/account_switcher.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
+import 'package:deer_bookclub_app/services/app_usage.dart';
 import 'package:deer_bookclub_app/widgets/theme/theme_snap.dart';
 import 'package:deer_bookclub_app/services/goodreads/goodreads_import_announcer.dart';
 
@@ -24,6 +25,7 @@ StreamSubscription<Uri>? _linkSub;
 Future<void> main() async {
   // enable immersive mode - app takes full screen so no android navbar etc.
   WidgetsFlutterBinding.ensureInitialized();
+  AppUsage.instance.watchErrors();
 
   // connect to supabase database
   const supabaseUrl = 'https://jilzlknrrtipfxkxijqg.supabase.co';
@@ -40,6 +42,7 @@ Future<void> main() async {
   // remembers signed-in accounts (must come after initialize)
   await AccountSwitcher.instance.init(url: supabaseUrl, anonKey: supabaseKey);
   await theme;
+  unawaited(AppUsage.instance.start());
 
   // restart notifications whenever the account changes.
   // This also runs for a user who is already logged in when the app opens.
@@ -142,7 +145,7 @@ class DeepLinkService {
     _appLinks.getInitialLink().then((u) { if (u != null) _handleUri(u); });
     _subscription = _appLinks.uriLinkStream.listen(
       _handleUri,
-      onError: (error) => print('❌ Deep link error: $error'),
+      onError: (error) => debugPrint('DEEP LINK ERROR: $error'),
     );
   }
 

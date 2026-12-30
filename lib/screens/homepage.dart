@@ -26,6 +26,7 @@ import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/streak_card.dart';
 import 'package:deer_bookclub_app/widgets/year_end/year_end_card.dart';
+import 'package:deer_bookclub_app/widgets/popups/app_feedback.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
 import 'package:deer_bookclub_app/screens/edit_book_page.dart';
@@ -162,7 +163,7 @@ class _HomePageState extends State<HomePage> {
         avatarFilePath = loadedAvatarFilePath;
       });
     } catch (error, stackTrace) {
-      print('HOMEPAGE PROFILE LOAD ERROR: $error');
+      debugPrint('HOMEPAGE PROFILE LOAD ERROR: $error');
       print(stackTrace);
     }
   }
@@ -223,7 +224,7 @@ class _HomePageState extends State<HomePage> {
       print("📚 LOAD BOOKS: books state now = ${books.length}");
 
     } catch (e, stackTrace) {
-      print("❌ LOAD BOOKS ERROR: $e");
+      debugPrint("❌ LOAD BOOKS ERROR: $e");
       print(stackTrace);
 
       if (!mounted) return;
@@ -317,7 +318,7 @@ class _HomePageState extends State<HomePage> {
       print("📚 ADD BOOK: current books = ${books.length}");
 
     } catch (e, stackTrace) {
-      print("❌ ADD BOOK ERROR: $e");
+      debugPrint("❌ ADD BOOK ERROR: $e");
       print(stackTrace);
     }
   }
@@ -484,6 +485,7 @@ class _HomePageState extends State<HomePage> {
                         else ...[
                           const YearEndCards(
                               padding: EdgeInsets.only(bottom: 14)),
+                          const AppFeedbackCard(),
                           if (isLoadingBooks)
                             const Center(child: CircularProgressIndicator())
                           else if (books.isEmpty) ...[
