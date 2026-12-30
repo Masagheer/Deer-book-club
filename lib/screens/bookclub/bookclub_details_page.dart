@@ -1480,21 +1480,27 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       bottomInset: _bottomInset,
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.only(top: 22),
+          padding: const EdgeInsets.fromLTRB(kClubSide, 22, kClubSide, 30),
           sliver: SliverToBoxAdapter(
-            child: ClubSection(
-              title: 'Reading now',
-              action: canEdit ? 'Edit' : null,
-              onAction: () => _setEditing(true),
-              child: Center(
-                child: CurrentBookView(
-                  book: book,
-                  me: members.where((m) => m.userId == _myId).firstOrNull,
-                  mine: mine,
-                  onRead: () => _read(book),
-                  onHold: canEdit ? () => _setEditing(true) : null,
+            child: Stack(
+              children: [
+                Center(
+                  child: CurrentBookView(
+                    book: book,
+                    me: members.where((m) => m.userId == _myId).firstOrNull,
+                    mine: mine,
+                    onRead: () => _read(book),
+                    onHold: canEdit ? () => _setEditing(true) : null,
+                  ),
                 ),
-              ),
+                // beside the cover
+                if (canEdit)
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: SectionLink('Edit', () => _setEditing(true)),
+                  ),
+              ],
             ),
           ),
         ),

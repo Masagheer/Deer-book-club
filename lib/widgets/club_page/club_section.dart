@@ -43,18 +43,7 @@ class ClubSection extends StatelessWidget {
                       Text(title, style: GoogleFonts.breeSerif(fontSize: 19)),
                 ),
                 if (action != null)
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onAction,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 0, 8),
-                      child: Text(action!,
-                          style: GoogleFonts.figtree(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: kBrandPink)),
-                    ),
-                  ),
+                  SectionLink(action!, onAction),
               ],
             ),
           ),
@@ -64,6 +53,27 @@ class ClubSection extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The pink link in the top right of a part, such as Edit.
+class SectionLink extends StatelessWidget {
+  final String text;
+  final VoidCallback? onTap;
+  const SectionLink(this.text, this.onTap, {super.key});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 0, 8),
+          child: Text(text,
+              style: GoogleFonts.figtree(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: kBrandPink)),
+        ),
+      );
 }
 
 /// A step that ends something (leave, DNF): what it does in small grey text,
