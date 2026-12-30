@@ -11,6 +11,7 @@ import 'comment_models.dart';
 import 'comment_service.dart';
 import 'giphy_service.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/Fields/app_search_bar.dart';
 
 /// A picture waiting to be sent with a comment.
 class PendingMedia {
@@ -246,13 +247,14 @@ class _GiphySheetState extends State<_GiphySheet> {
     });
     try {
       final list = await GiphyService.load(q);
-      if (!mounted) return;
+      // The text changed while this was loading, so these are old results.
+      if (!mounted || q != _search.text) return;
       setState(() {
         _items = list;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || q != _search.text) return;
       setState(() {
         _loading = false;
         _error = 'Could not load GIFs. Check your connection.';
@@ -278,31 +280,22 @@ class _GiphySheetState extends State<_GiphySheet> {
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Container(
-                height: 44,
-                decoration: BoxDecoration(
-                  color: p.text.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: TextField(
-                  controller: _search,
-                  cursorColor: ReaderConfig.accent,
-                  style: GoogleFonts.figtree(fontSize: 15, color: p.text),
-                  onChanged: (v) {
-                    _debounce?.cancel();
-                    _debounce = Timer(
-                      const Duration(milliseconds: 400),
-                      () => _run(v),
-                    );
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'Search GIFs',
-                    hintStyle: GoogleFonts.figtree(color: p.muted),
-                    prefixIcon: Icon(Icons.search, color: p.muted),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                ),
+              child: AppSearchBar(
+                controller: _search,
+                placeholder: 'Search GIFs',
+                textColor: p.text,
+                hintColor: p.muted,
+                onChanged: (v) {
+                  _debounce?.cancel();
+                  _debounce = Timer(
+                    const Duration(milliseconds: 400),
+                    () => _run(v),
+                  );
+                },
+                onSubmitted: (v) {
+                  _debounce?.cancel();
+                  _run(v);
+                },
               ),
             ),
             Expanded(child: _body(p)),
