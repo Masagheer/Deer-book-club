@@ -7,8 +7,10 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'contact_us_page.dart';
 import 'report_an_issue.dart';
 import 'account_settings_pages.dart';
+import 'blocked_people_page.dart';
 import 'appearance_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/forget_password_page.dart';
+import 'package:deer_bookclub_app/screens/Auth/privacy_policy_sheet.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/goodreads/goodreads_flow.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
@@ -227,6 +229,23 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
                 ? 'Leave this account on this phone'
                 : 'Signed in as $email',
             onTap: () => logOutAndContinue(context),
+          ),
+        ],
+      ),
+      SettingsGroup(
+        title: 'Safety and privacy',
+        children: [
+          SettingsRow(
+            icon: Icons.block_rounded,
+            title: 'Blocked people',
+            description: 'See who you blocked, and unblock them',
+            onTap: () => _open(const BlockedPeoplePage()),
+          ),
+          SettingsRow(
+            icon: Icons.shield_outlined,
+            title: 'Community rules and privacy policy',
+            description: 'What is allowed here, and what we do with your data',
+            onTap: () => showPrivacyPolicySheet(context, readOnly: true),
           ),
         ],
       ),

@@ -11,6 +11,8 @@ import 'package:deer_bookclub_app/services/profile_service.dart';
 import 'package:deer_bookclub_app/services/code_cooldown.dart';
 import 'auth_widgets.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
+import 'package:deer_bookclub_app/services/safety_service.dart';
+import 'package:deer_bookclub_app/services/auth_social_service.dart';
 import 'forget_password_page.dart';
 import 'privacy_policy_sheet.dart';
 import 'verify_email_page.dart';
@@ -426,6 +428,12 @@ class _AuthPageState extends State<AuthPage>
     FocusScope.of(context).unfocus();
     if (!_validateRegister()) return;
 
+    // Nobody can post before they've agreed to the rules.
+    if (!_agreedToTerms) {
+      if (await showPrivacyPolicySheet(context) != true || !mounted) return;
+      _agreedToTerms = true;
+    }
+
     setState(() => _loading = true);
     final username = _usernameCtrl.text.trim();
     final email = _emailCtrl.text.trim();
@@ -453,7 +461,7 @@ class _AuthPageState extends State<AuthPage>
       final response = await _db.auth.signUp(
         email: email,
         password: _passwordCtrl.text,
-        data: {'username': username},
+        data: {'username': username, ...SafetyService.termsAccepted},
       );
 
       // Already-registered emails come back with no identities and no code sent.
@@ -503,6 +511,8 @@ class _AuthPageState extends State<AuthPage>
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  bool _agreedToTerms = false;
 
   void _comingSoon(String provider) => _snack('$provider sign-in is coming soon');
 
@@ -884,34 +894,41 @@ class _AuthPageState extends State<AuthPage>
                                 show: showExtras,
                                 child: Column(
                                   children: [
-                                    SizedBox(height: g(18)),
-                                    _orDivider(),
-                                    SizedBox(height: g(14)),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: SocialAuthButton(
-                                            icon: const GoogleGMark(),
-                                            label: 'Google',
-                                            height: controlH,
-                                            onPressed: () =>
-                                                _comingSoon('Google'),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: SocialAuthButton(
-                                            icon: Icon(Icons.apple,
-                                                size: 24,
-                                                color: context.colors.text),
-                                            label: 'Apple',
-                                            height: controlH,
-                                            onPressed: () =>
-                                                _comingSoon('Apple'),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                    if (kGoogleSignInReady ||
+                                        kAppleSignInReady) ...[
+                                      SizedBox(height: g(18)),
+                                      _orDivider(),
+                                      SizedBox(height: g(14)),
+                                      Row(
+                                        children: [
+                                          if (kGoogleSignInReady)
+                                            Expanded(
+                                              child: SocialAuthButton(
+                                                icon: const GoogleGMark(),
+                                                label: 'Google',
+                                                height: controlH,
+                                                onPressed: () =>
+                                                    _comingSoon('Google'),
+                                              ),
+                                            ),
+                                          if (kGoogleSignInReady &&
+                                              kAppleSignInReady)
+                                            const SizedBox(width: 12),
+                                          if (kAppleSignInReady)
+                                            Expanded(
+                                              child: SocialAuthButton(
+                                                icon: Icon(Icons.apple,
+                                                    size: 24,
+                                                    color: context.colors.text),
+                                                label: 'Apple',
+                                                height: controlH,
+                                                onPressed: () =>
+                                                    _comingSoon('Apple'),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
                                     SizedBox(height: g(6)),
                                     // Whole line is a 44px-high tap target.
                                     Center(
@@ -927,7 +944,7 @@ class _AuthPageState extends State<AuthPage>
                                             children: [
                                               const TextSpan(
                                                 text:
-                                                    'By continuing you agree to our ',
+                                                    'By continuing you agree to our Community Rules and ',
                                               ),
                                               TextSpan(
                                                 text: 'Privacy Policy',

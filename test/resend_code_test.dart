@@ -186,6 +186,12 @@ void main() {
     for (var i = 0; i < 2; i++) {
       await t.testTextInput.receiveAction(TextInputAction.done);
       await settle(t);
+      if (i == 0) {
+        // the community rules come first, and only once
+        expect(sent('signup'), 0);
+        await t.tap(find.text('I agree'));
+        await settle(t);
+      }
       expect(find.byType(VerifyEmailPage), findsOneWidget);
       expect(sent('signup'), 1);
       await t.tap(find.text('Go Back'));

@@ -12,6 +12,8 @@ import '../reader_config.dart';
 import 'comment_media_picker.dart';
 import 'comment_models.dart';
 import 'comment_service.dart';
+import 'package:deer_bookclub_app/services/safety_service.dart';
+import 'package:deer_bookclub_app/widgets/popups/report_sheet.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
 
 
@@ -88,7 +90,12 @@ class _CommentSheetState extends State<_CommentSheet> {
     super.initState();
     _thread = widget.thread;
     if (widget.offline != null) {
-      _comments = widget.offline!;
+      // a saved copy can hold comments from someone blocked since
+      final blocked = SafetyService.blockedIds.value;
+      _comments = [
+        for (final c in widget.offline!)
+          if (!blocked.contains(c.userId)) c,
+      ];
       _loading = false;
     } else if (_thread != null) {
       _loading = true;
@@ -232,7 +239,9 @@ class _CommentSheetState extends State<_CommentSheet> {
         final msg = e.toString();
         setState(() => _error = msg.contains('too big')
             ? 'That file is too big (max 8 MB).'
-            : 'Could not send. Check your connection.');
+            : SafetyService.isBlockedWords(e)
+                ? SafetyService.blockedWordsMessage
+                : 'Could not send. Check your connection.');
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -294,6 +303,17 @@ class _CommentSheetState extends State<_CommentSheet> {
       debugPrint('DELETE ERROR: $e');
       if (mounted) setState(() => _error = 'Could not delete.');
     }
+  }
+
+  Future<void> _reportOrBlock(ReaderComment c) async {
+    final blocked = await showSafetyMenu(
+      context,
+      kind: ReportKind.comment,
+      id: c.id,
+      userId: c.userId,
+      username: c.name,
+    );
+    if (blocked && mounted) await _load();
   }
 
   void _reply(ReaderComment c) {
@@ -484,9 +504,11 @@ class _CommentSheetState extends State<_CommentSheet> {
       );
     }
 
-    // top-level comments, each followed by its replies
+    // top-level comments, each followed by its replies. A reply whose comment
+    // is hidden (its writer is blocked) stands on its own.
     final rows = <({ReaderComment c, bool reply})>[];
-    for (final top in _comments.where((c) => c.parentId == null)) {
+    final ids = {for (final c in _comments) c.id};
+    for (final top in _comments.where((c) => !ids.contains(c.parentId))) {
       rows.add((c: top, reply: false));
       for (final r in _comments.where((c) => c.parentId == top.id)) {
         rows.add((c: r, reply: true));
@@ -667,6 +689,13 @@ class _CommentSheetState extends State<_CommentSheet> {
                         icon: Icon(Icons.delete_outline,
                             size: 18, color: p.muted),
                         onPressed: () => _delete(c),
+                      ),
+                    if (!mine && !widget.readOnly && c.userId.isNotEmpty)
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        tooltip: 'Report or block',
+                        icon: Icon(Icons.more_horiz, size: 20, color: p.muted),
+                        onPressed: () => _reportOrBlock(c),
                       ),
                     InkWell(
                       onTap: widget.readOnly ? null : () => _toggleLike(c),

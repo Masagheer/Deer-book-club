@@ -1,4 +1,4 @@
-package com.example.deer_bookclub_app
+package com.deerbookclub.app
 
 import android.app.UiModeManager
 import android.content.Context
