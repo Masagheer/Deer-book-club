@@ -4,7 +4,7 @@ import 'package:deer_bookclub_app/models/goodreads_book.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_service.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/goodreads_link_field.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
@@ -147,7 +147,7 @@ class _GoodreadsProfilePageState extends State<GoodreadsProfilePage>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        AnimatedGradientButton(
+                        GradientButton(
                           label: 'Save and finish',
                           loading: _busy,
                           enabled: _urlCtrl.text.trim().isNotEmpty,
@@ -283,7 +283,7 @@ class _ProfileHelpSheet extends StatelessWidget {
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(22, 8, 22, 12 + bottom),
-            child: AnimatedGradientButton(
+            child: GradientButton(
               label: 'Got it',
               onPressed: () => Navigator.of(context).pop(),
             ),

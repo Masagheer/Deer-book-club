@@ -22,6 +22,7 @@ import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_group.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_list_page.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The list of everything that can be changed about a club. Each row shows what
@@ -558,29 +559,9 @@ class _ManageMembersState extends State<ManageMembersPage> {
                   ),
                   const SizedBox(height: 28),
 
-                  // Remove (gradient, same look as your other buttons)
-                  GestureDetector(
-                    onTap: () => Navigator.pop(sheetContext, true),
-                    child: Container(
-                      width: double.infinity,
-                      height: 54,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFE74265), Color(0xFFF7D7DE)],
-                          stops: [0.45, 1.0],
-                        ),
-                      ),
-                      child: Text(
-                        'Remove member',
-                        style: GoogleFonts.figtree(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
+                  GradientButton(
+                    label: 'Remove member',
+                    onPressed: () => Navigator.pop(sheetContext, true),
                   ),
                   const SizedBox(height: 8),
 

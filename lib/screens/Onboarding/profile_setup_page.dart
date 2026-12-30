@@ -11,7 +11,7 @@ import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
 import 'package:deer_bookclub_app/widgets/animations/reveal.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
 import 'package:deer_bookclub_app/widgets/avatars/profile_avatar_editor.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gender_selector.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
@@ -165,7 +165,8 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
                 final avatarSize = (150 * k).clamp(96.0, 150.0).toDouble();
                 final chipH = (44 * k).clamp(40.0, 44.0).toDouble();
                 final bioH = (96 * k).clamp(72.0, 100.0).toDouble();
-                final btnH = (50 * k).clamp(44.0, 50.0).toDouble();
+                // the button never shrinks, so the gap above it gives the room
+                final btnGap = g(14) - math.min((1 - k) * 50, 6);
 
                 // Fixed-height column (= screen height) so Spacer works and the
                 // bottom buttons keep their breathing room. It only scrolls
@@ -244,15 +245,14 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
                             ),
 
                             const Spacer(),
-                            SizedBox(height: g(14)),
+                            SizedBox(height: btnGap),
 
                             _enter(
                               0.50,
                               0.90,
-                              AnimatedGradientButton(
+                              GradientButton(
                                 label: 'Continue',
                                 loading: _busy,
-                                height: btnH,
                                 onPressed: _continue,
                               ),
                             ),

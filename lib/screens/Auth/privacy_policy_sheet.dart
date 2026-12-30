@@ -174,7 +174,7 @@ class _PrivacyPolicySheetState extends State<_PrivacyPolicySheet> {
                   stops: const [0, 0.4],
                 ),
               ),
-              child: AnimatedGradientButton(
+              child: GradientButton(
                 label: 'I agree',
                 onPressed: () => Navigator.of(context).pop(true),
               ),

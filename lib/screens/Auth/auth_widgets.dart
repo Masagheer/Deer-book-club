@@ -11,7 +11,7 @@ import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 export 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 export 'package:deer_bookclub_app/widgets/animations/reveal.dart';
 export 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
-export 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+export 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 
 /// Kept for existing callers; see topLeftStackLayout in reveal.dart.
 Widget authTopLeftLayout(Widget? current, List<Widget> previous) =>

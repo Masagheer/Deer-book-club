@@ -5,7 +5,7 @@ import 'package:deer_bookclub_app/screens/Auth/auth_widgets.dart'; // SocialAuth
 import 'package:deer_bookclub_app/services/goodreads/goodreads_import_controller.dart';
 import 'package:deer_bookclub_app/services/goodreads/goodreads_picker.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
@@ -169,7 +169,7 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
           ),
           const SizedBox(height: 14),
           _stepLabel(2, 'Upload the file you downloaded'),
-          AnimatedGradientButton(
+          GradientButton(
             label: 'Upload Goodreads CSV',
             loading: _picking,
             onPressed: _pickCsv,
@@ -201,9 +201,8 @@ class _GoodreadsIntroPageState extends State<GoodreadsIntroPage>
                       fontSize: 13.5, color: context.colors.textSoft),
                 ),
                 const SizedBox(height: 12),
-                AnimatedGradientButton(
+                GradientButton(
                   label: 'Review your books',
-                  height: 46,
                   onPressed: () => Navigator.push(
                       context, SlideRoute(page: GoodreadsShelfPage(onboarding: widget.onboarding))),
                 ),
