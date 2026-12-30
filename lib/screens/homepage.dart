@@ -26,6 +26,7 @@ import 'package:deer_bookclub_app/widgets/cards/book_thumbnail.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
+import 'package:deer_bookclub_app/services/phone_paths.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:deer_bookclub_app/widgets/cards/streak_card.dart';
 import 'package:deer_bookclub_app/widgets/year_end/year_end_card.dart';
@@ -352,9 +353,18 @@ class _HomePageState extends State<HomePage> {
       "${savedBooks.length} entries",
     );
 
-    final books = savedBooks
-        .map((bookJson) => Book.fromJson(jsonDecode(bookJson)))
-        .toList();
+    // an update can move the app's folder on iPhones (see phone_paths.dart)
+    final base = (await getApplicationDocumentsDirectory()).path;
+    final books = savedBooks.map((bookJson) {
+      final book = Book.fromJson(jsonDecode(bookJson));
+      final cover = book.coverPath;
+      return book.copyWith(
+        path: movedPath(book.path, base: base, folder: 'deerbooks'),
+        coverPath: cover == null
+            ? null
+            : movedPath(cover, base: base, folder: 'deerbooks'),
+      );
+    }).toList();
 
     print("🟢 METADATA: decoded ${books.length} books");
 

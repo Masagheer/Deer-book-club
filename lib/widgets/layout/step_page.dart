@@ -6,6 +6,7 @@ import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/step_progress_bar.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The layout every full-page step shares: the header (with progress when
@@ -51,8 +52,8 @@ class StepPage extends StatefulWidget {
 
 class _StepPageState extends State<StepPage>
     with SingleTickerProviderStateMixin {
-  /// Height of GoBackHeaderTab, measured from the top of the screen.
-  static const _headerHeight = 107.0;
+  /// Height of GoBackHeaderTab without the room above its buttons.
+  static const _headerHeight = 67.0;
 
   late final AnimationController _intro = AnimationController(
     vsync: this,
@@ -93,7 +94,11 @@ class _StepPageState extends State<StepPage>
     // The header is drawn from the very top of the screen, so phones with a
     // short status bar need more room below it.
     final headerRoom = math.max(
-        kHeaderClear, _headerHeight + 6 - MediaQuery.paddingOf(context).top);
+        kHeaderClear,
+        headerTop(context) +
+            _headerHeight +
+            6 -
+            MediaQuery.paddingOf(context).top);
 
     return PopScope(
       canPop: !widget.busy, // no leaving halfway through a save

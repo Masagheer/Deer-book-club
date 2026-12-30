@@ -79,6 +79,8 @@ class _NoteSheetState extends State<_NoteSheet> {
       // lifts the sheet above the keyboard
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
+        left: false,
+        right: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
           child: Column(

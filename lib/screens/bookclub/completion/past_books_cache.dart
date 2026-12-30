@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:deer_bookclub_app/models/book.dart';
+import 'package:deer_bookclub_app/services/phone_paths.dart';
 
 import 'book_completion_service.dart';
 
@@ -70,7 +71,16 @@ class PastBooksCache {
     try {
       final f = File('${(await _dir(clubId)).path}/shelf.json');
       if (!await f.exists()) return [];
-      return (jsonDecode(await f.readAsString()) as List).cast<Map>();
+      final rows = (jsonDecode(await f.readAsString()) as List).cast<Map>();
+      // an update can move the app's folder on iPhones (see phone_paths.dart)
+      final base = (await getApplicationSupportDirectory()).path;
+      for (final m in rows) {
+        final cover = m['coverPath'] as String?;
+        if (cover != null) {
+          m['coverPath'] = movedPath(cover, base: base, folder: 'past_books');
+        }
+      }
+      return rows;
     } catch (e) {
       debugPrint('PAST BOOKS CACHE READ ERROR: $e');
       return [];

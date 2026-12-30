@@ -10,6 +10,7 @@ import 'package:deer_bookclub_app/services/account_switcher.dart';
 import 'package:deer_bookclub_app/widgets/avatars/hold_to_switch.dart';
 import 'package:deer_bookclub_app/widgets/headers/unread_dot.dart';
 import 'package:deer_bookclub_app/widgets/popups/account_switch_sheet.dart';
+import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class MainHeaderTab extends StatelessWidget{
@@ -41,7 +42,7 @@ class MainHeaderTab extends StatelessWidget{
           ),
           child: Container(
             child: Padding(
-              padding: EdgeInsets.only(left: 30, right: 30, top: 40, bottom: 10,),
+              padding: EdgeInsets.only(left: 30, right: 30, top: headerTop(context), bottom: 10,),
               child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [

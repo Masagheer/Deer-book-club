@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/models/year_end.dart';
 import 'package:deer_bookclub_app/screens/year_end/recap/recap_look.dart';
 import 'package:deer_bookclub_app/screens/year_end/recap/recap_slides.dart';
 import 'package:deer_bookclub_app/screens/year_end/recap/recap_story.dart';
+import 'package:deer_bookclub_app/services/share_origin.dart';
 import 'package:deer_bookclub_app/services/year_end_live.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart' show showNote;
 import 'package:deer_bookclub_app/widgets/year_end/avatar_pile.dart';
@@ -146,12 +147,14 @@ class _RecapPlayerState extends State<RecapPlayer>
     try {
       final box =
           _picture.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final origin = shareOrigin(context);
       final image = await box.toImage(pixelRatio: 3);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       await Share.shareXFiles(
         [XFile.fromData(bytes!.buffer.asUint8List(), mimeType: 'image/png')],
         fileNameOverrides: ['our-${widget.round.year}-in-books.png'],
+        sharePositionOrigin: origin,
       );
     } catch (e) {
       debugPrint('SHARE RECAP ERROR: $e');
