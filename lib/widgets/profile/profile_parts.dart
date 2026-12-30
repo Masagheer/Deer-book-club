@@ -125,6 +125,23 @@ class ProfileTabsDelegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(
       BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return _TabRow(tabs, items);
+  }
+
+  @override
+  bool shouldRebuild(covariant ProfileTabsDelegate old) =>
+      old.tabs != tabs || old.items != items;
+}
+
+/// Its own widget, so it follows light and dark mode by itself. A pinned row
+/// is otherwise only drawn again when the page scrolls.
+class _TabRow extends StatelessWidget {
+  final TabController tabs;
+  final List<({IconData icon, double size, String name})> items;
+  const _TabRow(this.tabs, this.items);
+
+  @override
+  Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: context.colors.page,
@@ -146,8 +163,4 @@ class ProfileTabsDelegate extends SliverPersistentHeaderDelegate {
       ),
     );
   }
-
-  @override
-  bool shouldRebuild(covariant ProfileTabsDelegate old) =>
-      old.tabs != tabs || old.items != items;
 }
