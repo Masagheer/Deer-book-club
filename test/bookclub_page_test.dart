@@ -178,7 +178,7 @@ void main() {
     await t.binding.handlePopRoute();
     await settle(t);
     expect(find.byType(CurrentBookEditor), findsNothing);
-    expect(find.text('Reading now'), findsOneWidget);
+    expect(find.text('Continue Reading'), findsOneWidget);
   });
 
   clubTest('no book yet: only admins can upload one', (t) async {
