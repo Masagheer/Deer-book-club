@@ -19,6 +19,7 @@ import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dart';
 import 'package:deer_bookclub_app/services/app_stats.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
+import 'package:deer_bookclub_app/services/auth_social_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
@@ -108,13 +109,18 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
     _deleting = true;
     try {
       // The Edge Function deletes the user on the server.
-      await Supabase.instance.client.functions.invoke('delete-account');
+      final appleCode = await SocialAuthService.appleCodeForDeletion();
+      await Supabase.instance.client.functions.invoke('delete-account',
+          body: {if (appleCode != null) 'apple_code': appleCode});
       debugPrint('Account deleted on the server');
 
       if (!mounted) return;
       // Forget the deleted account on this phone, then move to another saved
       // profile (or the login page when there isn't one).
       await logOutAndContinue(context);
+    } on SocialSignInCancelled {
+      // they closed Apple's window: keep the account
+      if (mounted) Navigator.of(context).maybePop();
     } on FunctionException catch (e) {
       debugPrint('DELETE ACCOUNT FAILED: status=${e.status} details=${e.details}');
       final d = e.details;
@@ -160,6 +166,9 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
 
   List<Widget> _content(Map<String, dynamic> p) {
     final email = _user?.email ?? '';
+    // an account from before Google and Apple sign-in may not list its methods
+    final methods = SocialAuthService.signInMethods;
+    final hasPassword = methods.isEmpty || methods.contains('email');
     final interests = ((p['interests'] as List?) ?? const []).length;
     final linked = ((p['goodreads_url'] as String?) ?? '').trim().isNotEmpty;
     return [
@@ -256,8 +265,10 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
           if (email.isNotEmpty)
             SettingsRow(
               icon: Icons.lock_outline_rounded,
-              title: 'Change password',
-              description: 'We email you a code first, to make sure it\'s you',
+              title: hasPassword ? 'Change password' : 'Set a password',
+              description: hasPassword
+                  ? 'We email you a code first, to make sure it\'s you'
+                  : 'So you can also log in with your email',
               onTap: () => _open(ForgetPassword(email: email)),
             ),
           SettingsRow(
