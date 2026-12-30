@@ -6,6 +6,13 @@ import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart'
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
 
+/// Thrown by onSave to show [message] instead of the usual one, or nothing
+/// when the page itself already says what is wrong.
+class SettingsProblem implements Exception {
+  final String? message;
+  const SettingsProblem([this.message]);
+}
+
 /// A settings page that looks like an onboarding step, with a Save button that
 /// wakes up once something changed. Closes with true after saving, and asks
 /// before throwing away changes that were not saved.
@@ -47,11 +54,14 @@ class _SettingsFormPageState extends State<SettingsFormPage> {
     } catch (e) {
       debugPrint('SETTINGS SAVE ERROR: $e');
       if (!mounted) return;
-      showNote(
-          context,
-          e is PostgrestException && e.message.contains('blocked_words')
-              ? 'Some of those words aren\'t allowed. Please change them.'
-              : 'Couldn\'t save that. Please try again.');
+      final note = switch (e) {
+        SettingsProblem(:final message) => message,
+        PostgrestException(:final message)
+            when message.contains('blocked_words') =>
+          'Some of those words aren\'t allowed. Please change them.',
+        _ => 'Couldn\'t save that. Please try again.',
+      };
+      if (note != null) showNote(context, note);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/goodreads_book.dart';
-import 'package:deer_bookclub_app/screens/Auth/auth_widgets.dart'; // AuthTextField
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_service.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
+import 'package:deer_bookclub_app/widgets/goodreads/goodreads_link_field.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
@@ -34,7 +33,6 @@ class GoodreadsProfilePage extends StatefulWidget {
 class _GoodreadsProfilePageState extends State<GoodreadsProfilePage>
     with SingleTickerProviderStateMixin {
   final _urlCtrl = TextEditingController();
-  final _focus = FocusNode();
   String? _error;
   bool _busy = false;
 
@@ -55,12 +53,10 @@ class _GoodreadsProfilePageState extends State<GoodreadsProfilePage>
   void dispose() {
     _intro.dispose();
     _urlCtrl.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
   String? get _clean => GoodreadsUrl.extract(_urlCtrl.text);
-  bool get _valid => _clean != null;
 
   void _snack(String m) {
     if (!mounted) return;
@@ -69,41 +65,12 @@ class _GoodreadsProfilePageState extends State<GoodreadsProfilePage>
       ..showSnackBar(SnackBar(content: Text(m)));
   }
 
-  void _setText(String t) {
-    _urlCtrl.value = TextEditingValue(
-      text: t,
-      selection: TextSelection.collapsed(offset: t.length),
-    );
-  }
-
-  /// A pasted share message ("Check out my profile on Goodreads! https://...")
-  /// is cut down to just the link, so the user never has to edit it.
-  void _onChanged(String text) {
-    final link = GoodreadsUrl.extract(text);
-    if (link != null && text.contains(RegExp(r'\s')) && text.trim() != link) {
-      _setText(link);
-    }
-    setState(() => _error = null);
-  }
-
-  Future<void> _paste() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = data?.text?.trim() ?? '';
-    if (text.isEmpty) {
-      _snack('Nothing to paste yet. Copy your Goodreads link first.');
-      return;
-    }
-    _setText(GoodreadsUrl.extract(text) ?? text);
-    setState(() => _error = null);
-  }
-
   Future<void> _save() async {
     if (_busy) return;
     FocusScope.of(context).unfocus();
     final link = _clean;
     if (link == null) {
-      setState(() => _error =
-          'That doesn\'t look like a Goodreads profile link. Tap "How do I find my link?" for help.');
+      setState(() => _error = GoodreadsLinkField.invalidMessage);
       return;
     }
     setState(() => _busy = true);
@@ -164,55 +131,11 @@ class _GoodreadsProfilePageState extends State<GoodreadsProfilePage>
                           _enter(
                             0.2,
                             0.6,
-                            TintCard(
-                              plain: true,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  AuthTextField(
-                                    label: 'Goodreads profile link',
-                                    hint: 'Paste your link here',
-                                    controller: _urlCtrl,
-                                    focusNode: _focus,
-                                    keyboardType: TextInputType.url,
-                                    textInputAction: TextInputAction.done,
-                                    verticalPadding: 14,
-                                    errorText: _error,
-                                    success: _valid && _error == null,
-                                    footer: _valid
-                                        ? Row(
-                                            key: const ValueKey('link-ok'),
-                                            children: [
-                                              const Icon(Icons.check_rounded,
-                                                  size: 16,
-                                                  color: kSuccessGreen),
-                                              const SizedBox(width: 6),
-                                              Text('Link looks good',
-                                                  style: GoogleFonts.figtree(
-                                                      fontSize: 12.5,
-                                                      color: kSuccessGreen)),
-                                            ],
-                                          )
-                                        : null,
-                                    onChanged: _onChanged,
-                                    onSubmitted: (_) => _save(),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      TextLink('Paste from clipboard',
-                                          center: false, onTap: _paste),
-                                      TextLink('How do I find my link?',
-                                          center: false,
-                                          onTap: () =>
-                                              showGoodreadsProfileHelpSheet(
-                                                  context)),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                            GoodreadsLinkField(
+                              controller: _urlCtrl,
+                              error: _error,
+                              onChanged: () => setState(() => _error = null),
+                              onSubmitted: _save,
                             ),
                           ),
                         ],

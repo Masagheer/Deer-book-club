@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:deer_bookclub_app/services/profile_service.dart';
 import 'package:deer_bookclub_app/services/code_cooldown.dart';
 import 'auth_widgets.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
@@ -173,16 +174,8 @@ class _AuthPageState extends State<AuthPage>
 
   // ───────────────────────── validation ─────────────────────────
 
-  String? _usernameValidation(String raw) {
-    final u = raw.trim();
-    if (u.isEmpty) return 'Username must not be empty';
-    if (u.length < 3) return 'Username must be at least 3 characters';
-    if (u.length > 20) return 'Username must be 20 characters or less';
-    if (!_usernameRe.hasMatch(u)) {
-      return 'Use only letters, numbers, "." and "_"';
-    }
-    return null;
-  }
+  String? _usernameValidation(String raw) =>
+      ProfileService.validateUsername(raw);
 
   String? _emailValidation(String raw) {
     final e = raw.trim();
