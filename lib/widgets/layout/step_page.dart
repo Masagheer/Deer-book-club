@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
@@ -137,7 +137,7 @@ class _StepPageState extends State<StepPage>
                         child: Column(
                           children: [
                             if (hasButton)
-                              AnimatedGradientButton(
+                              GradientButton(
                                 label: widget.buttonLabel!,
                                 loading: widget.busy,
                                 enabled: widget.onButton != null,

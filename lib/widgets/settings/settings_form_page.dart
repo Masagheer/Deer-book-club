@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:deer_bookclub_app/services/network_guard.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
@@ -117,7 +117,7 @@ Future<bool?> showDiscardSheet(BuildContext context) => showModalBottomSheet<boo
                       height: 1.45,
                       color: context.colors.textSoft)),
               const SizedBox(height: 22),
-              AnimatedGradientButton(
+              GradientButton(
                 label: 'Keep editing',
                 onPressed: () => Navigator.pop(context, false),
               ),

@@ -9,7 +9,7 @@ import 'package:deer_bookclub_app/screens/year_end/year_end_scaffold.dart';
 import 'package:deer_bookclub_app/services/year_end_live.dart';
 import 'package:deer_bookclub_app/services/year_end_service.dart';
 import 'package:deer_bookclub_app/widgets/animations/fade_slide_in.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/year_end/avatar_pile.dart';
 import 'package:deer_bookclub_app/widgets/year_end/book_cover.dart';
@@ -309,7 +309,7 @@ class _YearEndPageState extends State<YearEndPage> {
         'Reconnect to see your club\'s year.',
         icon: Icons.wifi_off_rounded,
         bottom: [
-          AnimatedGradientButton(
+          GradientButton(
             label: 'Try again',
             onPressed: () {
               setState(() => _loading = true);
@@ -363,7 +363,7 @@ class _YearEndPageState extends State<YearEndPage> {
           ),
           children: [_voters(r), _hereNow()],
           bottom: [
-            AnimatedGradientButton(label: 'Start voting', onPressed: _vote),
+            GradientButton(label: 'Start voting', onPressed: _vote),
             _setupLink(r),
           ],
         );
@@ -421,7 +421,7 @@ class _YearEndPageState extends State<YearEndPage> {
           ),
           children: [if (live) _hereNow(), _voters(r)],
           bottom: [
-            AnimatedGradientButton(
+            GradientButton(
               label: live ? 'Join live' : 'Watch the recap',
               enabled: r.recap != null,
               onPressed: _watch,

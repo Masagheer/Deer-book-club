@@ -44,7 +44,6 @@ class MemberResult {
   final DateTime? startedAt;
   final DateTime? finishedAt;
   final int? stars;
-  final String? review;
 
   const MemberResult({
     required this.userId,
@@ -54,7 +53,6 @@ class MemberResult {
     required this.outcome,
     required this.finishedAt,
     required this.stars,
-    required this.review,
     this.startedAt,
   });
 
@@ -205,21 +203,17 @@ class BookCompletionService {
 
   // ---- ratings ----
 
-  static Future<({int stars, String review})?> myRating(String bookId) async {
+  static Future<int?> myRating(String bookId) async {
     final me = myId;
     if (me == null) return null;
     try {
       final row = await _db
           .from('book_ratings')
-          .select('stars, review_text')
+          .select('stars')
           .eq('book_id', bookId)
           .eq('user_id', me)
           .maybeSingle();
-      if (row == null) return null;
-      return (
-        stars: row['stars'] as int,
-        review: (row['review_text'] as String?) ?? '',
-      );
+      return row?['stars'] as int?;
     } catch (e) {
       debugPrint('MY RATING ERROR: $e');
       return null;
@@ -229,16 +223,13 @@ class BookCompletionService {
   static Future<void> saveRating({
     required Book book,
     required int stars,
-    String? review,
   }) async {
-    final text = review?.trim() ?? '';
     await _db.from('book_ratings').upsert(
       {
         'book_id': book.id,
         'bookclub_id': book.bookclubId,
         'user_id': myId,
         'stars': stars,
-        'review_text': text.isEmpty ? null : text,
       },
       onConflict: 'book_id,user_id',
     );
@@ -281,7 +272,7 @@ class BookCompletionService {
     }
     final ratings = List<Map<String, dynamic>>.from(await _db
         .from('book_ratings')
-        .select('user_id, stars, review_text')
+        .select('user_id, stars')
         .eq('book_id', bookId));
 
       final ids = imported
@@ -335,7 +326,6 @@ class BookCompletionService {
         startedAt: _date(p?['started_at']),
         finishedAt: _date(p?['finished_at']),
         stars: ratingBy[id]?['stars'] as int?,
-        review: ratingBy[id]?['review_text'] as String?,
       ));
     }
 

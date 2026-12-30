@@ -8,7 +8,7 @@ import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_cover.dart';
 import 'package:deer_bookclub_app/services/image_crop_service.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_book_tab.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_section.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
@@ -17,6 +17,11 @@ import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 /// the title, then the three ways to end the book.
 class CurrentBookEditor extends StatefulWidget {
   final Book book;
+
+  /// How members get the book, in a few words, and the way to change it. Null
+  /// when there is nothing to choose.
+  final String? source;
+  final VoidCallback? onSource;
 
   /// True when it was saved.
   final Future<bool> Function(String title, File? cover) onSave;
@@ -31,6 +36,8 @@ class CurrentBookEditor extends StatefulWidget {
   const CurrentBookEditor({
     super.key,
     required this.book,
+    this.source,
+    this.onSource,
     required this.onSave,
     required this.onCancel,
     required this.onChanged,
@@ -172,7 +179,7 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
                 errorMessage: _error,
               ),
               const SizedBox(height: 18),
-              AnimatedGradientButton(
+              GradientButton(
                 label: 'Save',
                 loading: _saving,
                 enabled: _changed && _error == null && !_saving,
@@ -181,6 +188,15 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
             ],
           ),
         ),
+        if (widget.source case final source?) ...[
+          _step(
+            Icons.file_copy_outlined,
+            'How members get it',
+            source,
+            () => widget.onSource?.call(),
+          ),
+          const SizedBox(height: 22),
+        ],
         Padding(
           padding: const EdgeInsets.fromLTRB(kClubSide, 0, kClubSide, 4),
           child: Text('Done with this book?',

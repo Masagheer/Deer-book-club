@@ -8,6 +8,8 @@ import 'package:deer_bookclub_app/widgets/Fields/app_search_bar.dart';
 
 import 'book_completion_service.dart';
 import 'open_library_service.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Returns true when a book was added.
@@ -148,28 +150,30 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
     final inForm = _picked != null || _manual;
     return Scaffold(
       backgroundColor: context.colors.page,
-      appBar: AppBar(
-        backgroundColor: context.colors.page,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: context.colors.text),
-        title: Text('Add a past book',
-            style: GoogleFonts.breeSerif(fontSize: 17, color: context.colors.text)),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (inForm) {
-              setState(() {
-                _picked = null;
-                _manual = false;
-              });
-            } else {
-              Navigator.pop(context, false);
-            }
-          },
-        ),
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Padding(
+              padding: EdgeInsets.only(top: GoBackHeaderTab.room(context)),
+              child: inForm ? _form() : _searchView(),
+            ),
+          ),
+          GoBackHeaderTab(
+            pageName: 'Add Past Book',
+            goBackLabel: 'Go Back',
+            onPressed: () {
+              if (inForm) {
+                setState(() {
+                  _picked = null;
+                  _manual = false;
+                });
+              } else {
+                Navigator.pop(context, false);
+              }
+            },
+          ),
+        ],
       ),
-      body: SafeArea(child: inForm ? _form() : _searchView()),
     );
   }
 
@@ -328,24 +332,10 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
             style: GoogleFonts.figtree(fontSize: 12, color: context.colors.textFaint, height: 1.4),
           ),
           const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: pink,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: _saving ? null : _add,
-              child: _saving
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
-                  : const Text('Add to past books'),
-            ),
+          GradientButton(
+            label: 'Add to past books',
+            loading: _saving,
+            onPressed: _add,
           ),
         ],
       ),

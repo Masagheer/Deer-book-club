@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/services/app_feedback.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/widgets/Fields/textarea_field.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
@@ -136,7 +136,7 @@ class _FeedbackSheetState extends State<_FeedbackSheet> {
                           fontSize: 14, color: context.colors.error)),
                 ),
               const SizedBox(height: 16),
-              AnimatedGradientButton(
+              GradientButton(
                 label: _busy ? 'Sending...' : 'Send',
                 onPressed: _send,
               ),

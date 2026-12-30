@@ -63,7 +63,9 @@ const List<LegalSection> kPrivacy = [
   (
     title: '1. What we collect',
     body: 'Your account: email address, username and password. The password is '
-        'stored scrambled, so nobody can read it.\n\n'
+        'stored scrambled, so nobody can read it. If you sign in with Google or '
+        'Apple there is no password: they send us your name and email '
+        'address, and Google also a link to your picture.\n\n'
         'Your profile, if you fill it in: picture, bio, gender, reading '
         'interests, and your Goodreads link and imported books.\n\n'
         'Your bookclubs: the clubs you create or join, book files and covers '
@@ -83,7 +85,7 @@ const List<LegalSection> kPrivacy = [
         'notifications and account emails, keep people safe, and answer you. '
         'We also count how many people keep using the app, and look at its '
         'errors to fix them. We don\'t sell your data. The app shows ads from '
-        'Google, and we don\'t give Google your name, email, comments or '
+        'Google, and those ads never get your name, email, comments or '
         'books.',
   ),
   (

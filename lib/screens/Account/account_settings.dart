@@ -10,14 +10,17 @@ import 'report_an_issue.dart';
 import 'account_settings_pages.dart';
 import 'blocked_people_page.dart';
 import 'appearance_page.dart';
+import 'book_files_page.dart';
 import 'app_stats_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/forget_password_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/privacy_policy_sheet.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/goodreads/goodreads_flow.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dart';
 import 'package:deer_bookclub_app/services/ad_gate.dart';
 import 'package:deer_bookclub_app/services/app_stats.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
+import 'package:deer_bookclub_app/services/auth_social_service.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
@@ -43,6 +46,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
   bool _failed = false;
   bool _deleting = false;
   bool _adChoices = false; // only where the law wants this button
+  OwnCopiesSetting? _bookFiles;
   bool _ownsApp = false;
 
   User? get _user => Supabase.instance.client.auth.currentUser;
@@ -54,9 +58,19 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
     AdGate.canChangeConsent().then((yes) {
       if (yes && mounted) setState(() => _adChoices = true);
     });
+    _loadBookFiles();
     AppStats.canSee().then((yes) {
       if (yes && mounted) setState(() => _ownsApp = true);
     });
+  }
+
+  Future<void> _loadBookFiles() async {
+    try {
+      final setting = await OwnCopiesSetting.load();
+      if (mounted) setState(() => _bookFiles = setting);
+    } catch (e) {
+      debugPrint('BOOK FILES SETTING ERROR: $e'); // the row stays hidden
+    }
   }
 
   /// What is saved on the phone first, then the latest from the server.
@@ -100,13 +114,18 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
     _deleting = true;
     try {
       // The Edge Function deletes the user on the server.
-      await Supabase.instance.client.functions.invoke('delete-account');
+      final appleCode = await SocialAuthService.appleCodeForDeletion();
+      await Supabase.instance.client.functions.invoke('delete-account',
+          body: {if (appleCode != null) 'apple_code': appleCode});
       debugPrint('Account deleted on the server');
 
       if (!mounted) return;
       // Forget the deleted account on this phone, then move to another saved
       // profile (or the login page when there isn't one).
       await logOutAndContinue(context);
+    } on SocialSignInCancelled {
+      // they closed Apple's window: keep the account
+      if (mounted) Navigator.of(context).maybePop();
     } on FunctionException catch (e) {
       debugPrint('DELETE ACCOUNT FAILED: status=${e.status} details=${e.details}');
       final d = e.details;
@@ -152,6 +171,9 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
 
   List<Widget> _content(Map<String, dynamic> p) {
     final email = _user?.email ?? '';
+    // an account from before Google and Apple sign-in may not list its methods
+    final methods = SocialAuthService.signInMethods;
+    final hasPassword = methods.isEmpty || methods.contains('email');
     final interests = ((p['interests'] as List?) ?? const []).length;
     final linked = ((p['goodreads_url'] as String?) ?? '').trim().isNotEmpty;
     return [
@@ -171,6 +193,18 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
               description: 'Who keeps using the app, and what goes wrong in it',
               onTap: () => _open(const AppStatsPage()),
             ),
+            if (_bookFiles case final files? when files.canChange)
+              SettingsRow(
+                icon: Icons.file_copy_outlined,
+                title: 'Book files',
+                description:
+                    'Whether members add their own EPUB. For the whole app, only you see this',
+                value: files.on ? 'Own copies' : 'Shared',
+                onTap: () async {
+                  await _open(BookFilesPage(ownCopies: files.on));
+                  _loadBookFiles();
+                },
+              ),
           ],
         ),
       SettingsGroup(
@@ -236,8 +270,10 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
           if (email.isNotEmpty)
             SettingsRow(
               icon: Icons.lock_outline_rounded,
-              title: 'Change password',
-              description: 'We email you a code first, to make sure it\'s you',
+              title: hasPassword ? 'Change password' : 'Set a password',
+              description: hasPassword
+                  ? 'We email you a code first, to make sure it\'s you'
+                  : 'So you can also log in with your email',
               onTap: () => _open(ForgetPassword(email: email)),
             ),
           SettingsRow(

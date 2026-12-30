@@ -8,7 +8,7 @@ import 'package:deer_bookclub_app/models/year_end.dart';
 import 'package:deer_bookclub_app/screens/year_end/book_search_page.dart';
 import 'package:deer_bookclub_app/screens/year_end/year_end_scaffold.dart';
 import 'package:deer_bookclub_app/services/year_end_service.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart' show showNote;
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
@@ -139,7 +139,7 @@ class _BallotPageState extends State<BallotPage> {
           _Dots(count: n + 1, page: _page),
           const SizedBox(height: 14),
           if (_reviewing)
-            AnimatedGradientButton(
+            GradientButton(
               label: 'Submit vote',
               loading: _sending,
               enabled: _votes.isNotEmpty,
@@ -156,7 +156,7 @@ class _BallotPageState extends State<BallotPage> {
                 YearEndLink('Skip', onTap: _skip),
                 const SizedBox(width: 18),
                 Expanded(
-                  child: AnimatedGradientButton(
+                  child: GradientButton(
                     label: _editing || _page == n - 1 ? 'Review' : 'Next',
                     enabled: _votes.containsKey(_questions[_page].id),
                     onPressed: _next,

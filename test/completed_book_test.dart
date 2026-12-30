@@ -7,6 +7,8 @@ import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/completion_prompts.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_page.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/epub_check.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_copy_service.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_book_tab.dart';
@@ -18,6 +20,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/epub_file.dart';
 import 'support/fake_backend.dart';
 
 const clubId = '00000000-0000-0000-0000-0000000000c1';
@@ -52,6 +55,7 @@ PastBook past({
 String at(int daysAgo) =>
     DateTime.now().toUtc().subtract(Duration(days: daysAgo)).toIso8601String();
 
+final epub = epubFile(prose(chapters: 2));
 const picture = 'https://pics.test/a.png';
 final export = [
   {
@@ -97,6 +101,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     backend.answers.addAll({
       'export_book_comments': export,
+      'my_book_copy': {'access': 'club', 'own_copies': false},
       'bookclub_book_progress': [
         {
           'user_id': myId,
@@ -123,7 +128,7 @@ void main() {
         {'user_id': newcomer, 'joined_at': at(0)},
       ],
       'book_ratings': [
-        {'user_id': layla, 'stars': 5, 'review_text': 'Did not sleep.'},
+        {'user_id': layla, 'stars': 5},
       ],
       'profiles': [
         {'id': myId, 'username': 'Maram', 'avatar_url': 'pfp1'},
@@ -140,7 +145,7 @@ void main() {
 
   void epubOnPhone() => onPhone('$bookId.epub')
     ..createSync(recursive: true)
-    ..writeAsStringSync('PK the book');
+    ..writeAsBytesSync(epub);
 
   Future<int> save({int status = 200}) => http.runWithClient(
     () => SavedCopyService.save(
@@ -192,7 +197,8 @@ void main() {
       expect((await SavedCopyService.listSaved()), hasLength(1));
     });
 
-    test('another member can open a shared copy', () async {
+    test('another member can open shared comments with their own book',
+        () async {
       epubOnPhone();
       await save();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -204,15 +210,37 @@ void main() {
       final zip = File('${home.path}/Misery ab - Deer Bookclub.zip');
       expect(zip.existsSync(), isTrue);
 
+      // the book itself never goes along
+      final names = ZipDecoder()
+          .decodeBytes(zip.readAsBytesSync())
+          .files
+          .map((f) => f.name);
+      expect(names, contains('comments.json'));
+      expect(names, isNot(contains('book.epub')));
+
       await SavedCopyService.delete(bookId);
-      await SavedCopyService.receive(bookId, zip.path);
+      backend.answers['my_book_copy'] = {'access': 'own', 'own_copies': true};
+      await expectLater(
+        SavedCopyService.receive(bookId, zip.path),
+        throwsA(isA<NeedsOwnCopy>()),
+      );
+      final wrong = File('${home.path}/wrong.epub')
+        ..writeAsBytesSync(epubFile(prose(seed: 9)));
+      await expectLater(
+        SavedCopyService.receive(bookId, zip.path, epubPath: wrong.path),
+        throwsA(isA<EpubProblem>()),
+      );
+      expect(await SavedCopyService.isSaved(bookId), isFalse);
+
+      final mine = File('${home.path}/mine.epub')..writeAsBytesSync(epub);
+      await SavedCopyService.receive(bookId, zip.path, epubPath: mine.path);
       final comment = (await SavedCopyService.load(
         bookId,
       ))!.comments['t1']!.single;
       expect(comment.body, 'Run!');
       expect(comment.likedByMe, isFalse); // that like was the sender's
       expect(File(comment.mediaUrl!).readAsStringSync(), 'image');
-      expect(onPhone('$bookId/book.epub').readAsStringSync(), 'PK the book');
+      expect(onPhone('$bookId/book.epub').readAsBytesSync(), epub);
 
       await expectLater(
         SavedCopyService.receive('another-book', zip.path),
@@ -281,8 +309,15 @@ void main() {
     expect(find.text('First to finish'), findsOneWidget);
     expect(find.text('42%'), findsOneWidget);
     expect(find.text('Latecomer'), findsNothing);
-    expect(find.text('Save a copy'), findsOneWidget);
-    expect(find.text('Share with members'), findsNothing);
+    expect(find.text('Save the book and comments'), findsOneWidget);
+    expect(find.text('Share the comments'), findsNothing);
+  });
+
+  testWidgets('past book: with my own copy, only the comments are new', (t) async {
+    backend.answers['my_book_copy'] = {'access': 'own'};
+    await show(t, PastBookPage(past: past()));
+    expect(find.text("Save the club's comments"), findsOneWidget);
+    expect(find.textContaining('the book with'), findsNothing);
   });
 
   testWidgets('past book: a dropped one has no rating, but can be saved', (
@@ -292,14 +327,14 @@ void main() {
     expect(find.textContaining('Dropped '), findsOneWidget);
     expect(find.textContaining('Finished '), findsNothing);
     expect(find.text('Add rating'), findsNothing);
-    expect(find.text('Save a copy'), findsOneWidget);
+    expect(find.text('Save the book and comments'), findsOneWidget);
   });
 
   testWidgets('past book: after the shared copy is gone', (t) async {
     final gone = past(cleaned: true, until: DateTime(2026));
     await show(t, PastBookPage(past: gone));
-    expect(find.text('Save a copy'), findsNothing);
-    expect(find.text('Open a shared copy'), findsOneWidget);
+    expect(find.text('Save the book and comments'), findsNothing);
+    expect(find.text('Open shared comments'), findsOneWidget);
   });
 
   testWidgets('past book: a saved copy can be opened without internet', (
@@ -312,7 +347,7 @@ void main() {
         throw const SocketException('offline');
     await show(t, PastBookPage(past: past()));
     expect(find.text('Open saved copy'), findsOneWidget);
-    expect(find.text('Share with members'), findsOneWidget);
+    expect(find.text('Share the comments'), findsOneWidget);
   });
 
   testWidgets('after a book closes: rating, then the offer to save, once', (
@@ -347,9 +382,10 @@ void main() {
     );
     await wait(t);
     expect(find.textContaining('Add a rating'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing); // stars only
     await t.tap(find.text('Skip'));
     await wait(t);
-    expect(find.text('Save your copy'), findsOneWidget);
+    expect(find.text('Save the book and comments'), findsOneWidget);
     await t.tap(find.text('Skip'));
     await wait(t);
 
@@ -360,7 +396,7 @@ void main() {
     );
     await wait(t);
     expect(find.textContaining('Add a rating'), findsNothing);
-    expect(find.text('Save your copy'), findsNothing);
+    expect(find.text('Save the book and comments'), findsNothing);
   });
 
   testWidgets('no current book: pick another one', (t) async {

@@ -7,7 +7,7 @@ import 'package:deer_bookclub_app/models/club_member.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_cover.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/cards/continue_reading_card.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
@@ -162,6 +162,62 @@ class CurrentBookView extends StatelessWidget {
   }
 }
 
+/// Under the current book when members read their own copies: is mine here?
+class OwnCopyRow extends StatelessWidget {
+  final bool added;
+  final bool needed; // can't read without it
+  final VoidCallback onTap;
+  const OwnCopyRow({
+    super.key,
+    required this.added,
+    required this.needed,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              Icon(
+                added
+                    ? Icons.check_circle_outline_rounded
+                    : Icons.upload_file_rounded,
+                size: 24,
+                color: context.colors.accent,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(added || !needed ? 'Your copy' : 'Add your copy',
+                        style: GoogleFonts.breeSerif(fontSize: 15.5)),
+                    const SizedBox(height: 2),
+                    Text(
+                      added
+                          ? 'You\'re reading your own EPUB. Replace or remove it here.'
+                          : needed
+                              ? 'Everyone reads their own EPUB. See where to get the book.'
+                              : 'You\'re reading the file you added. Members add their own.',
+                      style: GoogleFonts.figtree(
+                          fontSize: 13,
+                          height: 1.35,
+                          color: context.colors.textHint),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.chevron_right_rounded, color: context.colors.inkLine),
+            ],
+          ),
+        ),
+      );
+}
+
 /// Shown while the club has no book. Owner and admins can upload one.
 class NoCurrentBook extends StatelessWidget {
   final bool uploading;
@@ -216,7 +272,7 @@ class NoCurrentBook extends StatelessWidget {
           ),
           if (upload != null && !uploading) ...[
             const SizedBox(height: 18),
-            AnimatedGradientButton(label: 'Upload a book', onPressed: upload),
+            GradientButton(label: 'Upload a book', onPressed: upload),
           ],
         ],
       ),

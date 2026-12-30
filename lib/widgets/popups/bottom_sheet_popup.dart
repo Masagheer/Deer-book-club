@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
@@ -233,7 +233,7 @@ class _SuccessSheetState extends State<_SuccessSheet>
                       parent: _c,
                       start: 0.62,
                       end: 0.95,
-                      child: AnimatedGradientButton(
+                      child: GradientButton(
                         label: widget.buttonText,
                         onPressed: widget.onDone,
                       ),

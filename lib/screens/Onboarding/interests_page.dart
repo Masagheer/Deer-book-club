@@ -5,7 +5,7 @@ import 'package:deer_bookclub_app/models/interest_catalog.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_service.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
-import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
@@ -107,7 +107,6 @@ class _InterestsPageState extends State<InterestsPage>
                 double g(double v) => v * k;
 
                 final chipH = (44 * k).clamp(38.0, 44.0).toDouble();
-                final btnH = (50 * k).clamp(44.0, 50.0).toDouble();
                 final bottomPad = (32 * k).clamp(24.0, 32.0).toDouble();
 
                 return Padding(
@@ -164,10 +163,9 @@ class _InterestsPageState extends State<InterestsPage>
 
                       ValueListenableBuilder<Set<String>>(
                         valueListenable: _selection,
-                        builder: (context, _, __) => AnimatedGradientButton(
+                        builder: (context, _, __) => GradientButton(
                           label: 'Continue',
                           loading: _busy,
-                          height: btnH,
                           enabled: _selection.hasEnough,
                           onPressed: _continue,
                         ),

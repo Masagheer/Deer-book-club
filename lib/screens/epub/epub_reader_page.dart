@@ -16,7 +16,6 @@ import 'reader/models/reader_models.dart';
 import 'reader/models/reader_settings.dart';
 import 'reader/reader_config.dart';
 import 'reader/services/epub_loader.dart';
-import 'reader/services/epub_parser.dart';
 import 'reader/services/paginator.dart';
 import 'reader/widgets/animated_bar.dart';
 import 'reader/widgets/reader_bottom_bar.dart';
@@ -31,6 +30,10 @@ import 'reader/search/search_service.dart';
 import 'reader/comments/comment_models.dart';
 import 'reader/comments/comment_service.dart';
 import 'reader/comments/comment_sheet.dart';
+import 'reader/copies/epub_check.dart';
+import 'reader/copies/own_copies.dart';
+import 'reader/copies/own_copy_page.dart';
+import 'reader/copies/text_map.dart';
 import 'reader/progress/progress_service.dart';
 import 'reader/saved/saved_copy_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
@@ -62,6 +65,31 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   List<ReaderChapter> _chapters = [];
   List<TocNode> _toc = [];
   List<ReaderPage> _pages = [];
+
+  // Comments and progress are shared as positions in the club's text. Here
+  // they are always positions in the copy on this phone.
+  late CopyMap _map;
+
+  CommentThread _toCopy(CommentThread t) {
+    if (_map.isSame) return t;
+    final at = _map.locate(t.start, t.end, t.quote);
+    return CommentThread(
+      id: t.id,
+      start: at.start,
+      end: at.end,
+      quote: t.quote,
+      createdBy: t.createdBy,
+      count: t.count,
+    );
+  }
+
+  double _clubProgress(double mine) => _map.isSame || mine >= 0.999
+      ? mine
+      : _map.toClub((mine * _totalChars).round()) / _map.clubLength;
+
+  double _myProgress(double club) => _map.isSame || club >= 0.999
+      ? club
+      : _map.toCopy((club * _map.clubLength).round()) / _totalChars;
 
   // paging
   PageController? _pageController;
@@ -127,7 +155,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     return 'local_${parts.sublist(parts.length - 2).join('_')}'; // user + file name
   }
 
-  String get _posKey => 'epub_pos_$_bookId';
+  String get _posKey => Places.posKey(_bookId);
 
   // String get _bookId => '${widget.book.id}';
   // String get _posKey => 'epub_pos_${widget.book.id}';
@@ -311,11 +339,12 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   // ----------------------------------------------------------------
 
   Future<void> _loadThreads({int attempt = 0}) async {
-    if (_personal) return;
+    if (_personal || !_parsed) return; // pagination loads them
     if (_saved) {
       _savedData ??= await SavedCopyService.load(_bookId);
       if (!mounted) return;
-      setState(() => _threads = _savedData?.threads ?? []);
+      setState(() =>
+          _threads = [...?_savedData?.threads.map(_toCopy)]);
       _threadsLoaded = true;
       _tryOpenPending();
       return;
@@ -324,7 +353,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       final list = await CommentService.loadThreads(_bookId);
       debugPrint('COMMENT THREADS LOADED: ${list.length}');
       if (!mounted) return;
-      setState(() => _threads = list);
+      setState(() => _threads = [...list.map(_toCopy)]);
       _threadsLoaded = true;
       _tryOpenPending();
     } catch (e) {
@@ -408,7 +437,13 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       bookId: _bookId,
       bookclubId: clubId,
       thread: thread,
-      draft: draft,
+      draft: draft == null
+          ? null
+          : (
+              start: _map.toClub(draft.start),
+              end: math.max(_map.toClub(draft.start) + 1, _map.toClub(draft.end)),
+              quote: draft.quote,
+            ),
       readOnly: _saved,
       offline: _saved && thread != null ? _savedData?.comments[thread.id] : null,
     );
@@ -571,7 +606,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   }
 
     Future<void> _flushProgress() async {
-      if (_saved) return;
+      if (_saved || !_parsed) return; // never opened: nothing was read
       _progressTimer?.cancel();
       final clubId = widget.book.bookclubId;
       if (clubId == null || clubId.isEmpty) return;
@@ -582,7 +617,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
         await ProgressService.save(
           bookId: _bookId,
           bookclubId: clubId,
-          progress: value,
+          progress: _clubProgress(value),
         );
         _uploaded = value;
         if (value >= 0.999) _finishedPending = true; // rating waits until you leave
@@ -753,13 +788,15 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       // ask for the saved place while the book itself is being prepared
       final savedProgress =
           _personal ? Future.value(0.0) : ProgressService.load(_bookId);
-      final bytes = await EpubLoader.load(widget.book);
-      final parsed = await EpubParser.parseInBackground(bytes);
+      final epub = await EpubLoader.load(widget.book);
+      final (parsed, map) = await EpubCheck.open(epub.bytes, epub.club);
+      _map = map;
 
       if (parsed.chapters.isEmpty) {
         throw Exception('This book has no readable text.');
       }
 
+      await Places.enter(_bookId, map);
       final prefs = await SharedPreferences.getInstance();
       _anchorChar = prefs.getInt(_posKey) ?? 0;
       _footerMode =
@@ -771,8 +808,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
         0,
         (sum, c) => sum + c.blocks.fold<int>(0, (a, b) => a + b.text.length + 1),
       );
-      _furthest = await savedProgress ?? 0;
-      CommentService.totalChars = _totalChars;
+      _furthest = _myProgress(await savedProgress ?? 0);
+      CommentService.totalChars = map.clubLength;
       _uploaded = _furthest;
 
       if (!mounted) return;
@@ -782,6 +819,14 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
         _toc = parsed.toc;
         _parsed = true;
       });
+    } on NeedsOwnCopy {
+      if (!mounted) return;
+      final added = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => OwnCopyPage(book: widget.book)),
+      );
+      if (!mounted) return;
+      added == true ? _openBook() : Navigator.pop(context);
     } catch (e, stack) {
       _fail(e, stack);
     }
