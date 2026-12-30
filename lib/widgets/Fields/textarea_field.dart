@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class CustomTextareaField extends StatefulWidget {
   final String label;
@@ -38,7 +39,7 @@ class _CustomTextareaFieldState extends State<CustomTextareaField> {
             widget.label,
             style: GoogleFonts.figtree(
               fontSize: 14,
-              color: const Color(0xFFA2A2A2),
+              color: context.colors.textFaint,
             ),
           ),
         ),
@@ -61,7 +62,7 @@ class _CustomTextareaFieldState extends State<CustomTextareaField> {
 
             style: GoogleFonts.breeSerif(
               fontSize: 15,
-              color: Colors.black,
+              color: context.colors.text,
             ),
 
             decoration: InputDecoration(
@@ -69,16 +70,16 @@ class _CustomTextareaFieldState extends State<CustomTextareaField> {
 
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFE6E6E6),
+                borderSide: BorderSide(
+                  color: context.colors.fieldBorder,
                   width: 1.0,
                 ),
               ),
 
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFF16E88),
+                borderSide: BorderSide(
+                  color: context.colors.accent,
                   width: 1.0,
                 ),
               ),
@@ -105,7 +106,7 @@ class _CustomTextareaFieldState extends State<CustomTextareaField> {
             "${widget.controller.text.length} / ${widget.maxLength}",
             style: GoogleFonts.figtree(
               fontSize: 12,
-              color: const Color(0xFFA2A2A2),
+              color: context.colors.textFaint,
             ),
           ),
         ),

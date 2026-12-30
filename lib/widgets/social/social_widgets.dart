@@ -3,17 +3,11 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/services/social_links.dart';
 import 'package:deer_bookclub_app/services/social_links_service.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class _C {
   _C._();
-  static const cream = Color(0xFFFFFAF6);
-  static const blush = Color(0xFFFDD1D1);
-  static const blushSoft = Color(0xFFFFF1F1);
   static const primary = Color(0xFFC52C4F);
-  static const ink = Color(0xFF2B1D22);
-  static const ink600 = Color(0xFF6F6166);
-  static const grey = Color(0xFFA2A2A2);
-  static const error = Color(0xFFB3261E);
 }
 
 // ================================================================
@@ -57,12 +51,12 @@ class _LinkTitles extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.figtree(
-                fontSize: 14, fontWeight: FontWeight.w600, color: _C.ink)),
+                fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.ink)),
         if (link.subtitle != null)
           Text(link.subtitle!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.figtree(fontSize: 12, color: _C.ink600)),
+              style: GoogleFonts.figtree(fontSize: 12, color: context.colors.inkSoft)),
       ],
     );
   }
@@ -85,7 +79,7 @@ class _LinkTile extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(child: _LinkTitles(link)),
             const SizedBox(width: 8),
-            const Icon(Icons.open_in_new_rounded, size: 18, color: _C.primary),
+            Icon(Icons.open_in_new_rounded, size: 18, color: context.colors.accentDeep),
           ],
         ),
       ),
@@ -103,10 +97,10 @@ class SocialLinkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: _C.cream,
+      color: context.colors.cream,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: _C.blush),
+        side: BorderSide(color: context.colors.blush),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -123,7 +117,7 @@ class SocialLinkCard extends StatelessWidget {
                   style: GoogleFonts.figtree(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: _C.primary)),
+                      color: context.colors.accentDeep)),
             ],
           ),
         ),
@@ -152,7 +146,7 @@ class _PrimaryBtn extends StatelessWidget {
         onPressed: enabled ? onPressed : null,
         style: FilledButton.styleFrom(
           backgroundColor: _C.primary,
-          disabledBackgroundColor: _C.blush,
+          disabledBackgroundColor: context.colors.blush,
           foregroundColor: Colors.white,
           disabledForegroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -177,8 +171,8 @@ class _OutlineBtn extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: _C.ink,
-          side: const BorderSide(color: Color(0xFFE2DADD)),
+          foregroundColor: context.colors.ink,
+          side: BorderSide(color: context.colors.inkLine),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
         child: Text(label,
@@ -449,8 +443,8 @@ class _SocialSheetState extends State<_SocialSheet> {
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: Container(
         constraints: BoxConstraints(maxHeight: media.size.height * 0.85),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: context.colors.sheet,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: SafeArea(
@@ -493,28 +487,28 @@ class _SocialSheetState extends State<_SocialSheet> {
               GestureDetector(
                 onTap: onBack,
                 behavior: HitTestBehavior.opaque,
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.only(right: 8),
-                  child: Icon(Icons.chevron_left_rounded, size: 28, color: _C.ink),
+                  child: Icon(Icons.chevron_left_rounded, size: 28, color: context.colors.ink),
                 ),
               ),
             Expanded(
               child: Text(title,
-                  style: GoogleFonts.breeSerif(fontSize: 24, color: _C.ink)),
+                  style: GoogleFonts.breeSerif(fontSize: 24, color: context.colors.ink)),
             ),
             GestureDetector(
               onTap: () => Navigator.pop(context),
               behavior: HitTestBehavior.opaque,
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(4),
-                child: Icon(Icons.close_rounded, size: 22, color: _C.ink600),
+                child: Icon(Icons.close_rounded, size: 22, color: context.colors.inkSoft),
               ),
             ),
           ],
         ),
         const SizedBox(height: 6),
         Text(subtitle,
-            style: GoogleFonts.figtree(fontSize: 14, height: 1.4, color: _C.ink600)),
+            style: GoogleFonts.figtree(fontSize: 14, height: 1.4, color: context.colors.inkSoft)),
         const SizedBox(height: 16),
       ],
     );
@@ -527,19 +521,19 @@ class _SocialSheetState extends State<_SocialSheet> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: _C.blushSoft,
+        color: context.colors.blushSoft,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(_banner!,
           style: GoogleFonts.figtree(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: _bannerError ? _C.error : _C.primary)),
+              color: _bannerError ? context.colors.error : context.colors.accentDeep)),
     );
   }
 
   Widget _countRow({bool hint = true}) {
-    final caption = GoogleFonts.figtree(fontSize: 12, color: _C.ink600);
+    final caption = GoogleFonts.figtree(fontSize: 12, color: context.colors.inkSoft);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
@@ -553,7 +547,7 @@ class _SocialSheetState extends State<_SocialSheet> {
     );
   }
 
-  Widget _divider() => Divider(height: 1, color: Colors.black.withOpacity(0.06));
+  Widget _divider() => Divider(height: 1, color: context.colors.text.withOpacity(0.06));
 
   Widget _emptyState() {
     return Padding(
@@ -565,14 +559,14 @@ class _SocialSheetState extends State<_SocialSheet> {
             const SizedBox(height: 10),
             Text('No social links yet',
                 style: GoogleFonts.figtree(
-                    fontSize: 14, fontWeight: FontWeight.w600, color: _C.ink)),
+                    fontSize: 14, fontWeight: FontWeight.w600, color: context.colors.ink)),
             const SizedBox(height: 2),
             Text(
               widget.canManage
                   ? 'Add the places where your members can talk.'
                   : 'Check back when ${widget.bookclubName} adds them.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.figtree(fontSize: 12, color: _C.ink600),
+              style: GoogleFonts.figtree(fontSize: 12, color: context.colors.inkSoft),
             ),
           ],
         ),
@@ -616,9 +610,9 @@ class _SocialSheetState extends State<_SocialSheet> {
                   ? GestureDetector(
                       onTap: () => _go(_Mode.view),
                       behavior: HitTestBehavior.opaque,
-                      child: const Padding(
+                      child: Padding(
                         padding: EdgeInsets.only(right: 8),
-                        child: Icon(Icons.chevron_left_rounded, size: 28, color: _C.ink),
+                        child: Icon(Icons.chevron_left_rounded, size: 28, color: context.colors.ink),
                       ),
                     )
                   : const SizedBox.shrink(),
@@ -629,15 +623,15 @@ class _SocialSheetState extends State<_SocialSheet> {
                 layoutBuilder: _leftLayout,
                 child: Text(title,
                     key: ValueKey(title),
-                    style: GoogleFonts.breeSerif(fontSize: 24, color: _C.ink)),
+                    style: GoogleFonts.breeSerif(fontSize: 24, color: context.colors.ink)),
               ),
             ),
             GestureDetector(
               onTap: () => Navigator.pop(context),
               behavior: HitTestBehavior.opaque,
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(4),
-                child: Icon(Icons.close_rounded, size: 22, color: _C.ink600),
+                child: Icon(Icons.close_rounded, size: 22, color: context.colors.inkSoft),
               ),
             ),
           ],
@@ -648,7 +642,7 @@ class _SocialSheetState extends State<_SocialSheet> {
           layoutBuilder: _topLeftLayout,
           child: Text(subtitle,
               key: ValueKey(subtitle),
-              style: GoogleFonts.figtree(fontSize: 14, height: 1.4, color: _C.ink600)),
+              style: GoogleFonts.figtree(fontSize: 14, height: 1.4, color: context.colors.inkSoft)),
         ),
         const SizedBox(height: 16),
       ],
@@ -721,9 +715,9 @@ class _SocialSheetState extends State<_SocialSheet> {
             padding: EdgeInsets.symmetric(
                 horizontal: managing ? 12 : 0, vertical: managing ? 8 : 10),
             decoration: BoxDecoration(
-              color: managing ? _C.cream : _C.cream.withOpacity(0),
+              color: managing ? context.colors.cream : context.colors.cream.withOpacity(0),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: managing ? _C.blush : _C.blush.withOpacity(0)),
+              border: Border.all(color: managing ? context.colors.blush : context.colors.blush.withOpacity(0)),
             ),
             child: Row(
               children: [
@@ -735,7 +729,7 @@ class _SocialSheetState extends State<_SocialSheet> {
                       ? SizedBox(
                           width: 24,
                           child: Text((i + 1).toString().padLeft(2, '0'),
-                              style: GoogleFonts.figtree(fontSize: 11, color: _C.grey)),
+                              style: GoogleFonts.figtree(fontSize: 11, color: context.colors.textFaint)),
                         )
                       : const SizedBox.shrink(),
                 ),
@@ -764,14 +758,14 @@ class _SocialSheetState extends State<_SocialSheet> {
                                       style: GoogleFonts.figtree(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
-                                          color: _C.primary)),
+                                          color: context.colors.accentDeep)),
                                 ),
                               ),
                               _reorder(i),
                             ],
                           )
-                        : const Icon(Icons.open_in_new_rounded,
-                            key: ValueKey('open'), size: 18, color: _C.primary),
+                        : Icon(Icons.open_in_new_rounded,
+                            key: ValueKey('open'), size: 18, color: context.colors.accentDeep),
                   ),
                 ),
               ],
@@ -783,7 +777,7 @@ class _SocialSheetState extends State<_SocialSheet> {
             duration: _anim,
             curve: _curve,
             height: managing ? 8 : 1,
-            color: managing ? Colors.black.withOpacity(0) : Colors.black.withOpacity(0.06),
+            color: managing ? context.colors.text.withOpacity(0) : context.colors.text.withOpacity(0.06),
           ),
       ],
     );
@@ -801,7 +795,7 @@ class _SocialSheetState extends State<_SocialSheet> {
             width: 28,
             height: 22,
             child: Icon(icon,
-                size: 20, color: on ? _C.ink600 : _C.ink600.withOpacity(0.22)),
+                size: 20, color: on ? context.colors.inkSoft : context.colors.inkSoft.withOpacity(0.22)),
           ),
         );
 
@@ -845,9 +839,9 @@ class _SocialSheetState extends State<_SocialSheet> {
                             style: GoogleFonts.figtree(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
-                                color: _C.ink)),
+                                color: context.colors.ink)),
                       ),
-                      const Icon(Icons.chevron_right_rounded, size: 20, color: _C.grey),
+                      Icon(Icons.chevron_right_rounded, size: 20, color: context.colors.textFaint),
                     ],
                   ),
                 ),
@@ -870,17 +864,17 @@ class _SocialSheetState extends State<_SocialSheet> {
       isDense: true,
       counterText: '',
       hintText: hint,
-      hintStyle: GoogleFonts.figtree(fontSize: 14, color: _C.grey),
+      hintStyle: GoogleFonts.figtree(fontSize: 14, color: context.colors.textFaint),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      enabledBorder: border(error ? _C.error : const Color(0xFFE2DADD)),
-      border: border(error ? _C.error : const Color(0xFFE2DADD)),
-      focusedBorder: border(error ? _C.error : _C.primary),
+      enabledBorder: border(error ? context.colors.error : context.colors.fieldBorder),
+      border: border(error ? context.colors.error : context.colors.fieldBorder),
+      focusedBorder: border(error ? context.colors.error : context.colors.accentDeep),
     );
   }
 
   Widget _fieldLabel(String t) => Text(t,
       style: GoogleFonts.figtree(
-          fontSize: 12, fontWeight: FontWeight.w600, color: _C.ink));
+          fontSize: 12, fontWeight: FontWeight.w600, color: context.colors.ink));
 
   Widget _formBody() {
     final editing = _editing != null;
@@ -909,7 +903,7 @@ class _SocialSheetState extends State<_SocialSheet> {
                 TextField(
                   controller: _label,
                   maxLength: 40,
-                  cursorColor: _C.primary,
+                  cursorColor: context.colors.accentDeep,
                   style: GoogleFonts.figtree(fontSize: 14),
                   decoration: _decoration('e.g. @deerbookclub'),
                 ),
@@ -921,7 +915,7 @@ class _SocialSheetState extends State<_SocialSheet> {
                   keyboardType: TextInputType.url,
                   autocorrect: false,
                   enableSuggestions: false,
-                  cursorColor: _C.primary,
+                  cursorColor: context.colors.accentDeep,
                   style: GoogleFonts.figtree(fontSize: 14),
                   decoration: _decoration('https://', error: err != null),
                   onChanged: (_) => setState(() => _urlTouched = true),
@@ -930,7 +924,7 @@ class _SocialSheetState extends State<_SocialSheet> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(err,
-                        style: GoogleFonts.figtree(fontSize: 12, color: _C.error)),
+                        style: GoogleFonts.figtree(fontSize: 12, color: context.colors.error)),
                   ),
                 const SizedBox(height: 18),
                 Row(
@@ -950,13 +944,13 @@ class _SocialSheetState extends State<_SocialSheet> {
                   Center(
                     child: TextButton.icon(
                       onPressed: () => _go(_Mode.confirmDelete),
-                      icon: const Icon(Icons.delete_outline_rounded,
-                          size: 18, color: _C.primary),
+                      icon: Icon(Icons.delete_outline_rounded,
+                          size: 18, color: context.colors.accentDeep),
                       label: Text('Delete link',
                           style: GoogleFonts.figtree(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: _C.primary)),
+                              color: context.colors.accentDeep)),
                     ),
                   ),
               ],
@@ -1029,8 +1023,8 @@ class _JoinPopup extends StatelessWidget {
     final media = MediaQuery.of(context);
     return Container(
       constraints: BoxConstraints(maxHeight: media.size.height * 0.85),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: context.colors.sheet,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
@@ -1043,19 +1037,19 @@ class _JoinPopup extends StatelessWidget {
               Container(
                 width: 52,
                 height: 52,
-                decoration: const BoxDecoration(
-                    color: _C.blushSoft, shape: BoxShape.circle),
-                child: const Icon(Icons.forum_rounded, color: _C.primary, size: 26),
+                decoration: BoxDecoration(
+                    color: context.colors.blushSoft, shape: BoxShape.circle),
+                child: Icon(Icons.forum_rounded, color: context.colors.accentDeep, size: 26),
               ),
               const SizedBox(height: 14),
               Text('Join our social media',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.breeSerif(fontSize: 24, color: _C.ink)),
+                  style: GoogleFonts.breeSerif(fontSize: 24, color: context.colors.ink)),
               const SizedBox(height: 8),
               Text(
                 'There\'s no chat inside the app, so these links are the only way to talk with the other members of $bookclubName. Join them now so you don\'t miss anything.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.figtree(fontSize: 14, height: 1.4, color: _C.ink600),
+                style: GoogleFonts.figtree(fontSize: 14, height: 1.4, color: context.colors.inkSoft),
               ),
               const SizedBox(height: 16),
               Flexible(
@@ -1064,7 +1058,7 @@ class _JoinPopup extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   itemCount: links.length,
                   separatorBuilder: (_, __) =>
-                      Divider(height: 1, color: Colors.black.withOpacity(0.06)),
+                      Divider(height: 1, color: context.colors.text.withOpacity(0.06)),
                   itemBuilder: (_, i) => _LinkTile(
                     link: links[i],
                     onTap: () => SocialLinks.open(links[i].url),

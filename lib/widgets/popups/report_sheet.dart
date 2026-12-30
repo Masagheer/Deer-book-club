@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
 const _sheetShape = RoundedRectangleBorder(
@@ -33,14 +34,13 @@ Future<bool> showSafetyMenu(
 
   Widget tile(BuildContext ctx, IconData icon, String label, String value) =>
       ListTile(
-        leading: Icon(icon, color: kBrandDark),
+        leading: Icon(icon, color: ctx.colors.accentDeep),
         title: Text(label, style: GoogleFonts.figtree(fontSize: 15)),
         onTap: () => Navigator.pop(ctx, value),
       );
 
   final choice = await showModalBottomSheet<String>(
     context: context,
-    backgroundColor: Colors.white,
     shape: _sheetShape,
     builder: (ctx) => SafeArea(
       left: false,
@@ -75,7 +75,7 @@ Future<bool> confirmBlock(
   final sure = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: ctx.colors.sheet,
       title: Text('Block $name?', style: GoogleFonts.breeSerif(fontSize: 21)),
       content: Text(
         'You won\'t see their comments or get notifications from them. They '
@@ -85,13 +85,13 @@ Future<bool> confirmBlock(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: Text('Cancel', style: GoogleFonts.figtree(color: Colors.black)),
+          child: Text('Cancel', style: GoogleFonts.figtree(color: ctx.colors.text)),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
           child: Text('Block',
               style: GoogleFonts.figtree(
-                  color: kBrandPink, fontWeight: FontWeight.w700)),
+                  color: ctx.colors.accent, fontWeight: FontWeight.w700)),
         ),
       ],
     ),
@@ -119,7 +119,6 @@ Future<void> showReportSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.white,
     shape: _sheetShape,
     builder: (_) => _ReportSheet(kind: kind, id: id),
   );
@@ -193,7 +192,7 @@ class _ReportSheetState extends State<_ReportSheet> {
             const SizedBox(height: 4),
             Text(
               'Only we see your report. The other person isn\'t told.',
-              style: GoogleFonts.figtree(fontSize: 14, color: kHintGrey),
+              style: GoogleFonts.figtree(fontSize: 14, color: context.colors.textHint),
             ),
             const SizedBox(height: 10),
             for (final r in SafetyService.reasons)
@@ -211,7 +210,9 @@ class _ReportSheetState extends State<_ReportSheet> {
                             ? Icons.radio_button_checked
                             : Icons.radio_button_off,
                         size: 21,
-                        color: _reason == r ? kBrandPink : kHintGrey,
+                        color: _reason == r
+                            ? context.colors.accent
+                            : context.colors.textHint,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -231,9 +232,9 @@ class _ReportSheetState extends State<_ReportSheet> {
               style: GoogleFonts.figtree(fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'Anything else we should know? (optional)',
-                hintStyle: GoogleFonts.figtree(fontSize: 14, color: kHintGrey),
+                hintStyle: GoogleFonts.figtree(fontSize: 14, color: context.colors.textHint),
                 filled: true,
-                fillColor: kPaleGrey,
+                fillColor: context.colors.paleFill,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -244,7 +245,7 @@ class _ReportSheetState extends State<_ReportSheet> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(_error!,
-                    style: GoogleFonts.figtree(fontSize: 13, color: kErrorRed)),
+                    style: GoogleFonts.figtree(fontSize: 13, color: context.colors.error)),
               ),
             GradientButton(
               label: _busy ? 'Sending...' : 'Send report',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/services/social_links.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class SocialLinksEditor extends StatefulWidget {
   final List<String> initialLinks;
@@ -19,7 +20,6 @@ class SocialLinksEditor extends StatefulWidget {
 }
 
 class _SocialLinksEditorState extends State<SocialLinksEditor> {
-  static const pink = Color(0xFFE74265);
   final List<TextEditingController> _controllers = [];
 
   @override
@@ -76,9 +76,9 @@ class _SocialLinksEditorState extends State<SocialLinksEditor> {
         for (int i = 0; i < _controllers.length; i++) _row(i),
         TextButton.icon(
           onPressed: () => setState(() => _controllers.add(TextEditingController())),
-          icon: const Icon(Icons.add, color: pink, size: 20),
+          icon: Icon(Icons.add, color: context.colors.accent, size: 20),
           label: Text('Add another link',
-              style: GoogleFonts.figtree(color: pink, fontWeight: FontWeight.w600)),
+              style: GoogleFonts.figtree(color: context.colors.accent, fontWeight: FontWeight.w600)),
         ),
       ],
     );
@@ -115,34 +115,34 @@ class _SocialLinksEditorState extends State<SocialLinksEditor> {
               keyboardType: TextInputType.url,
               autocorrect: false,
               enableSuggestions: false,
-              cursorColor: pink,
+              cursorColor: context.colors.accent,
               style: GoogleFonts.figtree(fontSize: 14),
               decoration: InputDecoration(
                 isDense: true,
                 hintText: 'Paste a WhatsApp, Discord, Instagram... link',
                 hintStyle: GoogleFonts.figtree(
-                    fontSize: 13, color: const Color(0xFFA2A2A2)),
+                    fontSize: 13, color: context.colors.textFaint),
                 errorText: showError ? 'Enter a valid link' : null,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.black.withOpacity(0.12)),
+                  borderSide: BorderSide(color: context.colors.text.withOpacity(0.12)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.black.withOpacity(0.12)),
+                  borderSide: BorderSide(color: context.colors.text.withOpacity(0.12)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: pink),
+                  borderSide: BorderSide(color: context.colors.accent),
                 ),
               ),
             ),
           ),
           IconButton(
             onPressed: () => _remove(i),
-            icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFFA2A2A2)),
+            icon: Icon(Icons.close_rounded, size: 20, color: context.colors.textFaint),
           ),
         ],
       ),

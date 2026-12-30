@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'auth_widgets.dart';
 import 'legal_text.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The community rules and the privacy policy, one tab each. Slides up over the
 /// page. Returns true when the person pressed "I agree".
@@ -21,7 +22,6 @@ Future<bool?> showPrivacyPolicySheet(
     useSafeArea: true,
     isDismissible: !mustAgree,
     enableDrag: !mustAgree,
-    backgroundColor: Colors.white,
     barrierColor: Colors.black.withValues(alpha: 0.35),
     clipBehavior: Clip.antiAlias,
     shape: const RoundedRectangleBorder(
@@ -64,7 +64,7 @@ class _PrivacyPolicySheetState extends State<_PrivacyPolicySheet> {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                  color: on ? kBrandPink : kFieldBorder, width: on ? 2 : 1),
+                  color: on ? context.colors.accent : context.colors.fieldBorder, width: on ? 2 : 1),
             ),
           ),
           child: Text(
@@ -72,7 +72,7 @@ class _PrivacyPolicySheetState extends State<_PrivacyPolicySheet> {
             style: GoogleFonts.figtree(
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
-              color: on ? kBrandPink : kHintGrey,
+              color: on ? context.colors.accent : context.colors.textHint,
             ),
           ),
         ),
@@ -95,7 +95,7 @@ class _PrivacyPolicySheetState extends State<_PrivacyPolicySheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDADDE1),
+                  color: context.colors.handle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -115,12 +115,12 @@ class _PrivacyPolicySheetState extends State<_PrivacyPolicySheet> {
                       child: Container(
                         width: 38,
                         height: 38,
-                        decoration: const BoxDecoration(
-                          color: kSoftGrey,
+                        decoration: BoxDecoration(
+                          color: context.colors.softFill,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.close_rounded,
-                            size: 20, color: Colors.black),
+                        child: Icon(Icons.close_rounded,
+                            size: 20, color: context.colors.text),
                       ),
                     ),
                     Expanded(
@@ -130,7 +130,7 @@ class _PrivacyPolicySheetState extends State<_PrivacyPolicySheet> {
                           style: GoogleFonts.figtree(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: Colors.black,
+                            color: context.colors.text,
                           ),
                         ),
                       ),
@@ -168,8 +168,8 @@ class _PrivacyPolicySheetState extends State<_PrivacyPolicySheet> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.white.withValues(alpha: 0),
-                    Colors.white,
+                    context.colors.sheet.withValues(alpha: 0),
+                    context.colors.sheet,
                   ],
                   stops: const [0, 0.4],
                 ),
@@ -190,12 +190,12 @@ class _PolicyText extends StatelessWidget {
   final bool privacy;
   const _PolicyText({required this.privacy});
 
-  Widget _p(String t) => Text(
+  Widget _p(BuildContext context, String t) => Text(
         t,
         style: GoogleFonts.figtree(
           fontSize: 14.5,
           height: 1.6,
-          color: const Color(0xFF555555),
+          color: context.colors.textSoft,
         ),
       );
 
@@ -210,25 +210,25 @@ class _PolicyText extends StatelessWidget {
             fontSize: 11,
             letterSpacing: 1.4,
             fontWeight: FontWeight.w600,
-            color: kHintGrey,
+            color: context.colors.textHint,
           ),
         ),
         const SizedBox(height: 10),
         Text(
           privacy ? 'Privacy Policy' : 'Community Rules',
-          style: GoogleFonts.breeSerif(fontSize: 32, color: Colors.black),
+          style: GoogleFonts.breeSerif(fontSize: 32, color: context.colors.text),
         ),
         const SizedBox(height: 12),
-        _p(privacy ? kPrivacyIntro : kTermsIntro),
+        _p(context, privacy ? kPrivacyIntro : kTermsIntro),
         for (final s in privacy ? kPrivacy : kTerms) ...[
           Padding(
             padding: const EdgeInsets.only(top: 26, bottom: 8),
             child: Text(
               s.title,
-              style: GoogleFonts.breeSerif(fontSize: 20, color: Colors.black),
+              style: GoogleFonts.breeSerif(fontSize: 20, color: context.colors.text),
             ),
           ),
-          _p(s.body),
+          _p(context, s.body),
         ],
       ],
     );

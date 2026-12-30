@@ -5,7 +5,7 @@ import 'package:deer_bookclub_app/models/interest_catalog.dart';
 import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
 import 'package:deer_bookclub_app/widgets/Fields/select_field.dart';
 import 'package:deer_bookclub_app/widgets/interests/interest_chips.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Language, location and interests of a public club. Used in onboarding and
 /// in the club's settings.
@@ -52,7 +52,7 @@ class ClubDiscoveryEditor extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'We suggest your bookclub to readers who like the same things.',
-            style: GoogleFonts.figtree(fontSize: 13, color: kHintGrey),
+            style: GoogleFonts.figtree(fontSize: 13, color: context.colors.textHint),
           ),
           const SizedBox(height: 12),
           InterestChips(selection: interests, chipHeight: 42),

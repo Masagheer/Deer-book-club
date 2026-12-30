@@ -17,6 +17,7 @@ import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 import 'package:deer_bookclub_app/main.dart';
 import 'package:deer_bookclub_app/services/local_storage_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class BookclubPage extends StatefulWidget {
   const BookclubPage({super.key});
@@ -283,7 +284,7 @@ class _BookclubPageState extends State<BookclubPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(

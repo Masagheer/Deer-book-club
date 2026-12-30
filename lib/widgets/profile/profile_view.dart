@@ -13,8 +13,8 @@ import 'package:deer_bookclub_app/widgets/popups/report_sheet.dart';
 import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_parts.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_tiles.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// TikTok-style profile: avatar, name, stats, buttons, bio, then icon tabs
 /// (Read / Bookclubs / Reading) with swipeable edge-to-edge grids.
@@ -136,7 +136,6 @@ class _ProfileViewState extends State<ProfileView>
   void _openBook(ProfileBook b) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -181,7 +180,7 @@ class _ProfileViewState extends State<ProfileView>
           ),
           const SizedBox(height: 12),
           Text('@$username',
-              style: GoogleFonts.breeSerif(fontSize: 18, color: Colors.black)),
+              style: GoogleFonts.breeSerif(fontSize: 18, color: context.colors.text)),
           const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -206,7 +205,7 @@ class _ProfileViewState extends State<ProfileView>
                 Tooltip(
                   message: 'Report or block',
                   child: Material(
-                    color: kSoftGrey,
+                    color: context.colors.softFill,
                     borderRadius: BorderRadius.circular(9),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(9),
@@ -223,7 +222,7 @@ class _ProfileViewState extends State<ProfileView>
               if (goodreads.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 Material(
-                  color: kSoftGrey,
+                  color: context.colors.softFill,
                   borderRadius: BorderRadius.circular(9),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(9),
@@ -260,7 +259,7 @@ class _ProfileViewState extends State<ProfileView>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
-                  color: kSoftGrey,
+                  color: context.colors.softFill,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text('+ Add bio',
@@ -382,8 +381,8 @@ class _ProfileViewState extends State<ProfileView>
                     child: Container(
                       width: 96,
                       height: 96,
-                      decoration: const BoxDecoration(
-                          color: kSoftGrey, shape: BoxShape.circle),
+                      decoration: BoxDecoration(
+                          color: context.colors.softFill, shape: BoxShape.circle),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -395,7 +394,7 @@ class _ProfileViewState extends State<ProfileView>
                         width: w,
                         height: 14,
                         decoration: BoxDecoration(
-                          color: kSoftGrey,
+                          color: context.colors.softFill,
                           borderRadius: BorderRadius.circular(7),
                         ),
                       ),
@@ -430,7 +429,7 @@ class _ProfileViewState extends State<ProfileView>
                 onPressed: retry,
                 child: Text(action,
                     style: GoogleFonts.figtree(
-                        color: kBrandPink, fontWeight: FontWeight.w600)),
+                        color: context.colors.accent, fontWeight: FontWeight.w600)),
               ),
           ],
         ),
@@ -503,7 +502,7 @@ class _BookSheet extends StatelessWidget {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: const Color(0xFFDADDE1),
+              color: context.colors.handle,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -535,7 +534,7 @@ class _BookSheet extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(book.author,
                         style: GoogleFonts.figtree(
-                            fontSize: 14, color: const Color(0xFF6E6E6E))),
+                            fontSize: 14, color: context.colors.textSoft)),
                     const SizedBox(height: 12),
                     if (rating != null)
                       Row(
@@ -546,14 +545,14 @@ class _BookSheet extends StatelessWidget {
                                   ? Icons.star_rounded
                                   : Icons.star_outline_rounded,
                               size: 22,
-                              color: kBrandPink,
+                              color: context.colors.accent,
                             ),
                         ],
                       )
                     else
                       Text('Not rated',
                           style: GoogleFonts.figtree(
-                              fontSize: 13, color: kHintGrey)),
+                              fontSize: 13, color: context.colors.textHint)),
                     const SizedBox(height: 10),
                     if (book.dateRead != null)
                       Text('Read ${prettyDate(book.dateRead)}',
@@ -561,7 +560,7 @@ class _BookSheet extends StatelessWidget {
                     if (book.pages != null)
                       Text('${book.pages} pages',
                           style: GoogleFonts.figtree(
-                              fontSize: 13, color: kHintGrey)),
+                              fontSize: 13, color: context.colors.textHint)),
                   ],
                 ),
               ),

@@ -17,6 +17,7 @@ import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/headers/step_progress_bar.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Onboarding — Step 1 of 4: profile picture, gender, bio.
 class ProfileSetupPage extends StatefulWidget {
@@ -150,7 +151,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(

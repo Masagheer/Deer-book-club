@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // The pieces a person's profile and a bookclub's page are both made of, so
 // they always look the same.
@@ -30,7 +31,7 @@ class ProfileStat extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style:
-                        GoogleFonts.figtree(fontSize: 13, color: kHintGrey)),
+                        GoogleFonts.figtree(fontSize: 13, color: context.colors.textHint)),
               ],
             ),
           ),
@@ -43,7 +44,7 @@ class ProfileStatDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Container(width: 1, height: 22, color: const Color(0xFFE2E4E8));
+      Container(width: 1, height: 22, color: context.colors.divider);
 }
 
 /// The buttons under the stats. [filled] is the pink one, for the main action.
@@ -55,7 +56,7 @@ class ProfilePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: filled ? kBrandPink : kSoftGrey,
+        color: filled ? kBrandPink : context.colors.softFill,
         borderRadius: BorderRadius.circular(9),
         child: InkWell(
           borderRadius: BorderRadius.circular(9),
@@ -125,17 +126,17 @@ class ProfileTabsDelegate extends SliverPersistentHeaderDelegate {
   Widget build(
       BuildContext context, double shrinkOffset, bool overlapsContent) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: kFieldBorder)),
+      decoration: BoxDecoration(
+        color: context.colors.page,
+        border: Border(bottom: BorderSide(color: context.colors.fieldBorder)),
       ),
       child: TabBar(
         controller: tabs,
-        indicatorColor: Colors.black,
+        indicatorColor: context.colors.text,
         indicatorWeight: 2,
         indicatorSize: TabBarIndicatorSize.label,
-        labelColor: Colors.black,
-        unselectedLabelColor: const Color(0xFFA9ADB3),
+        labelColor: context.colors.text,
+        unselectedLabelColor: context.colors.textHint,
         dividerColor: Colors.transparent,
         splashFactory: NoSplash.splashFactory,
         tabs: [

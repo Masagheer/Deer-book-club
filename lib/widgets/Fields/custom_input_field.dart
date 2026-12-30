@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // InputFormField Widget
 class CustomInputField extends StatelessWidget{
@@ -25,7 +26,7 @@ class CustomInputField extends StatelessWidget{
       controller: textController,
       style: GoogleFonts.breeSerif(
         fontSize: 15,
-        color: Colors.black,
+        color: context.colors.text,
       ),
 
       decoration: InputDecoration(
@@ -36,26 +37,26 @@ class CustomInputField extends StatelessWidget{
         errorMaxLines: 2,
         errorStyle: GoogleFonts.figtree(
           fontSize: 12,
-          color: const Color(0xFFE7425A),
+          color: context.colors.accent,
         ),
 
         labelStyle: GoogleFonts.figtree(
           fontSize: 14,
-          color: const Color(0xFFA2A2A2),
+          color: context.colors.textFaint,
         ),
 
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color: Color(0xFFE6E6E6),
+          borderSide: BorderSide(
+            color: context.colors.fieldBorder,
             width: 1.2,
           ),
         ),
 
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color: Color(0xFFF16E88),
+          borderSide: BorderSide(
+            color: context.colors.accent,
             width: 1.2,
           ),
         ),
@@ -63,8 +64,8 @@ class CustomInputField extends StatelessWidget{
         // Red border when there's an error and field isn't focused
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color: Color(0xFFE7425A),
+          borderSide: BorderSide(
+            color: context.colors.accent,
             width: 1.2,
           ),
         ),
@@ -72,8 +73,8 @@ class CustomInputField extends StatelessWidget{
         // Red border when there's an error and field IS focused
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color: Color(0xFFE7425A),
+          borderSide: BorderSide(
+            color: context.colors.accent,
             width: 1.4,
           ),
         ),
@@ -164,20 +165,20 @@ class _PlainInputFieldState extends State<PlainInputField> {
           autovalidateMode: AutovalidateMode.onUserInteraction,
           style: GoogleFonts.breeSerif(
             fontSize: 15,
-            color: Colors.black,
+            color: context.colors.text,
           ),
 
           decoration: InputDecoration(
             hintText: widget.placeholder,
             hintStyle: GoogleFonts.figtree(
               fontSize: 14,
-              color: Color(0xFFA2A2A2),
+              color: context.colors.textFaint,
             ),
 
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(
-                color: Color(0xFFE6E6E6),
+                color: context.colors.fieldBorder,
                 width: 1.0,
               )
             ),
@@ -185,7 +186,7 @@ class _PlainInputFieldState extends State<PlainInputField> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(
-                color: Color(0xFFF16E88),
+                color: context.colors.accent,
                 width: 1.0,
               )
             ),
@@ -199,7 +200,7 @@ class _PlainInputFieldState extends State<PlainInputField> {
               onPressed: widget.onClose, 
               icon: Icon(Icons.close,
               size: 18,
-              color: Color(0xFFE74265),
+              color: context.colors.accent,
               )
             ),
           ),

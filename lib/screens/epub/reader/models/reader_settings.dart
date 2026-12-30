@@ -154,8 +154,16 @@ class ReaderSettings {
 
   // ---- saving / loading ----
 
-  static Future<ReaderSettings> load() async {
-    final p = await SharedPreferences.getInstance();
+  // The page colour is remembered apart for the app's light and dark mode, so
+  // a book opened in dark mode starts dark.
+  static String _themeKey(bool dark) =>
+      dark ? 'reader_theme_dark' : 'reader_theme';
+
+  static Future<ReaderSettings> load({required bool dark}) async =>
+      read(await SharedPreferences.getInstance(), dark: dark);
+
+  static ReaderSettings read(SharedPreferences p, {required bool dark}) {
+    final fallback = dark ? ReaderTheme.dark : ReaderTheme.light;
     return ReaderSettings(
       fontIndex: (p.getInt('reader_font') ?? 0).clamp(0, fonts.length - 1),
       fontPercent: (p.getInt('reader_font_pct') ?? 100).clamp(70, 180),
@@ -163,19 +171,19 @@ class ReaderSettings {
       align: ReaderAlign
           .values[(p.getInt('reader_align') ?? 0).clamp(0, 1)],
       theme: ReaderTheme
-          .values[(p.getInt('reader_theme') ?? 0).clamp(0, 2)],
+          .values[(p.getInt(_themeKey(dark)) ?? fallback.index).clamp(0, 2)],
       brightness: (p.getDouble('reader_brightness') ?? 1.0).clamp(0.3, 1.0),
       nightLight: p.getBool('reader_night') ?? false,
     );
   }
 
-  Future<void> save() async {
+  Future<void> save({required bool dark}) async {
     final p = await SharedPreferences.getInstance();
     await p.setInt('reader_font', fontIndex);
     await p.setInt('reader_font_pct', fontPercent);
     await p.setInt('reader_line_pct', linePercent);
     await p.setInt('reader_align', align.index);
-    await p.setInt('reader_theme', theme.index);
+    await p.setInt(_themeKey(dark), theme.index);
     await p.setDouble('reader_brightness', brightness);
     await p.setBool('reader_night', nightLight);
   }

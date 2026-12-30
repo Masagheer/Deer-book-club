@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class JoinRequestCard extends StatelessWidget {
   final String username;
@@ -31,7 +32,7 @@ class JoinRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pink =
-        GoogleFonts.figtree(fontSize: 14, color: const Color(0xFFE74265));
+        GoogleFonts.figtree(fontSize: 14, color: context.colors.accent);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -63,21 +64,21 @@ class JoinRequestCard extends StatelessWidget {
                     ),
                     Text(time,
                         style: GoogleFonts.figtree(
-                            fontSize: 12, color: const Color(0xFFA2A2A2))),
+                            fontSize: 12, color: context.colors.textFaint)),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'A user by the name of “$username” wants to join your “$bookclubName” group.',
                   style: GoogleFonts.figtree(
-                      fontSize: 12, color: const Color(0xFFA2A2A2)),
+                      fontSize: 12, color: context.colors.textFaint),
                 ),
                 if ((message ?? '').isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text(
                     '“$message”',
                     style: GoogleFonts.figtree(
-                        fontSize: 13, height: 1.35, color: Colors.black87),
+                        fontSize: 13, height: 1.35, color: context.colors.text),
                   ),
                 ],
                 const SizedBox(height: 12),

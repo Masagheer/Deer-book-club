@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/widgets/cards/continue_reading_card.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The big cover, with something in one of its corners.
 class BookCoverFrame extends StatelessWidget {
@@ -90,7 +91,7 @@ class CurrentBookView extends StatelessWidget {
         StatItem(number: formatDate(book.startedAt), label: 'Started'),
     ];
     final small =
-        GoogleFonts.figtree(fontSize: 12, height: 1.35, color: kHintGrey);
+        GoogleFonts.figtree(fontSize: 12, height: 1.35, color: context.colors.textHint);
 
     return Column(
       children: [
@@ -113,7 +114,7 @@ class CurrentBookView extends StatelessWidget {
         const SizedBox(height: 3),
         Text(book.author,
             textAlign: TextAlign.center,
-            style: GoogleFonts.figtree(fontSize: 14, color: kHintGrey)),
+            style: GoogleFonts.figtree(fontSize: 14, color: context.colors.textHint)),
         const SizedBox(height: 20),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -184,7 +185,7 @@ class NoCurrentBook extends StatelessWidget {
               height: 168,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: kBlush,
+                color: context.colors.blush,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: uploading
@@ -211,7 +212,7 @@ class NoCurrentBook extends StatelessWidget {
                     : 'An admin will choose the next book.',
             textAlign: TextAlign.center,
             style: GoogleFonts.figtree(
-                fontSize: 14, height: 1.4, color: kHintGrey),
+                fontSize: 14, height: 1.4, color: context.colors.textHint),
           ),
           if (upload != null && !uploading) ...[
             const SizedBox(height: 18),

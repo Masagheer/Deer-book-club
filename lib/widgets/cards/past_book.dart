@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class PastBookCard extends StatelessWidget {
   final String image;
@@ -83,7 +84,7 @@ class PastBookCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.breeSerif(
               fontSize: 11,
-              color: Colors.black,
+              color: context.colors.text,
             ),
           ),
 
@@ -96,7 +97,7 @@ class PastBookCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.figtree(
               fontSize: 9,
-              color: const Color(0xFFA2A2A2),
+              color: context.colors.textFaint,
             ),
           ),
         ],

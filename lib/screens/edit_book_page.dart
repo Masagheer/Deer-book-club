@@ -7,6 +7,7 @@ import 'package:deer_bookclub_app/services/image_crop_service.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/headers/footer.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// What the page hands back to the homepage.
 class BookEdit {
@@ -71,8 +72,8 @@ class _EditBookPageState extends State<EditBookPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete',
-                style: TextStyle(color: Color(0xFFE74265))),
+            child: Text('Delete',
+                style: TextStyle(color: context.colors.accent)),
           ),
         ],
       ),
@@ -95,7 +96,7 @@ class _EditBookPageState extends State<EditBookPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -122,7 +123,7 @@ class _EditBookPageState extends State<EditBookPage> {
                           top: 10,
                           child: CircleAvatar(
                             radius: 18,
-                            backgroundColor: Colors.white,
+                            backgroundColor: context.colors.card,
                             child: SvgPicture.asset('assets/svgs/edit_pen.svg',
                                 width: 16),
                           ),

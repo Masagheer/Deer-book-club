@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 // import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class PollCard extends StatefulWidget {
   const PollCard({super.key});
@@ -34,14 +35,14 @@ class _PollCardState extends State<PollCard> {
         padding: const EdgeInsets.all(12),
 
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.colors.card,
 
           borderRadius: BorderRadius.circular(12),
 
           border: Border.all(
             color: selected
                 ? const Color(0xFFE74265).withOpacity(0.3)
-                : Colors.black.withOpacity(0.06),
+                : context.colors.text.withOpacity(0.06),
           ),
 
           boxShadow: selected
@@ -95,7 +96,7 @@ class _PollCardState extends State<PollCard> {
                           "One Dark Window",
                           style: GoogleFonts.breeSerif(
                             fontSize: 14,
-                            color: Colors.black,
+                            color: context.colors.text,
                           ),
                         ),
                       ),
@@ -114,7 +115,7 @@ class _PollCardState extends State<PollCard> {
 
                           border: Border.all(
                             color:
-                                const Color(0xFFE74265),
+                                context.colors.accent,
                             width: 1.5,
                           ),
 
@@ -146,7 +147,7 @@ class _PollCardState extends State<PollCard> {
                     text: TextSpan(
                       style: GoogleFonts.figtree(
                         fontSize: 12,
-                        color: const Color(0xFF4B4B4B),
+                        color: context.colors.textSoft,
                         height: 1.4,
                       ),
 
@@ -177,7 +178,7 @@ class _PollCardState extends State<PollCard> {
                               "more",
                               style: GoogleFonts.figtree(
                                 color:
-                                    const Color(0xFFE74265),
+                                    context.colors.accent,
 
                                 fontWeight:
                                     FontWeight.w600,
@@ -217,7 +218,7 @@ class _PollCardState extends State<PollCard> {
                           minHeight: 6,
 
                           backgroundColor:
-                              const Color(0xFFF1F1F1),
+                              context.colors.track,
 
                           valueColor:
                               const AlwaysStoppedAnimation(

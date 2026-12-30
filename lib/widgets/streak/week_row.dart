@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Sun to Sat, with a check on every day you read.
 class StreakWeekRow extends StatelessWidget {
@@ -31,12 +32,12 @@ class StreakWeekRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         for (int i = 0; i < 7; i++)
-          _day(DateTime(start.year, start.month, start.day + i), i),
+          _day(context, DateTime(start.year, start.month, start.day + i), i),
       ],
     );
   }
 
-  Widget _day(DateTime d, int i) {
+  Widget _day(BuildContext context, DateTime d, int i) {
     final key = _ymd(d);
     final done = days.contains(key);
     final isToday = key == today;
@@ -46,8 +47,8 @@ class StreakWeekRow extends StatelessWidget {
       height: circle,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: done ? pink : Colors.white,
-        border: Border.all(color: pink, width: isToday && !done ? 2 : 1),
+        color: done ? pink : context.colors.card,
+        border: Border.all(color: context.colors.accent, width: isToday && !done ? 2 : 1),
       ),
       child: done
           ? Icon(Icons.check_rounded, color: Colors.white, size: circle * .55)
@@ -73,7 +74,7 @@ class StreakWeekRow extends StatelessWidget {
           style: GoogleFonts.figtree(
             fontSize: 11,
             fontWeight: FontWeight.w700,
-            color: isToday ? pink : Colors.black,
+            color: isToday ? context.colors.accent : context.colors.text,
           ),
         ),
       ],

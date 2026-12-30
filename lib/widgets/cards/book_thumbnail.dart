@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class BookThumbnail extends StatefulWidget {
   final String bookPath; // identity used for selection/drag — book.path
@@ -358,7 +359,7 @@ class _BookThumbnailState extends State<BookThumbnail>
                                     ? const Color(0xFFE94F73)
                                     : Colors.white,
                                 border: Border.all(
-                                  color: const Color(0xFFE94F73),
+                                  color: context.colors.accent,
                                   width: 1.5,
                                 ),
                                 boxShadow: const [
@@ -424,7 +425,7 @@ class _BookThumbnailState extends State<BookThumbnail>
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
                         style: GoogleFonts.breeSerif(
-                            fontSize: 13, color: Colors.black),
+                            fontSize: 13, color: context.colors.text),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -435,7 +436,7 @@ class _BookThumbnailState extends State<BookThumbnail>
                         textAlign: TextAlign.center,
                         style: GoogleFonts.figtree(
                           fontSize: 11,
-                          color: const Color(0xFFA2A2A2),
+                          color: context.colors.textFaint,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

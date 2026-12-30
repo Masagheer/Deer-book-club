@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Short multi-line input (bio): grey fill, animated focus border + glow,
 /// subtle live counter. Limit counts Unicode code points (same as Postgres
@@ -54,10 +55,10 @@ class _AnimatedTextAreaState extends State<AnimatedTextArea> {
       curve: Curves.easeOut,
       height: widget.height,
       decoration: BoxDecoration(
-        color: kPaleGrey,
+        color: context.colors.paleFill,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: focused ? kBrandPink : kFieldBorder,
+          color: focused ? context.colors.accent : context.colors.fieldBorder,
           width: focused ? 1.4 : 1.1,
         ),
         boxShadow: focused
@@ -84,19 +85,19 @@ class _AnimatedTextAreaState extends State<AnimatedTextArea> {
               keyboardType: TextInputType.text,
               textInputAction: TextInputAction.done,
               textCapitalization: TextCapitalization.sentences,
-              cursorColor: kBrandPink,
+              cursorColor: context.colors.accent,
               onChanged: widget.onChanged,
               inputFormatters: [
                 FilteringTextInputFormatter.deny(RegExp(r'[\r\n]')),
                 _RuneLimitFormatter(widget.maxLength),
               ],
-              style: GoogleFonts.figtree(fontSize: 14.5, color: Colors.black),
+              style: GoogleFonts.figtree(fontSize: 14.5, color: context.colors.text),
               decoration: InputDecoration(
                 isCollapsed: true,
                 border: InputBorder.none,
                 hintText: widget.hint,
                 hintStyle:
-                    GoogleFonts.figtree(fontSize: 14.5, color: kHintGrey),
+                    GoogleFonts.figtree(fontSize: 14.5, color: context.colors.textHint),
               ),
             ),
           ),
@@ -115,8 +116,8 @@ class _AnimatedTextAreaState extends State<AnimatedTextArea> {
                     style: GoogleFonts.figtree(
                       fontSize: 11.5,
                       color: count >= widget.maxLength
-                          ? kBrandPink
-                          : kHintGrey,
+                          ? context.colors.accent
+                          : context.colors.textHint,
                     ),
                   ),
                 );

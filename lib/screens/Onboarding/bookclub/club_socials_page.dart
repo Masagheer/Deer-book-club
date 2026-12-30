@@ -7,8 +7,8 @@ import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'create_club_flow.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Create a bookclub, step 2: where members talk. Shows every link on the page
 /// and opens the usual popup to add or edit one.
@@ -71,7 +71,6 @@ Future<bool?> showNoLinksSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
     ),
@@ -89,7 +88,7 @@ Future<bool?> showNoLinksSheet(BuildContext context) {
                 const Spacer(),
                 TapTarget(
                   onTap: () => Navigator.pop(context),
-                  child: const Icon(Icons.close_rounded, color: kBrandPink),
+                  child: Icon(Icons.close_rounded, color: context.colors.accent),
                 ),
               ],
             ),
@@ -100,7 +99,7 @@ Future<bool?> showNoLinksSheet(BuildContext context) {
             Text(
               'Members can read together and leave comments inside a book, but there\'s no place for general conversation. A WhatsApp group or Discord server keeps everyone close, and it only takes a minute.',
               style: GoogleFonts.figtree(
-                  fontSize: 15, height: 1.45, color: const Color(0xFF6E6E6E)),
+                  fontSize: 15, height: 1.45, color: context.colors.textSoft),
             ),
             const SizedBox(height: 22),
             AnimatedGradientButton(

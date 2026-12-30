@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class BlockedPeoplePage extends StatefulWidget {
   const BlockedPeoplePage({super.key});
@@ -54,17 +54,18 @@ class _BlockedPeoplePageState extends State<BlockedPeoplePage> {
         child: TextButton(
           onPressed: _load,
           child: Text('Couldn\'t load this. Try again',
-              style: GoogleFonts.figtree(color: kBrandPink)),
+              style: GoogleFonts.figtree(color: context.colors.accent)),
         ),
       );
     }
     if (people == null) {
-      return const Center(child: CircularProgressIndicator(color: kBrandPink));
+      return Center(
+          child: CircularProgressIndicator(color: context.colors.accent));
     }
     if (people.isEmpty) {
       return Center(
         child: Text('You haven\'t blocked anyone.',
-            style: GoogleFonts.figtree(fontSize: 15, color: kHintGrey)),
+            style: GoogleFonts.figtree(fontSize: 15, color: context.colors.textHint)),
       );
     }
     return ListView(
@@ -86,7 +87,7 @@ class _BlockedPeoplePageState extends State<BlockedPeoplePage> {
                   onPressed: () => _unblock(p),
                   child: Text('Unblock',
                       style: GoogleFonts.figtree(
-                          color: kBrandPink, fontWeight: FontWeight.w600)),
+                          color: context.colors.accent, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
@@ -98,7 +99,7 @@ class _BlockedPeoplePageState extends State<BlockedPeoplePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           Positioned.fill(child: _body()),

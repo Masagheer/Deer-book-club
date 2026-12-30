@@ -12,6 +12,7 @@ import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart' show showNote;
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Opens the setup from the bookclub's settings, which don't have the round.
 Future<void> openYearEndSetup(BuildContext context, String clubId) async {
@@ -194,21 +195,21 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
     final q = _questions[i];
     return Container(
       key: ObjectKey(q),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: kFieldBorder)),
+      decoration: BoxDecoration(
+        color: context.colors.page,
+        border: Border(bottom: BorderSide(color: context.colors.fieldBorder)),
       ),
       child: Row(
         children: [
           ReorderableDragStartListener(
             index: i,
             enabled: !_locked,
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.fromLTRB(0, 14, 12, 14),
               child: Icon(
                 Icons.drag_indicator_rounded,
                 size: 18,
-                color: kHintGrey,
+                color: context.colors.textHint,
               ),
             ),
           ),
@@ -218,14 +219,14 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
               style: GoogleFonts.figtree(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: q.enabled ? kInk : kHintGrey,
+                color: q.enabled ? context.colors.ink : context.colors.textHint,
               ),
             ),
           ),
           if (q.custom && !_locked)
             IconButton(
               tooltip: 'Remove ${q.title}',
-              icon: const Icon(Icons.close_rounded, size: 18, color: kHintGrey),
+              icon: Icon(Icons.close_rounded, size: 18, color: context.colors.textHint),
               onPressed: () {
                 if (q.enabled && _on == 1) {
                   showNote(context, 'A ballot needs at least one question.');
@@ -274,8 +275,8 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
         onTap: () => _pickTime(at, set),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: kFieldBorder)),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: context.colors.fieldBorder)),
           ),
           child: Row(
             children: [
@@ -288,18 +289,18 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
                       style: GoogleFonts.figtree(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: kInk,
+                        color: context.colors.ink,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       yearEndWhen(at),
-                      style: GoogleFonts.figtree(fontSize: 13, color: kInkSoft),
+                      style: GoogleFonts.figtree(fontSize: 13, color: context.colors.inkSoft),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: kBrandDark),
+              Icon(Icons.chevron_right_rounded, color: context.colors.accentDeep),
             ],
           ),
         ),
@@ -310,9 +311,9 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(text, style: GoogleFonts.breeSerif(fontSize: 20, color: kInk)),
+        Text(text, style: GoogleFonts.breeSerif(fontSize: 20, color: context.colors.ink)),
         if (note != null)
-          Text(note, style: GoogleFonts.figtree(fontSize: 13, color: kInkSoft)),
+          Text(note, style: GoogleFonts.figtree(fontSize: 13, color: context.colors.inkSoft)),
       ],
     ),
   );
@@ -336,13 +337,13 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
         children: [
           Text(
             'Question setup',
-            style: GoogleFonts.breeSerif(fontSize: 28, color: kInk),
+            style: GoogleFonts.breeSerif(fontSize: 28, color: context.colors.ink),
           ),
           Text(
             _locked
                 ? 'Voting has started, so the questions are locked.'
                 : 'Up to $_max questions. Every answer is a book. $_on on now.',
-            style: GoogleFonts.figtree(fontSize: 13, color: kInkSoft),
+            style: GoogleFonts.figtree(fontSize: 13, color: context.colors.inkSoft),
           ),
           const SizedBox(height: 10),
           ReorderableListView.builder(
@@ -366,7 +367,7 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 'Voting has to open, then close, and the premiere comes last.',
-                style: GoogleFonts.figtree(fontSize: 13, color: kErrorRed),
+                style: GoogleFonts.figtree(fontSize: 13, color: context.colors.error),
               ),
             ),
           _title('Right now'),
@@ -398,7 +399,7 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
             const SizedBox(height: 6),
             Text(
               'The preview is only in test builds, not in the store app.',
-              style: GoogleFonts.figtree(fontSize: 12, color: kHintGrey),
+              style: GoogleFonts.figtree(fontSize: 12, color: context.colors.textHint),
             ),
           ],
         ],
@@ -430,7 +431,7 @@ class _AddQuestionDialogState extends State<_AddQuestionDialog> {
 
   @override
   Widget build(BuildContext context) => Dialog(
-    backgroundColor: Colors.white,
+    backgroundColor: context.colors.sheet,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     child: SingleChildScrollView(
       padding: const EdgeInsets.all(22),
@@ -449,19 +450,19 @@ class _AddQuestionDialogState extends State<_AddQuestionDialog> {
             textCapitalization: TextCapitalization.sentences,
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _add(),
-            style: GoogleFonts.figtree(fontSize: 15, color: kInk),
+            style: GoogleFonts.figtree(fontSize: 15, color: context.colors.ink),
             decoration: InputDecoration(
               hintText: 'Saddest book ever',
-              hintStyle: GoogleFonts.figtree(color: kHintGrey),
+              hintStyle: GoogleFonts.figtree(color: context.colors.textHint),
               filled: true,
-              fillColor: kPaleGrey,
+              fillColor: context.colors.paleFill,
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: kFieldBorder),
+                borderSide: BorderSide(color: context.colors.fieldBorder),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: kBrandPink),
+                borderSide: BorderSide(color: context.colors.accent),
               ),
             ),
           ),

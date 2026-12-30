@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class SectionHeader extends StatelessWidget {
   final String title;
@@ -33,16 +34,16 @@ class SectionHeader extends StatelessWidget {
                 action,
                 style: GoogleFonts.figtree(
                   fontSize: 14,
-                  color: const Color(0xFFE74265),
+                  color: context.colors.accent,
                 ),
               ),
 
               const SizedBox(width: 6),
 
-              const Icon(
+              Icon(
                 Icons.arrow_forward_ios_rounded,
                 size: 13,
-                color: Color(0xFFE74265),
+                color: context.colors.accent,
               ),
             ],
           ),

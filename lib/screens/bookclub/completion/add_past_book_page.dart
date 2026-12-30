@@ -8,6 +8,7 @@ import 'package:deer_bookclub_app/widgets/Fields/app_search_bar.dart';
 
 import 'book_completion_service.dart';
 import 'open_library_service.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Returns true when a book was added.
 class AddPastBookPage extends StatefulWidget {
@@ -20,7 +21,6 @@ class AddPastBookPage extends StatefulWidget {
 
 class _AddPastBookPageState extends State<AddPastBookPage> {
   static const pink = Color(0xFFE74265);
-  static const grey = Color(0xFFA2A2A2);
 
   final _search = TextEditingController();
   final _title = TextEditingController();
@@ -147,14 +147,14 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
   Widget build(BuildContext context) {
     final inForm = _picked != null || _manual;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: context.colors.page,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
+        iconTheme: IconThemeData(color: context.colors.text),
         title: Text('Add a past book',
-            style: GoogleFonts.breeSerif(fontSize: 17, color: Colors.black)),
+            style: GoogleFonts.breeSerif(fontSize: 17, color: context.colors.text)),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
@@ -197,7 +197,7 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
                 Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(_error!,
-                      style: GoogleFonts.figtree(color: pink)),
+                      style: GoogleFonts.figtree(color: context.colors.accent)),
                 ),
               for (final b in _results) _resultTile(b),
               Padding(
@@ -209,14 +209,14 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
                   }),
                   child: Text("Can't find it? Add it manually",
                       style: GoogleFonts.figtree(
-                          color: pink, fontWeight: FontWeight.w600)),
+                          color: context.colors.accent, fontWeight: FontWeight.w600)),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Center(
                   child: Text('Book data from Open Library',
-                      style: GoogleFonts.figtree(fontSize: 11, color: grey)),
+                      style: GoogleFonts.figtree(fontSize: 11, color: context.colors.textFaint)),
                 ),
               ),
             ],
@@ -267,7 +267,7 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
                     b.year == null ? b.author : '${b.author}  •  ${b.year}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.figtree(fontSize: 12, color: grey),
+                    style: GoogleFonts.figtree(fontSize: 12, color: context.colors.textFaint),
                   ),
                 ],
               ),
@@ -296,19 +296,19 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
             ),
             Center(
               child: Text(_picked!.author,
-                  style: GoogleFonts.figtree(fontSize: 13, color: grey)),
+                  style: GoogleFonts.figtree(fontSize: 13, color: context.colors.textFaint)),
             ),
           ] else ...[
             TextField(
               controller: _title,
-              cursorColor: pink,
+              cursorColor: context.colors.accent,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(labelText: 'Title'),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: _author,
-              cursorColor: pink,
+              cursorColor: context.colors.accent,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(labelText: 'Author'),
             ),
@@ -325,7 +325,7 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
           Text(
             'Leave the finish date empty and it is added as finished today. '
             'Each member can rate it afterwards.',
-            style: GoogleFonts.figtree(fontSize: 12, color: grey, height: 1.4),
+            style: GoogleFonts.figtree(fontSize: 12, color: context.colors.textFaint, height: 1.4),
           ),
           const SizedBox(height: 24),
           SizedBox(
@@ -359,7 +359,7 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
       title: Text(label, style: GoogleFonts.figtree(fontSize: 14)),
       subtitle: Text(_fmt(value),
           style: GoogleFonts.figtree(
-              fontSize: 13, color: value == null ? grey : Colors.black)),
+              fontSize: 13, color: value == null ? context.colors.textFaint : context.colors.text)),
       trailing: value == null
           ? const Icon(Icons.calendar_today_outlined, size: 20)
           : IconButton(icon: const Icon(Icons.close), onPressed: onClear),

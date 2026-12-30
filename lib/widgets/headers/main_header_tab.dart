@@ -10,6 +10,7 @@ import 'package:deer_bookclub_app/services/account_switcher.dart';
 import 'package:deer_bookclub_app/widgets/avatars/hold_to_switch.dart';
 import 'package:deer_bookclub_app/widgets/headers/unread_dot.dart';
 import 'package:deer_bookclub_app/widgets/popups/account_switch_sheet.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class MainHeaderTab extends StatelessWidget{
   final String pageName;
@@ -75,7 +76,7 @@ class MainHeaderTab extends StatelessWidget{
                         pageName,
                         key: ValueKey(pageName),
                         style: GoogleFonts.figtree(
-                          color: Colors.black,
+                          color: context.colors.text,
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
                         ),

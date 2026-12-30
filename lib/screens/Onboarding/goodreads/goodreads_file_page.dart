@@ -7,10 +7,10 @@ import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart'
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'goodreads_flow.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 import 'goodreads_export_sheet.dart';
 import 'goodreads_finding_page.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Screen C — file selected (and the file-level error screens F).
 class GoodreadsFilePage extends StatelessWidget {
@@ -76,7 +76,7 @@ class GoodreadsFilePage extends StatelessWidget {
     final ctrl = GoodreadsImportController.instance;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           SafeArea(
@@ -118,8 +118,8 @@ class GoodreadsFilePage extends StatelessWidget {
                                   children: [
                                     Row(
                                       children: [
-                                        const Icon(Icons.description_outlined,
-                                            color: kBrandPink, size: 26),
+                                        Icon(Icons.description_outlined,
+                                            color: context.colors.accent, size: 26),
                                         const SizedBox(width: 12),
                                         Expanded(
                                           child: Column(
@@ -135,7 +135,7 @@ class GoodreadsFilePage extends StatelessWidget {
                                               Text(
                                                 'CSV · ${formatBytes(ctrl.fileSize)}',
                                                 style: GoogleFonts.figtree(
-                                                    fontSize: 12.5, color: kHintGrey),
+                                                    fontSize: 12.5, color: context.colors.textHint),
                                               ),
                                             ],
                                           ),
@@ -146,9 +146,9 @@ class GoodreadsFilePage extends StatelessWidget {
                                     StatusPill(
                                       label: ok ? 'Validated' : (c?.pill ?? 'Checking'),
                                       background: ok
-                                          ? const Color(0xFFE3F3E7)
-                                          : kPinkTint,
-                                      foreground: ok ? kSuccessGreen : kBrandPink,
+                                          ? context.colors.successTint
+                                          : context.colors.pinkTint,
+                                      foreground: ok ? context.colors.success : context.colors.accent,
                                     ),
                                     const SizedBox(height: 10),
                                     Text(
@@ -158,7 +158,7 @@ class GoodreadsFilePage extends StatelessWidget {
                                       style: GoogleFonts.figtree(
                                           fontSize: 13.5,
                                           height: 1.4,
-                                          color: const Color(0xFF6E6E6E)),
+                                          color: context.colors.textSoft),
                                     ),
                                     TextLink('Replace file',
                                         center: false,
@@ -185,7 +185,7 @@ class GoodreadsFilePage extends StatelessWidget {
                                             style: GoogleFonts.figtree(
                                                 fontSize: 13.5,
                                                 height: 1.4,
-                                                color: const Color(0xFF6E6E6E)),
+                                                color: context.colors.textSoft),
                                           ),
                                           TextLink('Open export instructions',
                                               center: false,

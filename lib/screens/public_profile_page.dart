@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:deer_bookclub_app/screens/profile/profile_controller.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_view.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Someone else's profile (or your own, opened from a link).
 class PublicProfilePage extends StatefulWidget {
@@ -31,7 +32,7 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.colors.page,
       body: Stack(
         children: [
           ProfileView(
