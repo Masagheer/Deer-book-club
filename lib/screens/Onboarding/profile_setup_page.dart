@@ -166,7 +166,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage>
                 final chipH = (44 * k).clamp(40.0, 44.0).toDouble();
                 final bioH = (96 * k).clamp(72.0, 100.0).toDouble();
                 // the button never shrinks, so the gap above it gives the room
-                final btnGap = g(14) - (1 - k) * 20;
+                final btnGap = g(14) - math.min((1 - k) * 50, 6);
 
                 // Fixed-height column (= screen height) so Spacer works and the
                 // bottom buttons keep their breathing room. It only scrolls

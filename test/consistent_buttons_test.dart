@@ -9,6 +9,7 @@ import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -27,6 +28,13 @@ void main() {
       GoogleFonts.figtree(fontWeight: FontWeight(w));
     }
     await GoogleFonts.pendingFonts();
+    final icons = Platform.environment['ICONS']; // font file, for the pictures
+    if (icons != null) {
+      final bytes = File(icons).readAsBytesSync();
+      await (FontLoader('MaterialIcons')
+            ..addFont(Future.value(ByteData.sublistView(bytes))))
+          .load();
+    }
   });
 
   Future<bool?> Function() open(WidgetTester t, {required bool prompted}) {
@@ -56,6 +64,12 @@ void main() {
 
   Future<void> shot(WidgetTester t, String name) async {
     if (_shots == null) return;
+    await t.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    await t.pumpAndSettle();
     final box = t.renderObject<RenderRepaintBoundary>(
         find.byType(RepaintBoundary).first);
     await t.runAsync(() async {

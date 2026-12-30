@@ -875,7 +875,7 @@ class _AuthPageState extends State<AuthPage>
 
                             const Spacer(),
                             // the button never shrinks, so this gap gives the room
-                            SizedBox(height: g(16) - (1 - k) * 20),
+                            SizedBox(height: g(16) - (50 - controlH)),
 
                             _enter(
                               0.50,
