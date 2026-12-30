@@ -139,8 +139,8 @@ class _SavedBooksPageState extends State<SavedBooksPage> {
                     children: [
                       Text(
                         books.isEmpty
-                            ? 'When your bookclub finishes a book, save a copy '
-                                  'and it will be here with all its comments.'
+                            ? 'When your bookclub finishes a book, save its '
+                                  'comments and the book will be here with them.'
                             : 'Finished books on this phone, with all their '
                                   'comments. They open without internet.',
                         style: GoogleFonts.figtree(fontSize: 13, height: 1.4),

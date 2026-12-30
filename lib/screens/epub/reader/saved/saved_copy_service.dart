@@ -29,7 +29,9 @@ class PreparedSave {
   final List<dynamic> export;
   final Set<String> urls; // pictures, GIFs and profile pictures to download
   final int? bytes; // best guess, null when unknown
-  const PreparedSave(this.book, this.export, this.urls, this.bytes);
+  final bool withBook; // the club's file is saved too, not my own copy
+  const PreparedSave(this.book, this.export, this.urls, this.bytes,
+      {this.withBook = false});
 }
 
 class SavedBookInfo {
@@ -74,6 +76,12 @@ class SavedCopyService {
     return File('${root.path}/manifest.json').exists();
   }
 
+  /// True when saving also keeps the club's file: a shared book that this
+  /// member has no copy of. Otherwise only the comments are new to them.
+  static Future<bool> savesBook(String bookId) async =>
+      await OwnCopies.find(bookId) == null &&
+      (await BookAccess.of(bookId)).file == 'club';
+
   static String size(int bytes) {
     final mb = bytes / (1024 * 1024);
     return mb < 1
@@ -100,6 +108,7 @@ class SavedCopyService {
 
     int total = 0;
     bool known = true;
+    bool withBook = false;
 
     // the epub
     try {
@@ -116,10 +125,11 @@ class SavedCopyService {
       if (own != null) {
         total += own.bytes;
       } else {
-        if (!await isSaved(book.id!) &&
-            (await BookAccess.of(book.id!)).file == 'own') {
+        final access = (await BookAccess.of(book.id!)).file;
+        if (access == 'own' && !await isSaved(book.id!)) {
           throw const NeedsOwnCopy();
         }
+        withBook = access == 'club';
         final slash = path.lastIndexOf('/');
         final folder = slash == -1 ? '' : path.substring(0, slash);
         final name = path.substring(slash + 1);
@@ -156,7 +166,8 @@ class SavedCopyService {
       }
     }));
 
-    return PreparedSave(book, export, urls, known ? total : null);
+    return PreparedSave(book, export, urls, known ? total : null,
+        withBook: withBook);
   }
 
   // ---- step 2: save it ----

@@ -128,7 +128,7 @@ void main() {
         {'user_id': newcomer, 'joined_at': at(0)},
       ],
       'book_ratings': [
-        {'user_id': layla, 'stars': 5, 'review_text': 'Did not sleep.'},
+        {'user_id': layla, 'stars': 5},
       ],
       'profiles': [
         {'id': myId, 'username': 'Maram', 'avatar_url': 'pfp1'},
@@ -309,8 +309,15 @@ void main() {
     expect(find.text('First to finish'), findsOneWidget);
     expect(find.text('42%'), findsOneWidget);
     expect(find.text('Latecomer'), findsNothing);
-    expect(find.text('Save a copy'), findsOneWidget);
+    expect(find.text('Save the book and comments'), findsOneWidget);
     expect(find.text('Share the comments'), findsNothing);
+  });
+
+  testWidgets('past book: with my own copy, only the comments are new', (t) async {
+    backend.answers['my_book_copy'] = {'access': 'own'};
+    await show(t, PastBookPage(past: past()));
+    expect(find.text("Save the club's comments"), findsOneWidget);
+    expect(find.textContaining('the book with'), findsNothing);
   });
 
   testWidgets('past book: a dropped one has no rating, but can be saved', (
@@ -320,13 +327,13 @@ void main() {
     expect(find.textContaining('Dropped '), findsOneWidget);
     expect(find.textContaining('Finished '), findsNothing);
     expect(find.text('Add rating'), findsNothing);
-    expect(find.text('Save a copy'), findsOneWidget);
+    expect(find.text('Save the book and comments'), findsOneWidget);
   });
 
   testWidgets('past book: after the shared copy is gone', (t) async {
     final gone = past(cleaned: true, until: DateTime(2026));
     await show(t, PastBookPage(past: gone));
-    expect(find.text('Save a copy'), findsNothing);
+    expect(find.text('Save the book and comments'), findsNothing);
     expect(find.text('Open shared comments'), findsOneWidget);
   });
 
@@ -375,9 +382,10 @@ void main() {
     );
     await wait(t);
     expect(find.textContaining('Add a rating'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing); // stars only
     await t.tap(find.text('Skip'));
     await wait(t);
-    expect(find.text('Save your copy'), findsOneWidget);
+    expect(find.text('Save the book and comments'), findsOneWidget);
     await t.tap(find.text('Skip'));
     await wait(t);
 
@@ -388,7 +396,7 @@ void main() {
     );
     await wait(t);
     expect(find.textContaining('Add a rating'), findsNothing);
-    expect(find.text('Save your copy'), findsNothing);
+    expect(find.text('Save the book and comments'), findsNothing);
   });
 
   testWidgets('no current book: pick another one', (t) async {

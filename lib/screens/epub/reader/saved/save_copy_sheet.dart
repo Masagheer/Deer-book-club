@@ -107,6 +107,8 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
     }
   }
 
+  bool get _withBook => _prepared?.withBook ?? false;
+
   String _size(int? bytes) =>
       bytes == null ? '' : SavedCopyService.size(bytes);
 
@@ -119,7 +121,10 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Save your copy',
+          Text(
+              _withBook
+                  ? 'Save the book and comments'
+                  : 'Save the club\'s comments',
               style: GoogleFonts.breeSerif(fontSize: 22)),
           const SizedBox(height: 10),
           ..._body(),
@@ -171,10 +176,16 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
         final size = _size(_prepared?.bytes);
         return [
           Text(
-            'Keep "${widget.book.title}" on your phone, with every comment, '
-            'reply, picture, GIF and profile from the club. You can open it '
-            'later from the bookclub or your settings, even offline, and share '
-            'the comments with other members.',
+            _withBook
+                ? 'Keep "${widget.book.title}" on your phone, with every '
+                    'comment, reply, picture and GIF from the club. You can '
+                    'open it later from the bookclub or your settings, even '
+                    'offline, and share the comments with other members.'
+                : 'Keep every comment, reply, picture and GIF from the club '
+                    'on your phone, together with your own EPUB of '
+                    '"${widget.book.title}". You can open it later from the '
+                    'bookclub or your settings, even offline, and share the '
+                    'comments with other members.',
             style: grey.copyWith(height: 1.4),
           ),
           const SizedBox(height: 10),
