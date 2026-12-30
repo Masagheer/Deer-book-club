@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,6 +14,7 @@ import 'auth_widgets.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/services/auth_social_service.dart';
+import 'choose_username_page.dart';
 import 'forget_password_page.dart';
 import 'privacy_policy_sheet.dart';
 import 'verify_email_page.dart';
@@ -514,7 +516,35 @@ class _AuthPageState extends State<AuthPage>
 
   bool _agreedToTerms = false;
 
-  void _comingSoon(String provider) => _snack('$provider sign-in is coming soon');
+  /// Signs in someone who has an account, and makes one for someone new.
+  Future<void> _social(Future<void> Function() signIn) async {
+    if (_loading) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _loading = true);
+    try {
+      await signIn();
+      await _saveRememberPref();
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SocialAuthService.needsUsername
+              ? const ChooseUsernamePage()
+              : const HomePage(),
+        ),
+        (route) => false,
+      );
+    } on SocialSignInCancelled {
+      // they closed the window themselves
+    } catch (e) {
+      debugPrint('SOCIAL SIGN-IN ERROR: $e');
+      _snack(_isNetworkError(e)
+          ? _networkMsg
+          : 'Couldn\'t sign you in. Please try again, or use your email.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   // ───────────────────────── UI pieces ─────────────────────────
 
@@ -675,6 +705,8 @@ class _AuthPageState extends State<AuthPage>
         (_usernameStatus == UsernameStatus.taken
             ? 'Username already taken'
             : null);
+
+    final social = socialSignInFor(defaultTargetPlatform);
 
     return Scaffold(
       backgroundColor: context.colors.page,
@@ -894,27 +926,26 @@ class _AuthPageState extends State<AuthPage>
                                 show: showExtras,
                                 child: Column(
                                   children: [
-                                    if (kGoogleSignInReady ||
-                                        kAppleSignInReady) ...[
+                                    if (social.google || social.apple) ...[
                                       SizedBox(height: g(18)),
                                       _orDivider(),
                                       SizedBox(height: g(14)),
                                       Row(
                                         children: [
-                                          if (kGoogleSignInReady)
+                                          if (social.google)
                                             Expanded(
                                               child: SocialAuthButton(
                                                 icon: const GoogleGMark(),
                                                 label: 'Google',
                                                 height: controlH,
-                                                onPressed: () =>
-                                                    _comingSoon('Google'),
+                                                onPressed: () => _social(
+                                                    SocialAuthService
+                                                        .signInWithGoogle),
                                               ),
                                             ),
-                                          if (kGoogleSignInReady &&
-                                              kAppleSignInReady)
+                                          if (social.google && social.apple)
                                             const SizedBox(width: 12),
-                                          if (kAppleSignInReady)
+                                          if (social.apple)
                                             Expanded(
                                               child: SocialAuthButton(
                                                 icon: Icon(Icons.apple,
@@ -922,8 +953,9 @@ class _AuthPageState extends State<AuthPage>
                                                     color: context.colors.text),
                                                 label: 'Apple',
                                                 height: controlH,
-                                                onPressed: () =>
-                                                    _comingSoon('Apple'),
+                                                onPressed: () => _social(
+                                                    SocialAuthService
+                                                        .signInWithApple),
                                               ),
                                             ),
                                         ],

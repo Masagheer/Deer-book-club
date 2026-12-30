@@ -63,7 +63,9 @@ const List<LegalSection> kPrivacy = [
   (
     title: '1. What we collect',
     body: 'Your account: email address, username and password. The password is '
-        'stored scrambled, so nobody can read it.\n\n'
+        'stored scrambled, so nobody can read it. If you sign in with Google or '
+        'Apple there is no password: they send us your name and email '
+        'address, and Google also a link to your picture.\n\n'
         'Your profile, if you fill it in: picture, bio, gender, reading '
         'interests, and your Goodreads link and imported books.\n\n'
         'Your bookclubs: the clubs you create or join, book files and covers '
