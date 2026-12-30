@@ -59,8 +59,11 @@ class BookclubService {
       await bucket.upload(
         path,
         image,
-        fileOptions:
-            const FileOptions(contentType: 'image/jpeg', upsert: true),
+        fileOptions: const FileOptions(
+          contentType: 'image/jpeg',
+          cacheControl: '604800', // a week: a new picture gets a new URL
+          upsert: true,
+        ),
       );
       // the path never changes, so the URL must
       final url =
@@ -96,16 +99,39 @@ class BookclubService {
         'interests': interests.toList(),
       });
 
-  static Future<void> saveRules(String id, List<String> rules) =>
-      _update(id, {'rules_enabled': rules.isNotEmpty, 'rules': rules});
+  /// [enabled] false keeps the rules but stops showing them.
+  static Future<void> saveRules(String id, List<String> rules,
+          {bool enabled = true}) =>
+      _update(id,
+          {'rules_enabled': enabled && rules.isNotEmpty, 'rules': rules});
 
-  static Future<Map<String, dynamic>> loadPrivacy(String id) async =>
+  /// Everything the settings pages can edit in the club's own row.
+  static Future<Map<String, dynamic>> loadSettings(String id) async =>
       await _db
           .from('bookclubs')
           .select(
-              'name, bio, image_url, is_private, approval_required, interests, language, country')
+              'name, bio, image_url, rules_enabled, rules, is_private, approval_required, interests, language, country')
           .eq('id', id)
           .single();
+
+  /// How many links, finished books and members a club has.
+  static Future<({int links, int books, int members})> loadCounts(
+      String id) async {
+    final (links, books, members) = await (
+      _db.from('bookclub_social_links').select('id').eq('bookclub_id', id),
+      _db
+          .from('bookclub_books')
+          .select('id')
+          .eq('bookclub_id', id)
+          .eq('status', 'completed'),
+      _db
+          .from('bookclub_members')
+          .select('user_id')
+          .eq('bookclub_id', id)
+          .eq('status', 'active'),
+    ).wait;
+    return (links: links.length, books: books.length, members: members.length);
+  }
 
   // ───────────────────────── join ─────────────────────────
 

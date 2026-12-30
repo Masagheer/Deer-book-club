@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/club_draft.dart';
-import 'package:deer_bookclub_app/services/social_links.dart';
-import 'package:deer_bookclub_app/services/social_links_service.dart';
-import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
+import 'package:deer_bookclub_app/widgets/bookclub/club_links_editor.dart';
 import 'package:deer_bookclub_app/widgets/buttons/animated_gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
-import 'package:deer_bookclub_app/widgets/social/chat_guide.dart';
-import 'package:deer_bookclub_app/widgets/social/social_widgets.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'create_club_flow.dart';
 
@@ -24,54 +20,27 @@ class ClubSocialsPage extends StatefulWidget {
   State<ClubSocialsPage> createState() => _ClubSocialsPageState();
 }
 
-class _ClubSocialsPageState extends State<ClubSocialsPage> {
-  List<SocialLink> _links = [];
-
+class _ClubSocialsPageState extends State<ClubSocialsPage>
+    with ClubLinksState {
   @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final links = await SocialLinksService.load(widget.draft.id!);
-      if (mounted) setState(() => _links = links);
-    } catch (e) {
-      debugPrint('CLUB SOCIALS LOAD ERROR: $e');
-    }
-  }
-
-  Future<void> _sheet(
-          {bool pick = false, SocialPlatform? add, SocialLink? edit}) =>
-      showSocialSheet(
-        context,
-        pick: pick,
-        add: add,
-        edit: edit,
-        bookclubId: widget.draft.id!,
-        bookclubName: widget.draft.name,
-        initial: _links,
-        canManage: true,
-        onChanged: (links) {
-          if (mounted) setState(() => _links = links);
-        },
-      );
+  String get linksClubId => widget.draft.id!;
+  @override
+  String get linksClubName => widget.draft.name;
 
   void _next() => openNextClubStep(context, widget.draft, ClubStep.socials);
 
   /// No links yet: ask once before moving on.
   Future<void> _skip() async {
-    if (_links.isNotEmpty) return _next();
+    if (links.isNotEmpty) return _next();
     final add = await showNoLinksSheet(context);
     if (!mounted || add == null) return;
-    add ? await _sheet(pick: true) : _next();
+    add ? await openLinkSheet(pick: true) : _next();
   }
 
   @override
   Widget build(BuildContext context) {
     final d = widget.draft;
-    final has = _links.isNotEmpty;
+    final has = links.isNotEmpty;
     return StepPage(
       eyebrow: 'Social media',
       title: 'Where will your members talk?',
@@ -80,35 +49,15 @@ class _ClubSocialsPageState extends State<ClubSocialsPage> {
       step: d.number(ClubStep.socials),
       total: d.total,
       buttonLabel: has ? 'Continue' : 'Add a link',
-      onButton: has ? _next : () => _sheet(pick: true),
+      onButton: has ? _next : () => openLinkSheet(pick: true),
       secondaryLabel: has ? 'Add another link' : 'Skip for now',
-      onSecondary: has ? () => _sheet(pick: true) : _skip,
+      onSecondary: has ? () => openLinkSheet(pick: true) : _skip,
       onSkip: _skip,
       children: [
-        if (has) ...[
-          FieldLabel(_links.length == 1 ? '1 link' : '${_links.length} links'),
-          const SizedBox(height: 8),
-          for (final l in _links)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: SocialLinkCard(link: l, onEdit: () => _sheet(edit: l)),
-            ),
-          const SizedBox(height: 14),
-        ],
-        FieldLabel(has ? 'Need a group chat too?' : 'No group chat yet? Make one'),
-        const SizedBox(height: 8),
-        for (final g in ChatGuideInfo.all)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: ChatGuideCard(
-              guide: g,
-              onAddLink: () => _sheet(add: g.platform),
-            ),
-          ),
-        const SizedBox(height: 4),
-        Text(
-          'Instagram, TikTok, Telegram, Goodreads or any other link works too.',
-          style: GoogleFonts.figtree(fontSize: 13, color: kHintGrey),
+        ClubLinksEditor(
+          links: links,
+          onEdit: (l) => openLinkSheet(edit: l),
+          onAdd: (platform) => openLinkSheet(add: platform),
         ),
       ],
     );
