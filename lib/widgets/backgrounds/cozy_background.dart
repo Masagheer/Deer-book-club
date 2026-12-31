@@ -13,7 +13,7 @@ class CozyBackground extends StatelessWidget {
   const CozyBackground({
     super.key,
     required this.child,
-    this.image = 'assets/onboarding/waterfall.png',
+    this.image,
     this.washOpacity = 0.28,
     this.color,
   });
