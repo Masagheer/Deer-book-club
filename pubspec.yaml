@@ -63,7 +63,6 @@ flutter:
     - assets/svgs/
     - assets/empty_states/
     - assets/svgs/Navbar-bg.svg
-    - assets/onboarding/
     - assets/pfp_defaults/
     - assets/fonts/ # google_fonts uses these instead of downloading them
 

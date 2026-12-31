@@ -1,4 +1,3 @@
-import 'package:deer_bookclub_app/screens/Auth/onboarding_page.dart';
 import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 import 'package:deer_bookclub_app/widgets/navbar_background.dart';
 import 'package:flutter/material.dart';
@@ -61,24 +60,5 @@ void main() {
     final (content, header, _) = await show(t, const Size(402, 874), top: 62);
     expect(header, 52);
     expect(content.top, 62);
-  });
-
-  testWidgets('first page on an iPad: big picture, Skip at the edge',
-      (t) async {
-    t.view.devicePixelRatio = 1;
-    t.view.physicalSize = const Size(1032, 1376);
-    addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(
-      builder: (_, child) => ScreenFit(child: child!),
-      home: const OnBoardingPage(),
-    ));
-    await t.pump();
-    final picture = find.byWidgetPredicate((w) =>
-        w is Image &&
-        w.image is AssetImage &&
-        (w.image as AssetImage).assetName.contains('read_together'));
-    expect(t.getSize(picture).width, greaterThan(600));
-    expect(t.getRect(find.text('Skip')).right, greaterThan(1000));
-    expect(t.takeException(), isNull);
   });
 }
