@@ -9,7 +9,6 @@ import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_cover.da
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/cards/continue_reading_card.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
@@ -50,10 +49,10 @@ class CurrentBookView extends StatelessWidget {
     this.onHold,
   });
 
-  Widget _readPill() => Container(
+  Widget _readPill(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: kBrandPink,
+          color: context.colors.brand,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
@@ -102,7 +101,7 @@ class CurrentBookView extends StatelessWidget {
             onTap: onRead,
             onLongPress: onHold,
             child: BookCoverFrame(
-              corner: Positioned(right: 10, bottom: 10, child: _readPill()),
+              corner: Positioned(right: 10, bottom: 10, child: _readPill(context)),
               child: PastBookCover(book),
             ),
           ),

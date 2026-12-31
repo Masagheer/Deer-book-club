@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:deer_bookclub_app/services/account_switcher.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Pops in when one of your OTHER accounts has unread notifications.
@@ -21,7 +20,7 @@ class OtherAccountsDot extends StatelessWidget {
           width: 11,
           height: 11,
           decoration: BoxDecoration(
-            color: kBrandPink,
+            color: context.colors.brand,
             shape: BoxShape.circle,
             border: Border.all(color: context.colors.page, width: 2),
           ),

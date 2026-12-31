@@ -1,8 +1,10 @@
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-/// Sits around the whole app and makes a change between light and dark mode
-/// land everywhere at once.
+/// Sits around the whole app and makes a change between light and dark mode,
+/// or to another app colour, land everywhere at once.
 ///
 /// Flutter fades some colours by itself (AnimatedContainer, and plain text).
 /// On a page that is covered by another one that fade waits, and would only
@@ -17,12 +19,12 @@ class ThemeSnap extends StatefulWidget {
 }
 
 class _ThemeSnapState extends State<ThemeSnap> {
-  Brightness? _last;
+  AppColors? _last;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final now = Theme.of(context).brightness;
+    final now = context.colors;
     if (_last != null && _last != now) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.visitChildElements(_finish);
@@ -53,6 +55,10 @@ class _ThemeSnapState extends State<ThemeSnap> {
           statusBarColor: Colors.transparent,
           systemNavigationBarColor: Colors.transparent,
         ),
-        child: widget.child,
+        // the icons in assets/svgs are drawn in "currentColor"
+        child: DefaultSvgTheme(
+          theme: SvgTheme(currentColor: context.colors.brand),
+          child: widget.child,
+        ),
       );
 }

@@ -5,7 +5,6 @@ import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
 import 'package:deer_bookclub_app/widgets/animations/reveal.dart';
 import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Private or public, and how people get in. Used in onboarding and in the
@@ -82,7 +81,7 @@ class ClubAccessEditor extends StatelessWidget {
                     ),
                     Switch(
                       value: !v.approvalRequired,
-                      activeTrackColor: kBrandPink,
+                      activeTrackColor: context.colors.brand,
                       onChanged: (on) => _approval(!on),
                     ),
                   ],

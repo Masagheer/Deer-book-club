@@ -39,7 +39,7 @@ class CustomRadio extends StatelessWidget{
 
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(0xFFE74265),
+                color: context.colors.brand,
               ),
             ),
 

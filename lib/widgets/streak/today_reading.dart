@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/services/reading_time_service.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// "Today's Reading": the minutes read today on an arc that fills up to the
@@ -67,7 +66,7 @@ class _TodayReadingState extends State<TodayReading> {
                       ),
                       selected: m == _goal,
                       showCheckmark: false,
-                      selectedColor: kBrandPink,
+                      selectedColor: context.colors.brand,
                       backgroundColor: context.colors.card,
                       side: BorderSide(color: context.colors.accent),
                       onSelected: (_) => Navigator.pop(sheet, m),
@@ -111,7 +110,7 @@ class _TodayReadingState extends State<TodayReading> {
             duration: const Duration(milliseconds: 1100),
             curve: Curves.easeOutCubic,
             builder: (_, v, child) =>
-                CustomPaint(painter: _ArcPainter(v, context.colors.pinkTintBorder), child: child),
+                CustomPaint(painter: _ArcPainter(v, context.colors.pinkTintBorder, context.colors.brand), child: child),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
@@ -146,7 +145,8 @@ class _TodayReadingState extends State<TodayReading> {
 class _ArcPainter extends CustomPainter {
   final double part;
   final Color track;
-  _ArcPainter(this.part, this.track);
+  final Color color;
+  _ArcPainter(this.part, this.track, this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -166,11 +166,12 @@ class _ArcPainter extends CustomPainter {
         math.pi,
         math.pi * part,
         false,
-        line..color = kBrandPink,
+        line..color = color,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_ArcPainter old) => old.part != part || old.track != track;
+  bool shouldRepaint(_ArcPainter old) => 
+      old.part != part || old.track != track || old.color != color;
 }

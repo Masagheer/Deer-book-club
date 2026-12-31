@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -24,7 +25,6 @@ import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_form_page.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
 // The bookclub settings pages that share their content with onboarding:
 //   ClubProfileSettingsPage, ClubLinksSettingsPage, ClubRulesSettingsPage,
@@ -341,7 +341,7 @@ class _RulesFormState extends State<_RulesForm> {
                 ),
                 Switch(
                   value: _on,
-                  activeTrackColor: kBrandPink,
+                  activeTrackColor: context.colors.brand,
                   onChanged: (on) => setState(() => _on = on),
                 ),
               ],

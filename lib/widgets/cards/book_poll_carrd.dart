@@ -41,14 +41,14 @@ class _PollCardState extends State<PollCard> {
 
           border: Border.all(
             color: selected
-                ? const Color(0xFFE74265).withOpacity(0.3)
+                ? context.colors.brand.withOpacity(0.3)
                 : context.colors.text.withOpacity(0.06),
           ),
 
           boxShadow: selected
               ? [
                   BoxShadow(
-                    color: const Color(0xFFE74265)
+                    color: context.colors.brand
                         .withOpacity(0.08),
                     blurRadius: 18,
                     spreadRadius: 1,
@@ -120,7 +120,7 @@ class _PollCardState extends State<PollCard> {
                           ),
 
                           color: selected
-                              ? const Color(0xFFE74265)
+                              ? context.colors.brand
                               : Colors.transparent,
                         ),
 
@@ -221,8 +221,8 @@ class _PollCardState extends State<PollCard> {
                               context.colors.track,
 
                           valueColor:
-                              const AlwaysStoppedAnimation(
-                            Color(0xFFE74265),
+                              AlwaysStoppedAnimation(
+                            context.colors.brand,
                           ),
                         ),
                       );

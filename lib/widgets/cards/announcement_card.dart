@@ -36,7 +36,7 @@ class AnnouncementCard extends StatelessWidget {
             Container(
               width: 5,
               decoration: BoxDecoration(
-                color: const Color(0xFFF5B7C4),
+                color: context.colors.tone(const Color(0xFFF5B7C4)),
                 borderRadius: BorderRadius.circular(20),
               ),
             ),

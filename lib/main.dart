@@ -32,7 +32,7 @@ Future<void> main() async {
   const supabaseUrl = 'https://jilzlknrrtipfxkxijqg.supabase.co';
   const supabaseKey = 'sb_publishable_XRAqMRYvKgltMmPy9qZHxA_UzpdWsz0';
 
-  // light or dark, known before anything is drawn
+  // light or dark and the app's colour, known before anything is drawn
   final theme = AppTheme.load();
 
   await Supabase.initialize(
@@ -115,9 +115,9 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: AppTheme.mode,
-      builder: (context, mode, _) => _app(mode),
+    return ListenableBuilder(
+      listenable: Listenable.merge([AppTheme.mode, AppTheme.color]),
+      builder: (context, _) => _app(AppTheme.mode.value),
     );
   }
 

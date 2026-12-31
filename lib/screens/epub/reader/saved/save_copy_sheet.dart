@@ -33,7 +33,6 @@ class _SaveCopySheet extends StatefulWidget {
 }
 
 class _SaveCopySheetState extends State<_SaveCopySheet> {
-  static const pink = Color(0xFFE74265);
 
   _Stage _stage = _Stage.preparing;
   PreparedSave? _prepared;
@@ -223,7 +222,7 @@ class _SaveCopySheetState extends State<_SaveCopySheet> {
           const SizedBox(height: 10),
           LinearProgressIndicator(
             value: _progress,
-            color: pink,
+            color: context.colors.brand,
             backgroundColor: context.colors.track,
             minHeight: 6,
             borderRadius: BorderRadius.circular(4),

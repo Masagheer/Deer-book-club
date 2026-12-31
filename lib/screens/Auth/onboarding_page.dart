@@ -167,7 +167,7 @@ class _OnBoardingPageState extends State<OnBoardingPage> {
                   width: active ? 26 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: active ? kPink : context.pick(const Color(0xFFE9D9CF), const Color(0xFF5C5250)),
+                    color: active ? context.colors.brand : context.pick(const Color(0xFFE9D9CF), const Color(0xFF5C5250)),
                     borderRadius: BorderRadius.circular(8),
                   ),
                 );
@@ -226,18 +226,18 @@ class _NextButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: Color(0x40E54368), // 25% opacity
+            color: context.colors.tone(const Color(0x40E54368)), // 25% opacity
             offset: Offset(0, 4),
             blurRadius: 4,
           ),
         ],
       ),
       child: Material(
-        color: const Color(0xFFE74265),
+        color: context.colors.brand,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),

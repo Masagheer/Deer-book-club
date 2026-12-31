@@ -22,7 +22,6 @@ class AddPastBookPage extends StatefulWidget {
 }
 
 class _AddPastBookPageState extends State<AddPastBookPage> {
-  static const pink = Color(0xFFE74265);
 
   final _search = TextEditingController();
   final _title = TextEditingController();
@@ -192,7 +191,7 @@ class _AddPastBookPageState extends State<AddPastBookPage> {
             onSubmitted: _run,
           ),
         ),
-        if (_loading) const LinearProgressIndicator(color: pink, minHeight: 2),
+        if (_loading) LinearProgressIndicator(color: context.colors.brand, minHeight: 2),
         Expanded(
           child: ListView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,

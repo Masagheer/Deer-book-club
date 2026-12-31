@@ -1,10 +1,11 @@
 import 'dart:io';
 
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class NetworkGuard {
-  static SnackBar offlineSnackBar({
+  static SnackBar offlineSnackBar(BuildContext context, {
     String message = 'You\'re not connected to the internet.',
   }) {
     return SnackBar(
@@ -15,7 +16,7 @@ class NetworkGuard {
           fontWeight: FontWeight.w600,
         ),
       ),
-      backgroundColor: const Color(0xFFE74265),
+      backgroundColor: context.colors.brand,
     );
   }
 
@@ -40,7 +41,7 @@ class NetworkGuard {
 
     if (!online && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        offlineSnackBar(message: message),
+        offlineSnackBar(context, message: message),
       );
     }
 

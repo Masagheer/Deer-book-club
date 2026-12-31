@@ -8,7 +8,6 @@ import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart';
 import 'goodreads_flow.dart';
 import 'package:deer_bookclub_app/widgets/popups/bottom_sheet_popup.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 import 'goodreads_shelf_page.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
@@ -192,7 +191,7 @@ class _GoodreadsFindingPageState extends State<GoodreadsFindingPage>
                                     _loop.value,
                                     done,
                                     circle: context.colors.pinkTint,
-                                    shelf: context.pick(
+                                    scan: context.colors.brand, shelf: context.pick(
                                       const Color(0xFFE6D6CB),
                                       const Color(0xFF6B5E55),
                                     ),
@@ -287,7 +286,7 @@ class _Bar extends StatelessWidget {
           widthFactor: v,
           child: Container(
             decoration: BoxDecoration(
-              color: kBrandPink,
+              color: context.colors.brand,
               borderRadius: BorderRadius.circular(4),
             ),
           ),
@@ -303,7 +302,8 @@ class _ShelfPainter extends CustomPainter {
   final bool done;
   final Color circle;
   final Color shelf;
-  _ShelfPainter(this.t, this.done, {required this.circle, required this.shelf});
+  final Color scan; // the line that sweeps across
+  _ShelfPainter(this.t, this.done, {required this.circle, required this.shelf, required this.scan});
 
   static const _colors = [
     Color(0xFFDCD0F0),
@@ -352,11 +352,11 @@ class _ShelfPainter extends CustomPainter {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
             Rect.fromLTWH(w * 0.12, y, w * 0.76, 3), const Radius.circular(2)),
-        Paint()..color = kBrandPink.withValues(alpha: 0.55),
+        Paint()..color = scan.withValues(alpha: 0.55),
       );
     }
   }
 
   @override
-  bool shouldRepaint(_ShelfPainter old) => old.t != t || old.done != done || old.shelf != shelf;
+  bool shouldRepaint(_ShelfPainter old) => old.t != t || old.done != done || old.shelf != shelf || old.scan != scan;
 }

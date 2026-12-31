@@ -1,3 +1,4 @@
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
@@ -121,7 +122,7 @@ class _LibraryActionButtonState extends State<LibraryActionButton>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Color.lerp(
-                        const Color(0xFFE94F73),
+                        context.colors.brand,
                         const Color(0xFFD11A2E),
                         t,
                       ),

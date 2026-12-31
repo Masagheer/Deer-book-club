@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/animations/reveal.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
@@ -426,7 +425,7 @@ class AnimatedCheckRow extends StatelessWidget {
               width: 20,
               height: 20,
               decoration: BoxDecoration(
-                color: value ? kBrandPink : context.colors.field,
+                color: value ? context.colors.brand : context.colors.field,
                 borderRadius: BorderRadius.circular(5),
                 border: Border.all(
                   color: value ? context.colors.textHint : context.colors.textHint,

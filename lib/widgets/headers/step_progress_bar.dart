@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Onboarding progress (e.g. step 1 of 4). The active segments fill in with
@@ -85,7 +84,7 @@ class _Segment extends StatelessWidget {
           width: width * t,
           height: 5,
           decoration: BoxDecoration(
-            color: kBrandPink,
+            color: context.colors.brand,
             borderRadius: BorderRadius.circular(3),
           ),
         ),

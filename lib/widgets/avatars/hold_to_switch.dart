@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
 /// Press and hold: the child shrinks while a ring draws around it. When the
 /// ring closes the phone buzzes, the child pops and [onHeld] runs.
@@ -87,6 +87,7 @@ class _HoldToSwitchState extends State<HoldToSwitch>
             return CustomPaint(
               foregroundPainter: _RingPainter(
                 ((_ring.value - 0.12) / 0.88).clamp(0.0, 1.0).toDouble(),
+                context.colors.brand,
               ),
               child: Transform.scale(
                 scale: 1 - pressed * 0.1 + bounce,
@@ -102,7 +103,8 @@ class _HoldToSwitchState extends State<HoldToSwitch>
 
 class _RingPainter extends CustomPainter {
   final double progress;
-  _RingPainter(this.progress);
+  final Color color;
+  _RingPainter(this.progress, this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -113,7 +115,7 @@ class _RingPainter extends CustomPainter {
       math.pi * 2 * progress,
       false,
       Paint()
-        ..color = kBrandPink
+        ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3
         ..strokeCap = StrokeCap.round,
@@ -121,5 +123,6 @@ class _RingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.progress != progress;
+  bool shouldRepaint(_RingPainter old) => 
+      old.progress != progress || old.color != color;
 }

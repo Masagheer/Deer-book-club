@@ -1,20 +1,23 @@
 import 'dart:async';
 
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/theme_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Light mode, dark mode, or whatever the phone uses.
+/// Light mode, dark mode, or whatever the phone uses, and the app's colour.
 ///
-/// The choice is read before the first page is drawn (see main), so a page is
+/// Both choices are read before the first page is drawn (see main), so a page is
 /// never drawn in the wrong colours first.
 class AppTheme {
   static const _key = 'app_theme_mode';
+  static const _colorKey = 'app_theme_color';
   static const _channel = MethodChannel('deer_bookclub_app/theme');
 
   static final mode = ValueNotifier<ThemeMode>(ThemeMode.system);
+  static final color = ValueNotifier<ThemeColor>(ThemeColor.pink);
   static SharedPreferences? prefs;
 
   static Future<void> load() async {
@@ -25,6 +28,11 @@ class AppTheme {
         (m) => m.name == name,
         orElse: () => ThemeMode.system,
       );
+      final colorName = p.getString(_colorKey);
+      color.value = ThemeColor.values.firstWhere(
+        (c) => c.name == colorName,
+        orElse: () => ThemeColor.pink,
+      );
     } catch (e) {
       debugPrint('THEME LOAD ERROR: $e');
     }
@@ -33,6 +41,20 @@ class AppTheme {
   static void set(ThemeMode value) {
     mode.value = value; // the whole app changes now, saving can take its time
     unawaited(_save(value));
+  }
+
+  static void setColor(ThemeColor value) {
+    color.value = value;
+    unawaited(_saveColor(value));
+  }
+
+  static Future<void> _saveColor(ThemeColor value) async {
+    try {
+      final p = prefs ??= await SharedPreferences.getInstance();
+      await p.setString(_colorKey, value.name);
+    } catch (e) {
+      debugPrint('THEME COLOR SAVE ERROR: $e');
+    }
   }
 
   static Future<void> _save(ThemeMode value) async {
@@ -63,23 +85,33 @@ class AppTheme {
         ThemeMode.system => 'Same as phone',
       };
 
-  static final light = ThemeData(
-    colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFE74265)),
-    scaffoldBackgroundColor: AppColors.light.page,
-    bottomSheetTheme:
-        BottomSheetThemeData(backgroundColor: AppColors.light.sheet),
-  );
+  static final _themes = <AppColors, ThemeData>{};
+
+  /// The app's two looks, in the colour the reader chose.
+  static ThemeData get light {
+    final c = AppColors.of(color.value, dark: false);
+    return _themes[c] ??= _light(c);
+  }
+
+  static ThemeData get dark {
+    final c = AppColors.of(color.value, dark: true);
+    return _themes[c] ??= _dark(c);
+  }
+
+  static ThemeData _light(AppColors c) => ThemeData(
+        extensions: [c],
+        colorScheme: ColorScheme.fromSeed(seedColor: c.brand),
+        scaffoldBackgroundColor: c.page,
+        bottomSheetTheme: BottomSheetThemeData(backgroundColor: c.sheet),
+      );
 
   /// Widgets that pick their own colours (dialogs, menus, switches, spinners)
   /// take them from here.
-  static final dark = _dark(AppColors.dark);
-
-  static final _picked = WidgetStateProperty.resolveWith((states) =>
-      states.contains(WidgetState.selected) ? const Color(0xFFE74265) : null);
-
   static ThemeData _dark(AppColors c) {
+    final picked = WidgetStateProperty.resolveWith((states) =>
+        states.contains(WidgetState.selected) ? c.brand : null);
     final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFFE74265),
+      seedColor: c.brand,
       brightness: Brightness.dark,
     ).copyWith(
       primary: c.accent,
@@ -100,6 +132,7 @@ class AppTheme {
       outlineVariant: c.divider,
     );
     return ThemeData(
+      extensions: [c],
       colorScheme: scheme,
       scaffoldBackgroundColor: c.page,
       canvasColor: c.page,
@@ -107,15 +140,15 @@ class AppTheme {
       bottomSheetTheme: BottomSheetThemeData(backgroundColor: c.sheet),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xFFE74265),
+          backgroundColor: c.brand,
           foregroundColor: Colors.white,
         ),
       ),
-      // white numbers need the deeper pink behind them
+      // white numbers need the deeper colour behind them
       datePickerTheme: DatePickerThemeData(
-        dayBackgroundColor: _picked,
-        todayBackgroundColor: _picked,
-        yearBackgroundColor: _picked,
+        dayBackgroundColor: picked,
+        todayBackgroundColor: picked,
+        yearBackgroundColor: picked,
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: c.track,

@@ -1,8 +1,8 @@
 import 'dart:math' as math;
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
 /// Row of the six bundled avatars. The pink ring DRAWS itself around the
 /// chosen one and the avatar scales up slightly.
@@ -72,7 +72,7 @@ class _AvatarTile extends StatelessWidget {
           duration: const Duration(milliseconds: 380),
           curve: Curves.easeOutCubic,
           builder: (context, t, child) => CustomPaint(
-            foregroundPainter: _RingPainter(t),
+            foregroundPainter: _RingPainter(t, context.colors.brand),
             child: child,
           ),
           child: Padding(
@@ -87,7 +87,8 @@ class _AvatarTile extends StatelessWidget {
 
 class _RingPainter extends CustomPainter {
   final double progress;
-  _RingPainter(this.progress);
+  final Color color;
+  _RingPainter(this.progress, this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -100,7 +101,7 @@ class _RingPainter extends CustomPainter {
       2 * math.pi * progress,
       false,
       Paint()
-        ..color = kBrandPink
+        ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
         ..strokeCap = StrokeCap.round,
@@ -108,5 +109,6 @@ class _RingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.progress != progress;
+  bool shouldRepaint(_RingPainter old) => 
+      old.progress != progress || old.color != color;
 }

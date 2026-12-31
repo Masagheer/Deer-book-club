@@ -283,7 +283,7 @@ class _YearEndPageState extends State<YearEndPage> {
       padding: const EdgeInsets.only(top: 70),
       child: Column(
         children: [
-          Icon(icon, size: 72, color: kBlush),
+          Icon(icon, size: 72, color: context.colors.blush),
           const SizedBox(height: 22),
           YearEndHeading(eyebrow, title, text),
         ],

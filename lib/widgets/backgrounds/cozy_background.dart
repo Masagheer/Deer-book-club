@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 const kCream = Color(0xFFFFF8F0);
-const kPink = Color(0xFFEC3E60);
 
 /// Solid background with an optional soft watercolor wash fading out from the top.
 class CozyBackground extends StatelessWidget {

@@ -4,7 +4,6 @@ import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Success popup that slides up from the bottom.
@@ -181,10 +180,10 @@ class _SuccessSheetState extends State<_SuccessSheet>
                           height: 76,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: kBrandPink,
+                            color: context.colors.brand,
                             boxShadow: [
                               BoxShadow(
-                                color: kBrandPink.withValues(alpha: 0.32),
+                                color: context.colors.brand.withValues(alpha: 0.32),
                                 blurRadius: 18,
                                 offset: const Offset(0, 8),
                               ),

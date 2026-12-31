@@ -6,7 +6,6 @@ import 'package:deer_bookclub_app/screens/year_end/year_end_page.dart';
 import 'package:deer_bookclub_app/services/year_end_service.dart';
 import 'package:deer_bookclub_app/widgets/animations/fade_slide_in.dart';
 import 'package:deer_bookclub_app/widgets/cards/club_result_card.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/year_end/avatar_pile.dart';
 import 'package:deer_bookclub_app/widgets/year_end/book_cover.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
@@ -94,7 +93,7 @@ class _YearEndCardsState extends State<YearEndCards>
                           width: i == _shown ? 16 : 6,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: i == _shown ? kBrandPink : context.colors.inkLine,
+                            color: i == _shown ? context.colors.brand : context.colors.inkLine,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),

@@ -1,16 +1,22 @@
+import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/theme_color.dart';
 import 'package:flutter/material.dart';
 
-/// Every colour that changes between light and dark mode. Read them in a
+/// Every colour that changes between light and dark mode, or with the colour
+/// the reader chose for the app (ThemeColor). Read them in a
 /// build method with `context.colors`, so a page always has the right colour
 /// from its first frame and repaints when the mode changes:
 ///
 ///     color: context.colors.text
 ///
-/// Colours that are the same in both modes (the pink of a button, white on
-/// top of it) are in brand_colors.dart.
+/// The app's pink is `context.colors.brand`, for buttons and anything filled
+/// with it, and `context.colors.accent` for text. For any other pink, wrap it:
+/// `context.colors.tone(const Color(0xFFF4A3B3))`. Never use a pink directly,
+/// it would stay pink when the reader picks another colour.
 @immutable
-class AppColors {
+class AppColors extends ThemeExtension<AppColors> {
   final bool isDark;
+  final ThemeColor themeColor;
 
   // surfaces, from the back to the front
   final Color page;
@@ -26,6 +32,7 @@ class AppColors {
   final Color textSoft; // descriptions
   final Color textHint;
   final Color textFaint;
+  final Color brand; // filled buttons, with white on top
   final Color accent; // pink text and icons
   final Color accentDeep;
   final Color error;
@@ -51,6 +58,8 @@ class AppColors {
 
   const AppColors._({
     required this.isDark,
+    this.themeColor = ThemeColor.pink,
+    this.brand = kBrandPink,
     required this.page,
     required this.sheet,
     required this.card,
@@ -141,12 +150,69 @@ class AppColors {
     blush: Color(0xFF6A3B45),
     blushSoft: Color(0xFF3E2C30),
   );
+
+  static final _made = <(ThemeColor, bool), AppColors>{
+    (ThemeColor.pink, false): light,
+    (ThemeColor.pink, true): dark,
+  };
+
+  /// The colours for one choice. Always the same object for the same choice.
+  static AppColors of(ThemeColor color, {required bool dark}) =>
+      _made[(color, dark)] ??= _make(color, dark ? AppColors.dark : light);
+
+  static AppColors _make(ThemeColor color, AppColors base) {
+    Color t(Color pink) => color.tone(pink, dark: base.isDark);
+    return AppColors._(
+      themeColor: color,
+      brand: t(kBrandPink),
+      isDark: base.isDark,
+      page: base.page,
+      sheet: base.sheet,
+      card: base.card,
+      field: base.field,
+      softFill: base.softFill,
+      paleFill: base.paleFill,
+      track: base.track,
+      text: base.text,
+      textSoft: base.textSoft,
+      textHint: base.textHint,
+      textFaint: base.textFaint,
+      accent: t(base.accent),
+      accentDeep: t(base.accentDeep),
+      error: base.error,
+      success: base.success,
+      fieldBorder: base.fieldBorder,
+      divider: base.divider,
+      handle: base.handle,
+      pinkTint: t(base.pinkTint),
+      pinkTintBorder: t(base.pinkTintBorder),
+      successTint: base.successTint,
+      ink: base.ink,
+      inkSoft: base.inkSoft,
+      inkLine: base.inkLine,
+      cream: base.cream,
+      blush: t(base.blush),
+      blushSoft: t(base.blushSoft),
+    );
+  }
+
+  /// The same shade as this [pink], in the colour the reader chose.
+  Color tone(Color pink) => themeColor.tone(pink, dark: isDark);
+
+  @override
+  AppColors copyWith() => this;
+
+  @override
+  AppColors lerp(AppColors? other, double t) =>
+      other == null || t < 0.5 ? this : other;
 }
 
 extension AppColorsContext on BuildContext {
-  AppColors get colors => Theme.of(this).brightness == Brightness.dark
-      ? AppColors.dark
-      : AppColors.light;
+  AppColors get colors {
+    final theme = Theme.of(this);
+    return theme.extension<AppColors>() ??
+        (theme.brightness == Brightness.dark ? AppColors.dark : AppColors.light);
+  }
 
   /// For a colour that only one place uses.
   Color pick(Color light, Color dark) => colors.isDark ? dark : light;

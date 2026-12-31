@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../models/reader_models.dart';
 import '../models/reader_settings.dart';
-import '../reader_config.dart';
 import '../services/paginator.dart';
 import 'bookmarks.dart';
 
@@ -58,8 +57,8 @@ class BookmarksList extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.bookmark,
-                    color: ReaderConfig.accent, size: 22),
+                Icon(Icons.bookmark,
+                    color: palette.accent(context), size: 22),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

@@ -108,7 +108,7 @@ class _SettingsPopupState extends State<_SettingsPopup> {
                       style: GoogleFonts.figtree(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: _tab == i ? ReaderConfig.accent : p.text,
+                        color: _tab == i ? p.accent(context) : p.text,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -117,7 +117,7 @@ class _SettingsPopupState extends State<_SettingsPopup> {
                       width: 36,
                       decoration: BoxDecoration(
                         color: _tab == i
-                            ? ReaderConfig.accent
+                            ? p.accent(context)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(2),
                       ),
@@ -162,10 +162,10 @@ class _SettingsPopupState extends State<_SettingsPopup> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: selected
-                              ? ReaderConfig.accent
+                              ? p.accent(context)
                               : Colors.transparent,
                           border: Border.all(
-                            color: selected ? ReaderConfig.accent : p.track,
+                            color: selected ? p.accent(context) : p.track,
                             width: 1.5,
                           ),
                         ),
@@ -343,10 +343,10 @@ class _SettingsPopupState extends State<_SettingsPopup> {
                 child: SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     trackHeight: 4,
-                    activeTrackColor: ReaderConfig.accent,
+                    activeTrackColor: p.accent(context),
                     inactiveTrackColor: p.track,
-                    thumbColor: ReaderConfig.accent,
-                    overlayColor: ReaderConfig.accent.withOpacity(0.12),
+                    thumbColor: p.accent(context),
+                    overlayColor: p.accent(context).withOpacity(0.12),
                   ),
                   child: Slider(
                     value: _s.brightness.clamp(0.3, 1.0),
@@ -411,7 +411,7 @@ class _SettingsPopupState extends State<_SettingsPopup> {
               Switch(
                 value: _s.nightLight,
                 activeColor: Colors.white,
-                activeTrackColor: ReaderConfig.accent,
+                activeTrackColor: p.accent(context),
                 onChanged: (v) => _update(_s.copyWith(nightLight: v)),
               ),
             ],
@@ -434,7 +434,7 @@ class _SettingsPopupState extends State<_SettingsPopup> {
           color: preview.background,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: selected ? ReaderConfig.accent : p.track,
+            color: selected ? p.accent(context) : p.track,
             width: selected ? 2 : 1,
           ),
         ),

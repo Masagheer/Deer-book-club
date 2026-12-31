@@ -8,7 +8,6 @@ import 'package:deer_bookclub_app/services/social_links.dart';
 import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The club's invitation, drawn like a paper ticket, with copy and share.
@@ -61,11 +60,11 @@ class _ShareLinkCardState extends State<ShareLinkCard> {
   Widget _ticketTop() => Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(20, 26, 20, 26),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFE74265), Color(0xFFF08CA0)],
+            colors: [context.colors.brand, context.colors.tone(const Color(0xFFF08CA0))],
           ),
         ),
         child: Column(
@@ -148,7 +147,7 @@ class _ShareLinkCardState extends State<ShareLinkCard> {
           clipper: const _TicketClipper(),
           color: context.colors.card,
           elevation: 8,
-          shadowColor: kBrandPink.withValues(alpha: 0.35),
+          shadowColor: context.colors.brand.withValues(alpha: 0.35),
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [

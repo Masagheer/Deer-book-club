@@ -74,12 +74,12 @@ class PlusCircle extends StatelessWidget{
       height: size,
 
       decoration: BoxDecoration(
-        color: const Color(0xFFE74265),
+        color: context.colors.brand,
         shape: BoxShape.circle,
 
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFE74265).withOpacity(0.35),
+            color: context.colors.brand.withOpacity(0.35),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),

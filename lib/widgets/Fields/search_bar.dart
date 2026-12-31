@@ -184,7 +184,8 @@ class _CustomBookSearchBarState extends State<CustomBookSearchBar> {
           },
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 7, vertical: 10),
-            child: Image.asset('assets/filter.png', width: 18),
+            child: Image.asset('assets/filter.png',
+                width: 18, color: context.colors.brand),
           ),
         )
           : null,
@@ -228,9 +229,9 @@ Widget _bookclubSortOption(BuildContext context, {
                     child: Container(
                       width: 10,
                       height: 10,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Color(0xFFE74265),
+                        color: context.colors.brand,
                       ),
                     ),
                   )
@@ -613,9 +614,9 @@ Widget _sortOption(BuildContext context, {
                     child: Container(
                       width: 10,
                       height: 10,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Color(0xFFE74265),
+                        color: context.colors.brand,
                       ),
                     ),
                   )

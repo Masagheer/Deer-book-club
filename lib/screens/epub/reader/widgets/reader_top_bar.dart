@@ -68,7 +68,7 @@ class ReaderTopBar extends StatelessWidget {
               IconButton(
                 icon: Icon(
                   bookmarked ? Icons.bookmark : Icons.bookmark_border,
-                  color: bookmarked ? ReaderConfig.accent : palette.text,
+                  color: bookmarked ? palette.accent(context) : palette.text,
                 ),
                 onPressed: onBookmark,
               ),

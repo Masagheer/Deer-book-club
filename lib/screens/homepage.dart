@@ -1036,7 +1036,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
         ),
         action: SnackBarAction(
           label: "UNDO",
-          textColor: const Color(0xFFFF7A94),
+          textColor: context.colors.tone(const Color(0xFFFF7A94)),
           onPressed: _undoPending,
         ),
       ),

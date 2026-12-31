@@ -81,8 +81,8 @@ class ContinueReadingCard extends StatelessWidget {
                     value: progress,
                     minHeight: 5,
                     backgroundColor: context.colors.track,
-                    valueColor: const AlwaysStoppedAnimation(
-                      Color(0xFFF5A9BA),
+                    valueColor: AlwaysStoppedAnimation(
+                      context.colors.tone(const Color(0xFFF5A9BA)),
                     ),
                   ),
                 ),

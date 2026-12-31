@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -30,7 +31,6 @@ class _AdScreen extends StatefulWidget {
 }
 
 class _AdScreenState extends State<_AdScreen> {
-  static const pink = Color(0xFFE74265);
   int _left = 4;
   Timer? _timer;
 
@@ -77,7 +77,7 @@ class _AdScreenState extends State<_AdScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 14, vertical: 7),
                               decoration: BoxDecoration(
-                                color: pink,
+                                color: context.colors.brand,
                                 borderRadius: BorderRadius.circular(18),
                               ),
                               child: Text('Continue',

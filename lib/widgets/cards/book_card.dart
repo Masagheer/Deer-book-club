@@ -65,7 +65,7 @@ class BookCard extends StatelessWidget{
           ),
           decoration: BoxDecoration(
             color: isSelected && isEditMode
-                ? const Color(0xFFE74265).withOpacity(0.08)
+                ? context.colors.brand.withOpacity(0.08)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
@@ -186,10 +186,10 @@ class BookCard extends StatelessWidget{
                               child: Container(
                                 height: 5,
                                 decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
+                                  gradient: LinearGradient(
                                     colors: [
-                                      Color(0xFFE64673),
-                                      Color(0xFFF4A6B7),
+                                      context.colors.brand,
+                                      context.colors.tone(const Color(0xFFF4A6B7)),
                                     ],
                                   ),
                                   borderRadius: BorderRadius.circular(20),

@@ -53,10 +53,10 @@ class MiniGradientButton extends StatelessWidget {
               gradient: LinearGradient(
                 colors: muted
                     ? [context.colors.softFill, context.colors.softFill]
-                    : const [
-                        Color(0xFFE74265),
-                        Color(0xFFE74265),
-                        Color(0xFFF4A3B3)
+                    : [
+                        context.colors.brand,
+                        context.colors.brand,
+                        context.colors.tone(const Color(0xFFF4A3B3))
                       ],
               ),
             ),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// The one search bar design of the app. Every search field uses it, so a
@@ -67,7 +66,7 @@ class AppSearchBar extends StatelessWidget {
               // On a see-through dark field the glow would fill the inside.
               if (active && text == null)
                 BoxShadow(
-                  color: kBrandPink.withValues(alpha: 0.15),
+                  color: context.colors.brand.withValues(alpha: 0.15),
                   blurRadius: 2,
                   offset: const Offset(0, 3),
                 ),

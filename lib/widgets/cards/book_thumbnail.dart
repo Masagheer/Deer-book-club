@@ -356,7 +356,7 @@ class _BookThumbnailState extends State<BookThumbnail>
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: isSelected
-                                    ? const Color(0xFFE94F73)
+                                    ? context.colors.brand
                                     : Colors.white,
                                 border: Border.all(
                                   color: context.colors.accent,

@@ -986,7 +986,7 @@ class _AuthPageState extends State<AuthPage>
                                                   color: context.colors.accent,
                                                   decoration: TextDecoration
                                                       .underline,
-                                                  decorationColor: kBrandPink,
+                                                  decorationColor: context.colors.brand,
                                                 ),
                                               ),
                                             ],

@@ -7,7 +7,6 @@ import '../highlights/highlights.dart';
 import '../highlights/highlights_list.dart';
 import '../models/reader_models.dart';
 import '../models/reader_settings.dart';
-import '../reader_config.dart';
 import 'contents_drawer.dart';
 
 class ReaderDrawer extends StatefulWidget {
@@ -119,7 +118,7 @@ class _ReaderDrawerState extends State<ReaderDrawer> {
                   style: GoogleFonts.figtree(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: selected ? ReaderConfig.accent : p.text,
+                    color: selected ? p.accent(context) : p.text,
                   ),
                 ),
               ),
@@ -128,7 +127,7 @@ class _ReaderDrawerState extends State<ReaderDrawer> {
                 height: 3,
                 width: 36,
                 decoration: BoxDecoration(
-                  color: selected ? ReaderConfig.accent : Colors.transparent,
+                  color: selected ? p.accent(context) : Colors.transparent,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

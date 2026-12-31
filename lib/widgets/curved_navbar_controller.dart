@@ -250,7 +250,7 @@ class _CustomNavbarState extends State<CurvedNavbar>
                                 boxShadow: [
                                   BoxShadow(
                                     color: Color.lerp(
-                                      const Color(0x40E54368),
+                                      context.colors.tone(const Color(0x40E54368)),
                                       const Color(0xFFD11A2E)
                                           .withOpacity(0.22 + glow * 0.4),
                                       t,
@@ -264,7 +264,7 @@ class _CustomNavbarState extends State<CurvedNavbar>
                               child: CircleAvatar(
                                 radius: 30,
                                 backgroundColor: Color.lerp(
-                                  const Color(0xFFE74265),
+                                  context.colors.brand,
                                   const Color(0xFFD11A2E),
                                   t,
                                 ),

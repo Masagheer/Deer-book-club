@@ -1,3 +1,4 @@
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -147,7 +148,7 @@ class _CustomNavbarState extends State<CurvedNavbar>{
 
                   child: CircleAvatar(
                     radius: 30,
-                    backgroundColor: Color(0xFFE74265),
+                    backgroundColor: context.colors.brand,
                     child: Icon(Icons.close, color: Colors.white),
                   ),
                 ),
@@ -167,7 +168,7 @@ class _CustomNavbarState extends State<CurvedNavbar>{
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0x40E54368), // 25% opacity
+                      color: context.colors.tone(const Color(0x40E54368)), // 25% opacity
                       offset: const Offset(0, 4),     // X:0 Y:4
                       blurRadius: 4,                  // Blur:4
                       spreadRadius: 0,
@@ -185,7 +186,7 @@ class _CustomNavbarState extends State<CurvedNavbar>{
                     duration: Duration(milliseconds: 250),
                       child: CircleAvatar(
                         radius: 30,
-                        backgroundColor: Color(0xFFE74265),
+                        backgroundColor: context.colors.brand,
                         child: Center(
                           child: SvgPicture.asset('assets/svgs/Cross.svg',
                           width: 20,

@@ -10,7 +10,6 @@ import 'package:deer_bookclub_app/services/account_switcher.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 
@@ -256,7 +255,7 @@ class _SwitchSheetState extends State<_SwitchSheet>
               ),
             ),
           ),
-          Divider(color: kBrandPink.withValues(alpha: 0.18)),
+          Divider(color: context.colors.brand.withValues(alpha: 0.18)),
           _entrance(
             list.length,
             InkWell(
@@ -360,7 +359,7 @@ class _SwitchSheetState extends State<_SwitchSheet>
               height: 26,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected ? kBrandPink : context.colors.field,
+                color: selected ? context.colors.brand : context.colors.field,
                 border: Border.all(color: context.colors.accent, width: 1.4),
               ),
               child: selected && _busy

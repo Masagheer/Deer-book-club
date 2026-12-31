@@ -25,7 +25,6 @@ class StreakPage extends StatefulWidget {
 }
 
 class _StreakPageState extends State<StreakPage> {
-  static const pink = Color(0xFFE74265);
 
   bool _month = false;
   late Future<List<PeriodBook>> _books;
@@ -151,7 +150,7 @@ class _StreakPageState extends State<StreakPage> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
             decoration: BoxDecoration(
-              color: selected ? pink : context.colors.card,
+              color: selected ? context.colors.brand : context.colors.card,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: context.colors.accent),
             ),

@@ -8,7 +8,6 @@ import 'package:deer_bookclub_app/widgets/animations/staggered_entrance.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/buttons/pressable_text_button.dart';
 import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/transitions/slide_route.dart';
 import 'bookclub/club_basics_page.dart';
 import 'bookclub/discover_bookclubs_page.dart';
@@ -106,7 +105,7 @@ class _WelcomePageState extends State<WelcomePage>
             border: Border.all(color: context.colors.accent, width: 2),
             boxShadow: [
               BoxShadow(
-                color: kBrandPink.withValues(alpha: 0.18),
+                color: context.colors.brand.withValues(alpha: 0.18),
                 blurRadius: 24,
                 offset: const Offset(0, 8),
               ),
@@ -161,9 +160,9 @@ class _WelcomePageState extends State<WelcomePage>
                         0.34,
                         0.76,
                         OptionCard(
-                          leading: const IconTile(
+                          leading: IconTile(
                             icon: Icons.auto_stories_rounded,
-                            background: Color(0xFFC52C4F),
+                            background: context.colors.tone(const Color(0xFFC52C4F)),
                             foreground: Colors.white,
                           ),
                           title: 'Create a bookclub',
@@ -176,9 +175,9 @@ class _WelcomePageState extends State<WelcomePage>
                         0.42,
                         0.84,
                         OptionCard(
-                          leading: const IconTile(
+                          leading: IconTile(
                             icon: Icons.group_rounded,
-                            background: kBrandPink,
+                            background: context.colors.brand,
                             foreground: Colors.white,
                           ),
                           title: 'Join a bookclub',

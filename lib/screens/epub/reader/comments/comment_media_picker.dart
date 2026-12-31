@@ -6,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/reader_settings.dart';
-import '../reader_config.dart';
 import 'comment_models.dart';
 import 'comment_service.dart';
 import 'giphy_service.dart';
@@ -142,7 +141,7 @@ Future<PendingMedia?> _askLink(BuildContext context, ReaderPalette p) {
               controller: controller,
               autofocus: true,
               keyboardType: TextInputType.url,
-              cursorColor: ReaderConfig.accent,
+              cursorColor: p.accent(context),
               style: GoogleFonts.figtree(color: p.text),
               decoration: InputDecoration(
                 hintText: 'https://…/funny.gif',
@@ -192,7 +191,7 @@ Future<PendingMedia?> _askLink(BuildContext context, ReaderPalette p) {
             },
             child: Text('Add',
                 style: GoogleFonts.figtree(
-                    color: ReaderConfig.accent, fontWeight: FontWeight.w700)),
+                    color: p.accent(context), fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -317,8 +316,8 @@ class _GiphySheetState extends State<_GiphySheet> {
 
   Widget _body(ReaderPalette p) {
     if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: ReaderConfig.accent),
+      return Center(
+        child: CircularProgressIndicator(color: p.accent(context)),
       );
     }
     if (_error != null) {
@@ -452,7 +451,7 @@ class _StickerSheetState extends State<_StickerSheet> {
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Delete',
-                style: GoogleFonts.figtree(color: ReaderConfig.accent)),
+                style: GoogleFonts.figtree(color: p.accent(context))),
           ),
         ],
       ),
@@ -502,7 +501,7 @@ class _StickerSheetState extends State<_StickerSheet> {
                 alignment: Alignment.centerLeft,
                 child: Text(_error!,
                     style: GoogleFonts.figtree(
-                        fontSize: 12, color: ReaderConfig.accent)),
+                        fontSize: 12, color: p.accent(context))),
               ),
             ),
           Expanded(child: _grid(p, media.padding.bottom)),
@@ -513,8 +512,8 @@ class _StickerSheetState extends State<_StickerSheet> {
 
   Widget _grid(ReaderPalette p, double bottomSafe) {
     if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: ReaderConfig.accent),
+      return Center(
+        child: CircularProgressIndicator(color: p.accent(context)),
       );
     }
 
@@ -553,12 +552,12 @@ class _StickerSheetState extends State<_StickerSheet> {
               ),
               child: Center(
                 child: _busy
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: ReaderConfig.accent,
+                          color: p.accent(context),
                         ),
                       )
                     : Icon(Icons.add, color: p.text),
