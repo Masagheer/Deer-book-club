@@ -1,8 +1,9 @@
 import 'dart:typed_data';
 
-import 'package:epubx/epubx.dart' show EpubReader, EpubChapter;
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
+
+import 'package:deer_bookclub_app/services/epub_file.dart';
 
 import '../models/reader_models.dart';
 
@@ -24,33 +25,24 @@ class EpubParser {
   int _fileChars = 0;
 
   Future<ParsedBook> parse(Uint8List bytes) async {
-    final book = await EpubReader.readBook(bytes);
+    final book = EpubFile.read(bytes);
 
     // chapter titles from the table of contents, keyed by file name
     final titles = <String, String>{};
-    void collect(List<EpubChapter>? list) {
-      for (final ch in list ?? const <EpubChapter>[]) {
-        final file = ch.ContentFileName;
-        final title = ch.Title?.trim();
-        if (file != null &&
-            title != null &&
-            title.isNotEmpty &&
-            !titles.containsKey(file)) {
-          titles[file] = title;
-        }
-        collect(ch.SubChapters);
+    void collect(List<EpubEntry> list) {
+      for (final e in list) {
+        final title = e.title.trim();
+        if (title.isNotEmpty) titles.putIfAbsent(e.file, () => title);
+        collect(e.children);
       }
     }
 
-    collect(book.Chapters);
-
-    final htmlFiles = book.Content?.Html ?? {};
+    collect(book.contents);
 
     // CSS classes that the book centers
     final centered = <String>{};
-    for (final css in (book.Content?.Css ?? {}).values) {
-      final text = (css.Content ?? '')
-          .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '');
+    for (final css in book.css) {
+      final text = css.replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '');
       for (final m in RegExp(r'([^{}]+)\{([^}]*)\}').allMatches(text)) {
         if (!RegExp(r'text-align\s*:\s*center', caseSensitive: false)
             .hasMatch(m.group(2)!)) {
@@ -65,36 +57,17 @@ class EpubParser {
     }
     _centeredClasses = centered;
 
-    final hrefById = <String, String>{};
-    for (final item in book.Schema?.Package?.Manifest?.Items ?? []) {
-      if (item.Id != null && item.Href != null) {
-        hrefById[item.Id!] = item.Href!;
-      }
-    }
-
-    // reading order comes from the spine
-    final hrefs = <String>[];
-    for (final ref in book.Schema?.Package?.Spine?.Items ?? []) {
-      final href = hrefById[ref.IdRef];
-      if (href != null) hrefs.add(href);
-    }
-    if (hrefs.isEmpty) hrefs.addAll(htmlFiles.keys);
-
     _anchors.clear();
     _fileBase.clear();
     final chapterStarts = <int>[];
     int running = 0; // same counting as the paginator: length + 1 per block
 
     final chapters = <ReaderChapter>[];
-    for (final href in hrefs) {
-      final file = htmlFiles[href] ?? htmlFiles[Uri.decodeFull(href)];
-      final content = file?.Content;
-      if (content == null || content.isEmpty) continue;
-
-      final body = html_parser.parse(content).body;
+    for (final page in book.pages) {
+      final body = html_parser.parse(page.html).body;
       if (body == null) continue;
 
-      _curFile = _norm(href);
+      _curFile = _norm(page.file);
       _curBase = running;
       _fileChars = 0;
       _fileBase[_curFile] = running;
@@ -103,7 +76,7 @@ class EpubParser {
       _collectBlocks(body, blocks);
       if (blocks.isEmpty) continue; // e.g. cover page with only an image
 
-      var title = titles[href] ?? '';
+      var title = titles[page.file] ?? '';
       if (title.isEmpty && blocks.first.heading) title = blocks.first.text;
 
       chapters.add(ReaderChapter(title, blocks));
@@ -112,7 +85,7 @@ class EpubParser {
     }
 
     // the real table of contents, as a tree
-    final toc = _buildToc(book.Chapters);
+    final toc = _buildToc(book.contents);
     for (final n in toc) {
       _resolveToc(n);
     }
@@ -145,15 +118,15 @@ class EpubParser {
     return x.split('/').last;
   }
 
-  List<TocNode> _buildToc(List<EpubChapter>? list) {
+  List<TocNode> _buildToc(List<EpubEntry> list) {
     final out = <TocNode>[];
-    for (final ch in list ?? const <EpubChapter>[]) {
-      final title = (ch.Title ?? '').trim();
+    for (final e in list) {
+      final title = e.title.trim();
       out.add(TocNode(
         title.isEmpty ? 'Untitled' : title,
-        ch.ContentFileName,
-        ch.Anchor,
-        _buildToc(ch.SubChapters),
+        e.file,
+        e.anchor,
+        _buildToc(e.children),
       ));
     }
     return out;
