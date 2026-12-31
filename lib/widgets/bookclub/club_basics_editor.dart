@@ -1,11 +1,10 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart'
-    show BookclubImagePicker;
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/widgets/Fields/animated_text_area.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/Fields/field_label.dart';
+import 'package:deer_bookclub_app/widgets/bookclub/bookclub_image_picker.dart';
 
 /// Picture, name and tagline of a club. Used in onboarding and in the club's
 /// settings.

@@ -11,7 +11,7 @@ import 'package:deer_bookclub_app/screens/Onboarding/bookclub/discover_bookclubs
 import 'package:deer_bookclub_app/screens/bookclub/bookclubs_page.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_page.dart';
-import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart';
+import 'package:deer_bookclub_app/screens/Onboarding/bookclub/create_club_flow.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/services/my_clubs_service.dart';
@@ -243,7 +243,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await _refresh();
   }
 
-  void _createClub() => _go(const CreateNewBookclubPage());
+  Future<void> _createClub() async {
+    if (await openCreateClub(context)) await _refresh();
+  }
 
   Future<void> _openFinished(HomeClub club, HomeClubBook item) async {
     try {

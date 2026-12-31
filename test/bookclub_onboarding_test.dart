@@ -3,7 +3,9 @@ import 'package:deer_bookclub_app/screens/Onboarding/bookclub/club_access_page.d
 import 'package:deer_bookclub_app/screens/Onboarding/bookclub/club_basics_page.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/bookclub/club_discovery_page.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/bookclub/club_rules_page.dart';
+import 'package:deer_bookclub_app/screens/Onboarding/bookclub/club_ready_page.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/bookclub/club_socials_page.dart';
+import 'package:deer_bookclub_app/screens/Onboarding/bookclub/create_club_flow.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/bookclub/join_bookclub_page.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/welcome_page.dart';
 import 'package:deer_bookclub_app/screens/bookclub/club_settings_pages.dart';
@@ -90,6 +92,65 @@ void main() {
     await tapText(t, 'Continue');
     expect(api.bodies('POST', 'bookclubs').length, 1); // not a second club
     expect(api.bodies('PATCH', 'bookclubs').length, 1);
+  });
+
+  group('creating from inside the app', () {
+    bool? made;
+    Future<void> open(WidgetTester t) async {
+      made = null;
+      api.answers['bookclubs'] = [
+        {'id': clubId}
+      ];
+      await show(
+          t,
+          Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async => made = await openCreateClub(context),
+                child: const Text('open'),
+              ),
+            ),
+          ));
+      await tapText(t, 'open');
+      expect(find.byType(ClubBasicsPage), findsOneWidget);
+    }
+
+    testWidgets('leaving before step 1 is saved makes nothing', (t) async {
+      await open(t);
+      await tapText(t, 'Go Back');
+      expect(made, isFalse);
+      expect(api.calls, isEmpty);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('leaving halfway says where the club is', (t) async {
+      await open(t);
+      await t.enterText(find.byType(TextFormField), 'Moonlit Readers');
+      await tapText(t, 'Continue');
+      await tapText(t, 'Go Back');
+      await t.tap(find.text('Go Back').last);
+      await t.pump(const Duration(milliseconds: 500));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(made, isTrue);
+      expect(find.textContaining('saved in your bookclubs'), findsOneWidget);
+      await t.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('goes through every step to the ready page', (t) async {
+      await open(t);
+      await t.enterText(find.byType(TextFormField), 'Moonlit Readers');
+      await tapText(t, 'Continue');
+      await tapText(t, 'Skip for now');
+      await tapText(t, 'Continue without links');
+      await tapText(t, 'Private');
+      await tapText(t, 'Continue'); // access
+      await tapText(t, 'Continue'); // rules
+      await tapText(t, 'Continue'); // past books
+      await tapText(t, 'Continue'); // link
+      await tapText(t, 'Finish');
+      expect(find.byType(ClubReadyPage), findsOneWidget);
+      expect(api.bodies('POST', 'bookclubs').length, 1);
+    });
   });
 
   testWidgets('skipping social media asks first', (t) async {

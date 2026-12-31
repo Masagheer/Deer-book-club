@@ -14,7 +14,7 @@ import 'bookclub/discover_bookclubs_page.dart';
 import 'bookclub/join_bookclub_page.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
-/// Leaves onboarding for the homepage.
+/// Leaves onboarding, or the create steps, for the homepage.
 void goToHome(BuildContext context) {
   Navigator.pushAndRemoveUntil(
     context,

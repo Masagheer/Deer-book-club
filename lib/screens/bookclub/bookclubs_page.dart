@@ -3,7 +3,7 @@ import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'create_new_bookclub.dart';
+import 'package:deer_bookclub_app/screens/Onboarding/bookclub/create_club_flow.dart';
 import 'bookclub_details_page.dart';
 
 import 'package:deer_bookclub_app/widgets/Fields/search_bar.dart';
@@ -171,12 +171,7 @@ class _BookclubPageState extends State<BookclubPage> {
     final online = await NetworkGuard.ensureOnline(context);
     if (!online || !mounted) return;
 
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const CreateNewBookclubPage()),
-    );
-
-    await fetchBookclubs();
+    if (await openCreateClub(context)) await fetchBookclubs();
   }
 
   // ---------------------------------------------------------------------------
