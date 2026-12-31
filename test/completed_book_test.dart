@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 import 'package:deer_bookclub_app/models/book.dart';
+import 'package:deer_bookclub_app/models/book_progress.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/completion_prompts.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_page.dart';
@@ -42,6 +43,7 @@ PastBook past({
   bool cleaned = false,
   DateTime? until,
   bool dropped = false,
+  ReadingStatus? mine,
 }) => PastBook(
   book: book,
   source: 'app',
@@ -49,6 +51,7 @@ PastBook past({
   cleanupAfter: until ?? DateTime.now().add(const Duration(days: 6)),
   cleaned: cleaned,
   dropped: dropped,
+  mine: mine,
   avgRating: null,
   ratingCount: 0,
 );
@@ -444,14 +447,23 @@ void main() {
         ),
       ),
     );
-    await section(admin: true, last: past());
+    await section(admin: true, last: past(mine: ReadingStatus.finished));
     expect(find.text('Upload a book'), findsOneWidget);
     expect(find.text('You finished Misery!'), findsOneWidget);
     await section(admin: false, last: past());
     expect(find.text('An admin will choose the next book.'), findsOneWidget);
     expect(find.text('Upload a book'), findsNothing);
     await section(admin: false, last: past(dropped: true));
-    expect(find.text('You dropped Misery'), findsOneWidget);
+    expect(find.text('Your bookclub dropped Misery'), findsOneWidget);
+    await section(admin: false, last: past(mine: ReadingStatus.dnf));
+    expect(find.text('Your bookclub finished Misery'), findsOneWidget);
+    expect(find.text('You marked it as DNF.'), findsOneWidget);
+    // an admin closed it while I was reading, or it isn't known
+    for (final mine in [ReadingStatus.reading, null]) {
+      await section(admin: false, last: past(mine: mine));
+      expect(find.text('Your bookclub finished Misery'), findsOneWidget);
+      expect(find.text('You marked it as DNF.'), findsNothing);
+    }
     await section(admin: true);
     expect(find.text('No book selected'), findsOneWidget);
   });

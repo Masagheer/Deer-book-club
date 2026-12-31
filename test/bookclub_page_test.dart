@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'support/club_page.dart';
 import 'support/fake_backend.dart';
 
@@ -188,6 +190,50 @@ void main() {
     expect(find.text('No book selected'), findsOneWidget);
     expect(find.text('Upload a book'), findsNothing);
   });
+
+  for (final (row, text) in [
+    ({'progress': 1.0, 'finished_at': '2026-12-20T10:00:00Z'},
+        'You finished Misery!'),
+    ({'progress': .3, 'dnf_at': '2026-12-20T10:00:00Z'},
+        'Your bookclub finished Misery'),
+    (null, 'Your bookclub finished Misery'),
+  ]) {
+    clubTest('after a book: "$text" for $row', (t) async {
+      fillClub(api, role: 'member', book: false);
+      api.query['bookclub_books'] = (q) => q['status'] == 'eq.reading'
+          ? []
+          : [
+              {
+                'id': bookId,
+                'bookclub_id': clubId,
+                'title': 'Misery',
+                'author': 'Stephen King',
+                'status': 'completed',
+                'source': 'app',
+                'created_at': '2026-12-03T10:00:00Z',
+                'completed_at': '2026-12-21T10:00:00Z',
+              },
+            ];
+      api.query['bookclub_book_progress'] = (q) => [
+            // only my own row may decide what I read
+            if (q['user_id'] != 'eq.$myId')
+              {
+                'user_id': omar,
+                'bookclub_book_id': bookId,
+                'progress': 1.0,
+                'finished_at': '2026-12-20T10:00:00Z',
+              },
+            if (row != null)
+              {'user_id': myId, 'bookclub_book_id': bookId, ...row},
+          ];
+      // the rating question has its own tests
+      SharedPreferences.setMockInitialValues(
+          {'rating_asked_$bookId': true, 'save_asked_$bookId': true});
+      await openClub(t);
+      await tab(t, 'Current book');
+      expect(find.text(text), findsOneWidget);
+    });
+  }
 
   clubTest('the members tab lists everyone and opens profiles', (t) async {
     fillClub(api);
