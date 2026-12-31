@@ -10,10 +10,13 @@ class PdfLine {
   final double left, right;
   final double base; // where the letters stand; up is more
   final double size; // how tall the font is
-  const PdfLine(this.text, this.left, this.right, this.base, this.size);
+  final bool bold;
+  const PdfLine(this.text, this.left, this.right, this.base, this.size,
+      {this.bold = false});
 
   PdfLine copyWith({String? text, double? left, double? right}) => PdfLine(
-      text ?? this.text, left ?? this.left, right ?? this.right, base, size);
+      text ?? this.text, left ?? this.left, right ?? this.right, base, size,
+      bold: bold);
 }
 
 class PdfPageLines {
@@ -70,13 +73,15 @@ class LineBuilder {
   final _word = <(String, double)>[]; // letters and where they start
   final _bases = <double>[], _sizes = <double>[];
   double _left = 0, _right = 0;
+  int _bold = 0;
   bool _space = false;
 
   void add(int code,
       {required double left,
       required double right,
       required double base,
-      required double size}) {
+      required double size,
+      bool bold = false}) {
     if (_bases.isNotEmpty) {
       final away = (base - _bases.last).abs();
       if (away > math.max(size, _sizes.last) * 0.7) newLine();
@@ -102,6 +107,7 @@ class LineBuilder {
     }
     _bases.add(base);
     _sizes.add(size);
+    if (bold) _bold++;
   }
 
   void space() => _space = true;
@@ -158,7 +164,9 @@ class LineBuilder {
     _sizes.sort();
     final line = PdfLine(text, _left, _right, _bases[_bases.length ~/ 2],
         // some fonts only tell how tall each letter is, so trust the tall ones
-        _sizes[_sizes.length * 9 ~/ 10]);
+        _sizes[_sizes.length * 9 ~/ 10],
+        bold: _bold * 2 > _sizes.length);
+    _bold = 0;
     _text.clear();
     _bases.clear();
     _sizes.clear();
@@ -242,6 +250,9 @@ bool _saysChapter(String text) =>
     !text.endsWith(',') &&
     !(text.endsWith('.') && text.split(' ').length > 9);
 
+final _volumeLine =
+    RegExp('^(part|book|volume|act|الجزء)\\s', caseSensitive: false, unicode: true);
+
 /// A line in the list of contents: a title and the page it is on.
 final _contentsLine = RegExp(r'(\.\s?){4,}\s*[\divxlc]+$|\s\d{1,4}$');
 
@@ -292,7 +303,8 @@ class _Layout {
       for (final p in pages)
         [
           for (final l in p.lines)
-            PdfLine(l.text, -l.right, -l.left, l.base, l.size),
+            PdfLine(l.text, -l.right, -l.left, l.base, l.size,
+                bold: l.bold),
         ],
     ];
   }
@@ -303,7 +315,15 @@ class _Layout {
     _collectWords();
     final paras = _paragraphs();
     if (paras.isEmpty) return const [];
-    return _fromOutline(paras, outline) ?? _fromHeadings(paras);
+    final marked = _fromOutline(paras, outline);
+    // one or two bookmarks in a whole book aren't its chapters
+    if (marked != null &&
+        (pages.length <= 40 ||
+            marked.length > math.max(3, pages.length ~/ 60))) {
+      return marked;
+    }
+    final found = _fromHeadings(paras);
+    return marked != null && marked.length >= found.length ? marked : found;
   }
 
   // ---- what stands above and below every page ----
@@ -738,7 +758,10 @@ class _Layout {
     return below ?? first;
   }
 
+  /// Without bookmarks the page itself has to tell where a chapter starts. The
+  /// surest signs come first.
   List<PdfChapter> _fromHeadings(List<_Para> paras) {
+    final look = _Look(paras, body: body, leading: leading);
     // the list of contents names every chapter too
     final perPage = <int, int>{};
     for (final p in paras) {
@@ -750,45 +773,199 @@ class _Layout {
         p.heading &&
         !_contentsLine.hasMatch(p.text.replaceFirst(_chapterLine, '')) &&
         _isLetter(p.text);
-    final named = [
+    final named = {
       for (final (i, p) in paras.indexed)
         if (usable(p) && _saysChapter(p.text) && perPage[p.page]! < 3) i,
-    ];
+    };
+    // "Volume 1" can stand above all the chapters
+    final chapters =
+        named.where((i) => !_volumeLine.hasMatch(paras[i].text)).toList();
 
-    double atLeast;
-    if (named.length >= 2) {
-      final sizes = [for (final i in named) paras[i].size]..sort();
-      final usual = _percentile(sizes, 0.5);
-      atLeast = usual > body * 1.15 ? usual * 0.97 : double.infinity;
-    } else {
-      // no "Chapter 1": the biggest titles that come back
-      final pagesOf = <double, Set<int>>{};
-      for (final p in paras) {
-        if (usable(p) && _isBig(p.lines.first.at)) {
-          pagesOf.putIfAbsent(_half(p.size), () => {}).add(p.page);
-        }
+    var found = _fromContents(paras, look);
+    if (found.length < math.max(3, chapters.length)) {
+      if (chapters.length >= 2) {
+        final sizes = [for (final i in chapters) paras[i].size]..sort();
+        final usual = _percentile(sizes, 0.5);
+        found = {
+          for (final (i, p) in paras.indexed)
+            if (usual > body * 1.15 && usable(p) && p.size >= usual * 0.97) i,
+        };
+      } else {
+        found = [
+          () => _countingUp(paras, look),
+          () => _bigTitles(paras, usable),
+          () => _sameLook(paras, look),
+          () => look.openings(paras),
+        ].map((f) => f()).firstWhere((s) => s.isNotEmpty, orElse: () => {});
       }
-      final often = [
-        for (final e in pagesOf.entries)
-          if (e.value.length >= 3) e.key,
-      ];
-      atLeast = often.isEmpty ? double.infinity : often.reduce(math.max) - 0.3;
     }
 
     final starts = <int, (String, int)>{};
     for (final (i, p) in paras.indexed) {
-      final named_ = named.contains(i);
-      if (!named_ && !(usable(p) && p.size >= atLeast)) continue;
+      if (!named.contains(i) && !found.contains(i)) continue;
       // "Chapter 1" and the name of the chapter below it are one title
       final before = i - 1;
       if (starts[before] case (final title, _)
-          when paras[before].page == p.page && title.length + p.text.length < 120) {
+          when paras[before].page == p.page &&
+              title.length + p.text.length < 120) {
         starts[before] = ('$title: ${p.text}'.replaceAll('::', ':'), 0);
         continue;
       }
-      starts[i] = (p.text, 0);
+      starts[i] = (_titleOf(paras, i, look), 0);
     }
     return _split(paras, starts);
+  }
+
+  static String _titleOf(List<_Para> paras, int i, _Look look) {
+    final text = paras[i].text;
+    final number = _onlyNumber(text);
+    if (number != null) {
+      final name = RegExp(r'^\W*\d+\W*$').hasMatch(text)
+          ? 'Chapter $number'
+          : text;
+      final next = i + 1 < paras.length ? paras[i + 1] : null;
+      return next != null &&
+              next.page == paras[i].page &&
+              look.titleLike(next) &&
+              look.standsOut(i + 1)
+          ? '$name: ${next.text}'
+          : name;
+    }
+    if (text.length <= 100) return text;
+    return '${text.split(' ').take(6).join(' ')}…';
+  }
+
+  static final _contentsTitle = RegExp(
+      '^((table of )?contents|المحتويات|الفهرس|فهرس|قائمة المحتويات)\\W*\$',
+      caseSensitive: false,
+      unicode: true);
+
+  /// The titles in the list of contents, where they come back in the book.
+  static Set<int> _fromContents(List<_Para> paras, _Look look) {
+    final at = paras.indexWhere((p) => _contentsTitle.hasMatch(p.text));
+    if (at < 0) return const {};
+    final page = paras[at].page;
+    final titles = <String>[];
+    for (final p in paras.skip(at + 1)) {
+      if (p.page > page + 4) break;
+      for (final l in p.lines) {
+        final name = _plain(l.text
+            .replaceFirst(RegExp(r'[\s.…_·]*\s\d{1,4}\s*$|(\.\s?){3,}.*$'), ''));
+        if (name.length > 2) titles.add(name);
+      }
+    }
+    final out = <int>{};
+    // a chapter can't come before the last page of the list; its titles come
+    // back in the same order
+    var from = 0;
+    for (var i = at + 1; i < paras.length && from < titles.length; i++) {
+      final p = paras[i];
+      if (p.page <= page || p.text.length > 150 || !look.standsOut(i)) continue;
+      final text = _plain(p.text);
+      if (text.length < 3) continue;
+      // the list itself goes on: its own lines are not chapters
+      if (_contentsLine.hasMatch(p.text) && p.page <= page + 4) continue;
+      for (var t = from; t < math.min(titles.length, from + 6); t++) {
+        final title = titles[t];
+        if (text == title ||
+            (title.length > 6 && text.endsWith(title)) ||
+            (text.length > 6 && title.endsWith(text))) {
+          out.add(i);
+          from = t + 1;
+          break;
+        }
+      }
+    }
+    final span = out.isEmpty ? 0 : paras[out.last].page - paras[out.first].page;
+    return out.length >= 3 && span >= out.length ~/ 2 ? out : const {};
+  }
+
+  static final _numberWords =
+      ('one two three four five six seven eight nine ten eleven twelve thirteen '
+              'fourteen fifteen sixteen seventeen eighteen nineteen')
+          .split(' ');
+
+  /// The number, if a line is nothing else: "7", "VII", "Seven" or "- 7 -".
+  static int? _onlyNumber(String text) {
+    final t = text
+        .replaceAll(RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true), '')
+        .toLowerCase();
+    if (RegExp(r'^(\d{1,3}|[ivxl]+)$').hasMatch(t)) return _value(t);
+    final words = t.split(RegExp(r'[\s-]+'));
+    const tens = ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy'];
+    final ten = tens.indexOf(words.first);
+    final one = _numberWords.indexOf(words.last) + 1;
+    if (words.length == 1) {
+      return ten >= 0 ? (ten + 2) * 10 : (one > 0 ? one : null);
+    }
+    return words.length == 2 && ten >= 0 && one > 0 && one < 10
+        ? (ten + 2) * 10 + one
+        : null;
+  }
+
+  /// Chapters that are called 1, 2, 3 and nothing else.
+  static Set<int> _countingUp(List<_Para> paras, _Look look) {
+    final out = <int>{};
+    var next = 1;
+    for (final (i, p) in paras.indexed) {
+      if (p.text.length > 20 || _onlyNumber(p.text) != next) continue;
+      if (!look.standsOut(i)) continue;
+      out.add(i);
+      next++;
+    }
+    return out.length >= 3 &&
+            paras[out.last].page - paras[out.first].page >= out.length
+        ? out
+        : const {};
+  }
+
+  /// The biggest titles that come back.
+  Set<int> _bigTitles(List<_Para> paras, bool Function(_Para) usable) {
+    final pagesOf = <double, Set<int>>{};
+    for (final p in paras) {
+      if (usable(p) && _isBig(p.lines.first.at)) {
+        pagesOf.putIfAbsent(_half(p.size), () => {}).add(p.page);
+      }
+    }
+    final often = [
+      for (final e in pagesOf.entries)
+        if (e.value.length >= 3) e.key,
+    ];
+    if (often.isEmpty) return const {};
+    final atLeast = often.reduce(math.max) - 0.3;
+    return {
+      for (final (i, p) in paras.indexed)
+        if (usable(p) && p.size >= atLeast) i,
+    };
+  }
+
+  /// Titles as small as the text, told by looking alike: bold, in capitals or
+  /// in the middle, and most of them where a new page was started.
+  Set<int> _sameLook(List<_Para> paras, _Look look) {
+    final groups = <Object, List<int>>{};
+    for (final (i, p) in paras.indexed) {
+      if (!look.titleLike(p) || !look.standsOut(i)) continue;
+      groups.putIfAbsent(look.style(p), () => []).add(i);
+    }
+    Set<int> best = const {};
+    var most = 0.0;
+    for (final group in groups.values) {
+      final onPages = {for (final i in group) paras[i].page};
+      if (onPages.length < 3 || pages.length / group.length < 2) continue;
+      final opening = group.where(look.opens).length / group.length;
+      final p = paras[group.first];
+      final score = opening * 3 +
+          (look.isBold(p) ? 1 : 0) +
+          (look.isCentered(p) ? 0.5 : 0) +
+          (look.isCapitals(p) ? 0.5 : 0);
+      // plain lines with room around them are only titles on a new page
+      if (opening < 0.5 && !look.isBold(p) && !look.isCapitals(p)) continue;
+      if (score > most) {
+        most = score;
+        best = group.toSet();
+      }
+    }
+    return best;
   }
 
   List<PdfChapter> _split(List<_Para> paras, Map<int, (String, int)> starts) {
@@ -813,5 +990,107 @@ class _Layout {
     }
     close();
     return out;
+  }
+}
+
+/// How paragraphs stand on their pages: what a reader sees at a glance.
+class _Look {
+  final List<_Para> paras;
+  final double body, leading;
+  final _opens = <int>{}; // first on a page that was started for them
+  final _room = <int>{}; // with more room above than usual
+  bool _boldBook = false;
+
+  _Look(this.paras, {required this.body, required this.leading}) {
+    final top = <int, double>{}, bottom = <int, double>{};
+    var bold = 0, all = 0;
+    for (final p in paras) {
+      for (final l in p.lines) {
+        final (page, base) = (l.page, l.at.base);
+        top[page] = math.max(top[page] ?? base, base);
+        // small notes at the bottom don't make a page full
+        if (l.at.size > body * 0.92) {
+          bottom[page] = math.min(bottom[page] ?? base, base);
+        }
+        all += l.text.length;
+        if (l.at.bold) bold += l.text.length;
+      }
+    }
+    _boldBook = bold * 2 > all;
+    if (top.isEmpty) return;
+    final tops = top.values.toList()..sort();
+    final bottoms = bottom.values.toList()..sort();
+    final usualTop = tops[(tops.length - 1) * 3 ~/ 4];
+    final usualBottom =
+        bottoms.isEmpty ? 0.0 : bottoms[(bottoms.length - 1) ~/ 4];
+
+    for (var i = 0; i < paras.length; i++) {
+      final first = paras[i].lines.first;
+      final before = i == 0 ? null : paras[i - 1].lines.last;
+      if (before == null || before.page != first.page) {
+        _room.add(i);
+        final ended = bottom[before?.page];
+        final next = i + 1 < paras.length ? paras[i + 1].lines.first : null;
+        final last = paras[i].lines.last;
+        final roomBelow = titleLike(paras[i]) &&
+            next != null &&
+            next.page == last.page &&
+            last.at.base - next.at.base > leading * 1.4;
+        if (before == null ||
+            roomBelow ||
+            first.page > before.page + 1 ||
+            (ended != null && ended > usualBottom + leading * 4) ||
+            first.at.base < usualTop - leading * 2.5) {
+          _opens.add(i);
+        }
+      } else if (before.at.base - first.at.base > leading * 1.6 ||
+          before.at.base < first.at.base) {
+        _room.add(i);
+      }
+    }
+  }
+
+  bool opens(int i) => _opens.contains(i);
+  bool isBold(_Para p) => !_boldBook && p.lines.every((l) => l.at.bold);
+  bool isCapitals(_Para p) =>
+      _isLetter(p.text) &&
+      p.text == p.text.toUpperCase() &&
+      p.text != p.text.toLowerCase();
+
+  bool isCentered(_Para p) => p.lines.every((l) {
+        final left = l.at.left - l.colLeft, right = l.colRight - l.at.right;
+        return left > body * 1.8 && (left - right).abs() < body * 2;
+      });
+
+  Object style(_Para p) => (
+        (p.size / body * 10).round(),
+        isBold(p),
+        isCapitals(p),
+        isCentered(p),
+      );
+
+  /// Different from the text around it.
+  bool standsOut(int i) {
+    final p = paras[i];
+    return opens(i) ||
+        p.heading ||
+        isBold(p) ||
+        (_room.contains(i) && (isCentered(p) || isCapitals(p)));
+  }
+
+  /// Short, and not a sentence of the story.
+  bool titleLike(_Para p) =>
+      p.lines.length <= 3 &&
+      p.text.length <= 90 &&
+      _isLetter(p.text) &&
+      !RegExp(r'[.,;:—–-]$').hasMatch(p.text) &&
+      !RegExp('^["“\'‘«©•]').hasMatch(p.text) &&
+      !_contentsLine.hasMatch(p.text);
+
+  /// Pages that were started before the last one was full.
+  Set<int> openings(List<_Para> paras) {
+    if (_opens.length < 3) return const {};
+    final pages = paras.last.page - paras.first.page + 1;
+    return pages / _opens.length < 3 ? const {} : {..._opens};
   }
 }

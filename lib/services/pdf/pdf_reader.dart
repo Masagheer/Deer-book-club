@@ -73,15 +73,20 @@ class PdfReader {
     final [l, r, b, t, x, y] = [for (var i = 0; i < 6; i++) arena<Double>()];
     final box = arena<FS_RECTF>();
     final out = LineBuilder();
+    final flags = arena<Int>();
+    final name = arena<Uint8>(128);
+    var newWord = true, bold = false;
     final count = _pdf.FPDFText_CountChars(text);
     for (var i = 0; i < count; i++) {
       final code = _pdf.FPDFText_GetUnicode(text, i);
       if (code == 10 || code == 13) {
         out.newLine();
+        newWord = true;
         continue;
       }
       if (code == 32 || code == 9 || code == 0xA0) {
         out.space();
+        newWord = true;
         continue;
       }
       if (code == 0) continue;
@@ -91,7 +96,17 @@ class PdfReader {
       final tall = _pdf.FPDFText_GetLooseCharBox(text, i, box) != 0
           ? (box.ref.top - box.ref.bottom).abs()
           : 0.0;
+      if (newWord) {
+        newWord = false;
+        final size = _pdf.FPDFText_GetFontInfo(
+            text, i, name.cast(), 128, flags.cast());
+        bold = size > 1 &&
+            size <= 128 &&
+            _boldName.hasMatch(
+                String.fromCharCodes(name.asTypedList(size - 1)));
+      }
       out.add(code,
+          bold: bold,
           left: l.value,
           right: r.value,
           base: y.value,
@@ -99,6 +114,9 @@ class PdfReader {
     }
     return out.finish();
   }
+
+  static final _boldName =
+      RegExp('bold|black|heavy|[-,]bd', caseSensitive: false);
 
   /// The bookmarks of the file: usually its chapters.
   List<PdfOutlineItem> outline() {

@@ -183,6 +183,77 @@ void main() {
           ['Contents', 'Chapter 1', 'Chapter 2', 'Chapter 3']);
     });
 
+    /// Eight chapters of two and a half pages, with [title] above each one.
+    List<String> chaptersOf(PdfLine Function(int n, double y) title,
+        {bool newPage = false, List<PdfPageLines> front = const []}) {
+      final words = prose(seed: 3, chapters: 1, paragraphs: 200).single;
+      final pages = <List<PdfLine>>[[]];
+      var y = 540.0, w = 0;
+      void room(double need) {
+        if (y - need > 60) return;
+        pages.add([]);
+        y = 540;
+      }
+
+      for (var n = 1; n <= 8; n++) {
+        if (newPage && pages.last.isNotEmpty) {
+          pages.add([]);
+          y = 540;
+        }
+        y -= 24;
+        room(60);
+        pages.last.add(title(n, y));
+        y -= 36;
+        for (var i = 0; i < 100; i++) {
+          room(12);
+          final end = i % 5 == 4;
+          pages.last.add(PdfLine('${words[w++ % 200].split('.').first}${end ? '.' : ''}',
+              i % 5 == 0 ? 20 : 0, end ? 150 : 300, y, 10));
+          y -= 12;
+        }
+      }
+      return [
+        for (final c in layOutBook(
+            [...front, for (final p in pages) PdfPageLines(p)], const [],
+            fallbackTitle: 'Book'))
+          c.title,
+      ];
+    }
+
+    const names = [
+      'Snow', 'The River', 'Owl Light', 'Thaw', 'A Long Way', 'Hunger', //
+      'The Fence', 'Home',
+    ];
+    const volume = PdfPageLines([PdfLine('Volume 1', 120, 180, 300, 10)]);
+
+    test('chapters are found when their titles are as small as the text', () {
+      final all = ['Volume 1', ...names];
+      expect(
+          chaptersOf((n, y) => PdfLine(names[n - 1], 0, 60, y, 10, bold: true),
+              front: [volume]),
+          all);
+      expect(
+          chaptersOf((n, y) => PdfLine(names[n - 1], 120, 180, y, 10),
+              newPage: true, front: [volume]),
+          all);
+      expect(
+          chaptersOf((n, y) => PdfLine('$n', 147, 153, y, 10), front: [volume]),
+          ['Volume 1', for (var n = 1; n <= 8; n++) 'Chapter $n']);
+    });
+
+    test('the list of contents tells which lines are chapters', () {
+      expect(
+          chaptersOf((n, y) => PdfLine(names[n - 1], 120, 180, y, 10), front: [
+            volume,
+            PdfPageLines([
+              const PdfLine('Contents', 120, 180, 540, 10),
+              for (final (i, t) in names.indexed)
+                PdfLine(t, 0, 60, 500 - i * 12, 10),
+            ]),
+          ]).where(names.contains),
+          names);
+    });
+
     test('Arabic written back to front is turned around', () {
       final line = LineBuilder();
       for (final (i, c) in 'رمقلا'.runes.indexed) {
