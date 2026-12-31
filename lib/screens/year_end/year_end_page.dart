@@ -326,6 +326,16 @@ class _YearEndPageState extends State<YearEndPage> {
         'Year-end voting opens every December.',
       );
     }
+    if (r.closed) {
+      return _message(
+        'Closed',
+        'Only admins see this',
+        'Voting and the recap are hidden from the other members. Open them '
+            'again whenever you like.',
+        icon: Icons.lock_outline_rounded,
+        bottom: [_setupLink(r)],
+      );
+    }
     if (r.books.isEmpty) {
       return _message(
         'No eligible books',

@@ -96,6 +96,8 @@ class YearEndRound {
   final int year;
   final bool isAdmin;
   final bool submitted;
+  final bool closed; // by hand; only admins still get the round
+  final bool anytime; // testing: not only in December
   final DateTime opensAt;
   final DateTime closesAt;
   final DateTime premiereAt;
@@ -113,6 +115,8 @@ class YearEndRound {
     required this.year,
     this.isAdmin = false,
     this.submitted = false,
+    this.closed = false,
+    this.anytime = false,
     required this.opensAt,
     required this.closesAt,
     required this.premiereAt,
@@ -139,6 +143,8 @@ class YearEndRound {
       year: j['year'] as int,
       isAdmin: j['is_admin'] == true,
       submitted: j['submitted'] == true,
+      closed: j['closed'] == true,
+      anytime: j['anytime'] == true,
       opensAt: time('opens_at'),
       closesAt: time('closes_at'),
       premiereAt: time('premiere_at'),
