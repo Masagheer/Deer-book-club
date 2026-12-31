@@ -57,7 +57,7 @@ class _YearEndCardsState extends State<YearEndCards>
         setState(
           () => _rounds = [
             for (final r in rounds)
-              if (r.books.isNotEmpty) r,
+              if (r.books.isNotEmpty && !r.closed) r,
           ],
         );
       }

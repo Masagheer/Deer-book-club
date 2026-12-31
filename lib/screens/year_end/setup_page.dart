@@ -17,23 +17,47 @@ import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 /// Opens the setup from the bookclub's settings, which don't have the round.
 Future<void> openYearEndSetup(BuildContext context, String clubId) async {
   try {
-    final round = await YearEndService.load(clubId);
+    var round = await YearEndService.load(clubId);
     if (!context.mounted) return;
+    if (round == null) {
+      // outside December nothing opens by itself
+      if (!await _askToOpen(context)) return;
+      await YearEndService.restart(clubId);
+      round = await YearEndService.load(clubId);
+      if (!context.mounted) return;
+    }
     if (round == null || !round.isAdmin) {
       showNote(context, 'Year-end voting starts in December.');
       return;
     }
+    final found = round;
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => YearEndSetupPage(round: round)),
+      MaterialPageRoute(builder: (_) => YearEndSetupPage(round: found)),
     );
   } catch (e) {
     debugPrint('YEAR-END SETUP ERROR: $e');
     if (context.mounted) {
-      showNote(context, 'Could not open year-end voting. Try again.');
+      showNote(context, YearEndService.explain(e));
     }
   }
 }
+
+Future<bool> _askToOpen(BuildContext context) async =>
+    await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheet) => BookclubLeavePopup(
+        question: 'Open year-end voting for your club now? Everyone gets a '
+            'notification if there are finished books to vote on.',
+        firstButtonText: 'Open voting',
+        secondButtonText: 'Cancel',
+        firstButtonOnPressed: () => Navigator.pop(sheet, true),
+        secondButtonOnPressed: () => Navigator.pop(sheet, false),
+      ),
+    ) ??
+    false;
 
 /// Owner and admins: which questions are on the ballot, the club's own
 /// questions, and when everything happens.
@@ -105,22 +129,62 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
     leave: true,
   );
 
-  void _openNow() => _run(
-    () => YearEndService.saveSetup(_round.clubId, opens: _round.now),
-    'Voting is open. Everyone gets a notification.',
-  );
+  /// Keeps the votes that are in. When the closing time is over, voting stays
+  /// open for one more day.
+  void _openNow() {
+    final now = _round.now;
+    final over = !_round.closesAt.isAfter(now);
+    final closes = now.add(const Duration(days: 1));
+    _run(
+      () => YearEndService.saveSetup(
+        _round.clubId,
+        opens: _round.opensAt.isAfter(now) ? now : null,
+        closes: over ? closes : null,
+        premiere: over ? closes.add(const Duration(hours: 1)) : null,
+      ),
+      over
+          ? 'Voting is open for one more day. Change the times above.'
+          : 'Voting is open.',
+    );
+  }
 
-  // a minute, so people can gather on the countdown first
-  void _premiereNow() => _confirm(
-    'Close voting for everyone and start the premiere in 1 minute?',
-    'Start the premiere',
+  void _closeVoting() => _confirm(
+    'Close voting for everyone now? The results still premiere ${yearEndWhen(_round.premiereAt)}.',
+    'Close voting',
     () => _run(
       () => YearEndService.saveSetup(
         _round.clubId,
         closes: _round.now.subtract(const Duration(seconds: 1)),
+      ),
+      'Voting is closed.',
+    ),
+  );
+
+  void _close() => _confirm(
+    'Close it and hide it from all members? The votes stay, and you can open it again.',
+    'Close and hide',
+    () => _run(
+      () => YearEndService.close(_round.clubId),
+      'Closed. Members don\'t see it anymore.',
+    ),
+  );
+
+  // a minute, so people can gather on the countdown first
+  void _premiereNow() => _confirm(
+    'Close voting for everyone and open the recap in 1 minute?',
+    'Open the recap',
+    () => _run(
+      () => YearEndService.saveSetup(
+        _round.clubId,
+        opens: _round.phase == YearEndPhase.soon
+            ? _round.now.subtract(const Duration(minutes: 1))
+            : null,
+        closes: _round.closesAt.isAfter(_round.now)
+            ? _round.now.subtract(const Duration(seconds: 1))
+            : null,
         premiere: _round.now.add(const Duration(minutes: 1)),
       ),
-      'The premiere starts in 1 minute.',
+      'The recap opens in 1 minute.',
       leave: true,
     ),
   );
@@ -256,7 +320,9 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
       context: context,
       initialDate: at,
       firstDate: DateTime(y, 12, 1),
-      lastDate: DateTime(y + 1, 1, 31),
+      lastDate: _round.anytime
+          ? _round.now.add(const Duration(days: 364))
+          : DateTime(y + 1, 1, 31),
     );
     if (day == null || !mounted) return;
     final time = await showTimePicker(
@@ -320,8 +386,23 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
 
   @override
   Widget build(BuildContext context) {
+    final phase = _round.phase;
     final voting =
-        _round.phase == YearEndPhase.open || _round.phase == YearEndPhase.voted;
+        !_round.closed &&
+        (phase == YearEndPhase.open || phase == YearEndPhase.voted);
+    final shown =
+        !_round.closed &&
+        (phase == YearEndPhase.live || phase == YearEndPhase.replay);
+    final actions = [
+      if (!voting && (!shown || _round.anytime))
+        ('Open voting now', _openNow),
+      if (voting) ('Close voting now', _closeVoting),
+      if (!shown && _round.books.isNotEmpty)
+        ('Open the recap in 1 minute', _premiereNow),
+      if (!_round.closed && phase != YearEndPhase.soon)
+        (shown ? 'Close the recap' : 'Close and hide from members', _close),
+      if (phase != YearEndPhase.soon) ('Restart voting', _restart),
+    ];
     return YearEndScaffold(
       title: 'Year-end setup',
       bottom: [
@@ -370,20 +451,15 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
                 style: GoogleFonts.figtree(fontSize: 13, color: context.colors.error),
               ),
             ),
-          _title('Right now'),
-          const SizedBox(height: 6),
-          if (_round.phase == YearEndPhase.soon)
-            SecondaryButton(label: 'Open voting now', onPressed: _openNow),
-          if ((voting || _round.phase == YearEndPhase.counting) &&
-              _round.books.isNotEmpty)
-            SecondaryButton(
-              label: 'Start the premiere in 1 minute',
-              onPressed: _premiereNow,
+          _title(
+            'Right now',
+            _round.closed ? 'Closed. Only admins see it.' : null,
+          ),
+          for (final (label, onTap) in actions)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: SecondaryButton(label: label, onPressed: onTap),
             ),
-          if (_round.phase != YearEndPhase.soon) ...[
-            const SizedBox(height: 10),
-            SecondaryButton(label: 'Restart voting', onPressed: _restart),
-          ],
           if (kDebugMode) ...[
             const SizedBox(height: 10),
             SecondaryButton(

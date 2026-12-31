@@ -19,6 +19,7 @@ import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/screens/year_end/setup_page.dart';
 import 'package:deer_bookclub_app/models/discovery_options.dart';
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
+import 'package:deer_bookclub_app/services/year_end_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_group.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_list_page.dart';
@@ -48,11 +49,23 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage> {
   ({int links, int books, int members})? _counts;
   int _pending = 0;
   bool _failed = false;
+  bool _yearEnd = DateTime.now().month == DateTime.december;
 
   @override
   void initState() {
     super.initState();
     _load();
+    if (!_yearEnd) _loadYearEnd();
+  }
+
+  /// While it is being tested, year-end voting can be opened in any month.
+  Future<void> _loadYearEnd() async {
+    try {
+      final anytime = await YearEndAnytime.load();
+      if (mounted) setState(() => _yearEnd = anytime.on);
+    } catch (e) {
+      debugPrint('YEAR-END SETTING ERROR: $e'); // the row stays hidden
+    }
   }
 
   Future<void> _load() async {
@@ -228,14 +241,14 @@ class _BookclubSettingsPage extends State<BookclubSettingsPage> {
           ),
         ],
       ),
-      if (DateTime.now().month == DateTime.december)
+      if (_yearEnd)
         SettingsGroup(
           title: 'End of the year',
           children: [
             SettingsRow(
               icon: Icons.how_to_vote_outlined,
-              title: 'Year-end voting',
-              description: 'Set up the vote for the best books of the year',
+              title: 'Year-end voting and recap',
+              description: 'Set up, open and close the vote and the recap',
               onTap: () => openYearEndSetup(context, id),
             ),
           ],

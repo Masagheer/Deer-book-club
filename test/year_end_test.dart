@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:deer_bookclub_app/models/year_end.dart';
+import 'package:deer_bookclub_app/screens/Account/year_end_anytime_page.dart';
 import 'package:deer_bookclub_app/screens/year_end/ballot_page.dart';
 import 'package:deer_bookclub_app/screens/year_end/recap/recap_player.dart';
 import 'package:deer_bookclub_app/screens/year_end/recap/recap_story.dart';
@@ -25,6 +26,8 @@ Map<String, dynamic> state({
   Duration premiere = const Duration(days: 3),
   bool submitted = false,
   bool admin = false,
+  bool closed = false,
+  bool anytime = false,
   int books = 7,
   int questions = 2,
   Map<String, dynamic>? recap,
@@ -40,6 +43,8 @@ Map<String, dynamic> state({
     'premiere_at': now.add(premiere).toIso8601String(),
     'submitted': submitted,
     'is_admin': admin,
+    'closed': closed,
+    'anytime': anytime,
     'books': [
       for (var i = 0; i < books; i++)
         {'id': 'b$i', 'title': 'Book $i', 'author': 'Writer $i'},
@@ -413,6 +418,126 @@ void main() {
       expect(find.text('Add your own question'), findsNothing);
       expect(find.textContaining('questions are locked'), findsOneWidget);
       expect(t.widget<Switch>(find.byType(Switch).first).onChanged, isNull);
+      await close(t);
+    });
+  });
+
+  group('opening and closing by hand', () {
+    Future<void> press(WidgetTester t, String label) async {
+      await t.ensureVisible(find.text(label).last);
+      await t.tap(find.text(label).last);
+      await settle(t);
+    }
+
+    Map saved() => api.bodies('POST', 'yearend_save_setup').single as Map;
+    Duration fromNow(Object? time) =>
+        DateTime.parse(time as String).difference(DateTime.now());
+
+    testWidgets('a finished recap: open voting again, or close it', (t) async {
+      final s = api.answers['yearend_state'] = state(
+        admin: true,
+        anytime: true,
+        opens: const Duration(days: -90),
+        closes: const Duration(days: -60),
+        premiere: const Duration(days: -59),
+      );
+      await show(t, YearEndSetupPage(round: roundOf(s)));
+      await press(t, 'Open voting now');
+      expect(saved()['p_opens'], isNull);
+      expect(fromNow(saved()['p_closes']).inHours, 23);
+      expect(fromNow(saved()['p_premiere']).inHours, 24);
+
+      await press(t, 'Close the recap');
+      expect(api.bodies('POST', 'yearend_close'), isEmpty); // asks first
+      await press(t, 'Close and hide');
+      expect(api.bodies('POST', 'yearend_close'), hasLength(1));
+      await close(t);
+    });
+
+    testWidgets('voting that is open can be closed', (t) async {
+      final s = api.answers['yearend_state'] = state(admin: true);
+      await show(t, YearEndSetupPage(round: roundOf(s)));
+      expect(find.text('Open voting now'), findsNothing);
+      await press(t, 'Close voting now');
+      await press(t, 'Close voting');
+      expect(fromNow(saved()['p_closes']).isNegative, isTrue);
+      expect(saved()['p_premiere'], isNull);
+      await close(t);
+    });
+
+    testWidgets('the recap can open before voting ever did', (t) async {
+      final s = api.answers['yearend_state'] = state(
+        admin: true,
+        opens: const Duration(days: 1),
+      );
+      await show(t, YearEndSetupPage(round: roundOf(s)));
+      await press(t, 'Open the recap in 1 minute');
+      await press(t, 'Open the recap');
+      final times = [
+        for (final k in ['p_opens', 'p_closes', 'p_premiere'])
+          DateTime.parse(saved()[k] as String),
+      ];
+      expect(times[0].isBefore(times[1]), isTrue);
+      expect(times[1].isBefore(times[2]), isTrue);
+      await close(t);
+    });
+
+    testWidgets('a closed round has no card, and admins can open it', (
+      t,
+    ) async {
+      final s = api.answers['yearend_state'] = state(
+        admin: true,
+        closed: true,
+        closes: const Duration(minutes: -1),
+      );
+      await show(t, const Scaffold(body: YearEndCards(clubId: clubId)));
+      expect(find.byType(YearEndCard), findsNothing);
+      await close(t);
+      await show(t, const YearEndPage(clubId: clubId));
+      expect(find.text('Only admins see this'), findsOneWidget);
+      await close(t);
+      await show(t, YearEndSetupPage(round: roundOf(s)));
+      expect(find.text('Open voting now'), findsOneWidget);
+      expect(find.text('Open the recap in 1 minute'), findsOneWidget);
+      expect(find.text('Close and hide from members'), findsNothing);
+      await close(t);
+    });
+
+    testWidgets('with no round yet, the settings ask before opening one', (
+      t,
+    ) async {
+      Object? now;
+      api.answers['yearend_state'] = (_) => now;
+      api.answers['yearend_restart'] = (_) {
+        now = state(admin: true, anytime: true);
+        return null;
+      };
+      await show(
+        t,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => openYearEndSetup(context, clubId),
+            child: const Text('go'),
+          ),
+        ),
+      );
+      await press(t, 'go');
+      await press(t, 'Cancel');
+      expect(api.bodies('POST', 'yearend_restart'), isEmpty);
+      await press(t, 'go');
+      await press(t, 'Open voting');
+      expect(api.bodies('POST', 'yearend_restart'), hasLength(1));
+      expect(find.byType(YearEndSetupPage), findsOneWidget);
+      await close(t);
+    });
+
+    testWidgets('the switch for the whole app is saved', (t) async {
+      await show(t, const YearEndAnytimePage(on: true));
+      await press(t, 'Only in December');
+      await press(t, 'Save');
+      expect(api.bodies('POST', 'set_yearend_anytime').single, {
+        'p_on': false,
+      });
       await close(t);
     });
   });

@@ -28,6 +28,8 @@ import 'package:deer_bookclub_app/widgets/buttons/plus_button.dart';
 import 'package:deer_bookclub_app/widgets/cards/book_card_horizontal.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_group.dart';
+import 'package:deer_bookclub_app/services/year_end_service.dart';
+import 'year_end_anytime_page.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_list_page.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
@@ -46,6 +48,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
   bool _failed = false;
   bool _deleting = false;
   OwnCopiesSetting? _bookFiles;
+  YearEndAnytime? _yearEnd;
   bool _ownsApp = false;
 
   User? get _user => Supabase.instance.client.auth.currentUser;
@@ -55,6 +58,7 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
     super.initState();
     _load();
     _loadBookFiles();
+    _loadYearEnd();
     AppStats.canSee().then((yes) {
       if (yes && mounted) setState(() => _ownsApp = true);
     });
@@ -66,6 +70,15 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
       if (mounted) setState(() => _bookFiles = setting);
     } catch (e) {
       debugPrint('BOOK FILES SETTING ERROR: $e'); // the row stays hidden
+    }
+  }
+
+  Future<void> _loadYearEnd() async {
+    try {
+      final setting = await YearEndAnytime.load();
+      if (mounted) setState(() => _yearEnd = setting);
+    } catch (e) {
+      debugPrint('YEAR-END SETTING ERROR: $e'); // the row stays hidden
     }
   }
 
@@ -199,6 +212,18 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
                 onTap: () async {
                   await _open(BookFilesPage(ownCopies: files.on));
                   _loadBookFiles();
+                },
+              ),
+            if (_yearEnd case final yearEnd? when yearEnd.canChange)
+              SettingsRow(
+                icon: Icons.how_to_vote_outlined,
+                title: 'Year-end voting and recap',
+                description:
+                    'Whether clubs can open them in any month. Turn this off before launch',
+                value: yearEnd.on ? 'Any time' : 'December',
+                onTap: () async {
+                  await _open(YearEndAnytimePage(on: yearEnd.on));
+                  _loadYearEnd();
                 },
               ),
             if (_bookFiles?.canChange == true)

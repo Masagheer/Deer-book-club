@@ -8,6 +8,23 @@ import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/models/year_end.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/open_library_service.dart';
 
+/// Testing: may owners and admins open voting and the recap in any month? One
+/// switch for the whole app.
+class YearEndAnytime {
+  final bool on;
+  final bool canChange;
+  const YearEndAnytime(this.on, this.canChange);
+
+  static Future<YearEndAnytime> load() async {
+    final j =
+        await Supabase.instance.client.rpc('yearend_anytime_setting') as Map;
+    return YearEndAnytime(j['on'] == true, j['can_change'] == true);
+  }
+
+  static Future<void> set(bool on) => Supabase.instance.client
+      .rpc('set_yearend_anytime', params: {'p_on': on});
+}
+
 /// Year-end voting: loading a round, voting, and the owner's setup.
 class YearEndService {
   YearEndService._();
@@ -17,7 +34,8 @@ class YearEndService {
   /// Goes up whenever a vote or the setup is saved, so the cards reload.
   static final changes = ValueNotifier<int>(0);
 
-  /// Null outside the season (December, and January for the replay).
+  /// Null outside the season (December, and January for the replay), unless
+  /// [YearEndAnytime] is on.
   static Future<YearEndRound?> load(String clubId) async {
     final res = await _db
         .rpc('yearend_state', params: {'p_club': clubId})
@@ -30,9 +48,6 @@ class YearEndService {
 
   /// Every club of mine that has a finished book to vote on.
   static Future<List<YearEndRound>> mine() async {
-    final month = DateTime.now().month;
-    if (month > 2 && month < 11)
-      return const []; // save a request; the server knows the exact dates
     final res = await _db.rpc('my_yearend_rounds');
     return [
       for (final r in (res as List?) ?? const [])
@@ -84,6 +99,12 @@ class YearEndService {
     changes.value++;
   }
 
+  /// Ends the voting and hides everything from members, the recap too.
+  static Future<void> close(String clubId) async {
+    await _db.rpc('yearend_close', params: {'p_club': clubId});
+    changes.value++;
+  }
+
   /// A sentence for the reader about why the server said no.
   static String explain(Object error) {
     final m = error is PostgrestException ? error.message : '';
@@ -96,7 +117,7 @@ class YearEndService {
       'voting_started' =>
         'Someone already voted, so the questions can\'t change now.',
       'bad_schedule' =>
-        'Voting has to open, then close, then premiere, before February.',
+        'Voting has to open, then close, then premiere. Try earlier dates.',
       'blocked_words' => SafetyService.blockedWordsMessage,
       'bad_questions' => 'Pick between 1 and 10 questions.',
       'not_in_season' => 'Year-end voting starts in December.',
