@@ -264,7 +264,7 @@ class NoCurrentBook extends StatelessWidget {
             uploading
                 ? 'Uploading the book...'
                 : upload != null
-                    ? 'Pick what the club reads next. It has to be an EPUB file.'
+                    ? 'Pick what the club reads next. It can be an EPUB or a PDF.'
                     : 'An admin will choose the next book.',
             textAlign: TextAlign.center,
             style: GoogleFonts.figtree(

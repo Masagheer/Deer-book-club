@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:deer_bookclub_app/models/book.dart';
-import 'package:deer_bookclub_app/services/epub_service.dart';
+import 'package:deer_bookclub_app/widgets/books/pick_book_file.dart';
 import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
@@ -61,7 +61,10 @@ class _OwnCopyPageState extends State<OwnCopyPage> {
   Future<void> _add() async {
     final String? path;
     try {
-      path = await EpubService().pickEpubFile();
+      path = await pickBookFile(context);
+    } on EpubProblem catch (e) {
+      if (mounted) setState(() => _problem = e.message);
+      return;
     } catch (e) {
       debugPrint('PICK EPUB ERROR: $e');
       if (mounted) setState(() => _problem = 'Couldn\'t open that file.');
@@ -196,8 +199,9 @@ class _OwnCopyPageState extends State<OwnCopyPage> {
           icon: Icons.verified_user_outlined,
           title: 'Good to know',
           body: 'We check that your file is the same book. It stays on this '
-              'phone, and nobody else gets it. It has to be an EPUB without '
-              'a shop lock (DRM).',
+              'phone, and nobody else gets it. It has to be an EPUB or a PDF '
+              'without a shop lock (DRM). A PDF is turned into an EPUB, with '
+              'only its text.',
         ),
       ],
       if (_problem != null) ...[
@@ -223,14 +227,14 @@ class _OwnCopyPageState extends State<OwnCopyPage> {
       subtitle: has
           ? 'You\'re reading "${widget.book.title}" from your own file. '
               'The bookclub\'s comments show up in it.'
-          : 'Everyone reads "${widget.book.title}" from their own EPUB. Add '
+          : 'Everyone reads "${widget.book.title}" from their own file. Add '
               'yours, and you\'ll all see the same comments.',
       busy: _busy,
       buttonLabel: !_loaded
           ? null
           : has
               ? widget.doneLabel
-              : 'Choose my EPUB',
+              : 'Choose my file',
       onButton: has ? () => Navigator.pop(context, true) : _add,
       children: _loaded ? _children() : const [],
     );

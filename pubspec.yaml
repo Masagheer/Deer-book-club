@@ -47,6 +47,8 @@ dependencies:
   cached_network_image: ^4.1.2
   flutter_cache_manager: ^3.6.0
   package_info_plus: ^9.0.1
+  pdfium_flutter: ">=0.2.3 <0.5.0" # reads PDFs; older Flutter versions get an older one
+  ffi: ^2.2.0
 
 dev_dependencies:
   flutter_test:
