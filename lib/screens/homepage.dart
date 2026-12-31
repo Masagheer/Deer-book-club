@@ -369,6 +369,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final String? pickedPath;
     try {
       pickedPath = await pickBookFile(context);
+      if (pickedPath != null) await EpubCheck.canRead(pickedPath);
     } on EpubProblem catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -436,6 +437,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     } catch (e, stackTrace) {
       debugPrint("❌ ADD BOOK ERROR: $e");
       print(stackTrace);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text("Couldn't add that book. Please try again.")),
+        );
+      }
     }
   }
 

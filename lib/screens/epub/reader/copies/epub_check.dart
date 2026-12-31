@@ -3,7 +3,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:epubx/epubx.dart' show EpubReader;
+import 'package:deer_bookclub_app/services/epub_file.dart';
 
 import '../models/reader_models.dart';
 import '../services/epub_parser.dart';
@@ -34,6 +34,11 @@ class EpubCheck {
           club == null ? CopyMap.same(text) : CopyMap.align(club, text),
         );
       });
+
+  /// Says in plain words why a book can't be read here, by throwing an
+  /// EpubProblem. Does nothing when it can.
+  static Future<void> canRead(String path) =>
+      Isolate.run(() async => await _read(await File(path).readAsBytes()));
 
   /// Landmarks of the book someone is adding to a club.
   static Future<TextMap> mapOf(String path) => Isolate.run(() async {
@@ -84,10 +89,10 @@ class EpubCheck {
           'shop\'s own app can open it. You need an EPUB without DRM.');
     }
     try {
-      final info = await EpubReader.openBook(bytes);
+      final info = EpubFile.read(bytes);
       final text = bookText(await EpubParser().parse(bytes));
       if (text.trim().isEmpty) throw const EpubProblem(_noText);
-      return (text, (info.Title ?? '').trim(), (info.Author ?? '').trim());
+      return (text, info.title.trim(), info.author.trim());
     } on EpubProblem {
       rethrow;
     } catch (_) {

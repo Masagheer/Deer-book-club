@@ -2,8 +2,9 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:epubx/epubx.dart' as epubx;
 import 'package:image/image.dart' as img;
+
+import 'epub_file.dart';
 
 /// What the app needs to know about an epub before adding it to a shelf.
 class EpubMetadata {
@@ -31,14 +32,23 @@ Future<EpubMetadata> readEpubMetadata(String path) =>
     Isolate.run(() => _read(path));
 
 Future<EpubMetadata> _read(String path) async {
-  final book = await epubx.EpubReader.readBook(await File(path).readAsBytes());
-  final cover = book.CoverImage;
+  final book = EpubFile.read(await File(path).readAsBytes());
+  final cover = _decode(book.cover);
   return EpubMetadata(
-    title: book.Title ?? 'Unknown Title',
-    author: book.Author ?? 'Unknown Author',
-    chapterCount: book.Chapters?.length ?? 0,
+    title: book.title.trim().isEmpty ? 'Unknown Title' : book.title,
+    author: book.author.trim().isEmpty ? 'Unknown Author' : book.author,
+    chapterCount: book.contents.length,
     coverJpg: cover == null ? null : compressCover(cover),
   );
+}
+
+img.Image? _decode(Uint8List? picture) {
+  if (picture == null) return null;
+  try {
+    return img.decodeImage(picture);
+  } catch (_) {
+    return null; // a damaged cover shouldn't stop the book
+  }
 }
 
 Uint8List compressCover(img.Image cover) {
