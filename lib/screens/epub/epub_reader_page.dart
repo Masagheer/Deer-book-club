@@ -234,7 +234,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       FocusManager.instance.primaryFocus?.unfocus();
       return;
     }
-    FocusManager.instance.primaryFocus?.unfocus();
+    // No unfocus here: the tapped paragraph is only just asking for focus, and
+    // cancelling that leaves Flutter's selection pin on screen for good. It
+    // removes the pin itself when the focus later moves on.
 
     final width = MediaQuery.of(context).size.width;
     final x = dx / width;
