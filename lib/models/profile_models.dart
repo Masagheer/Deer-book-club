@@ -9,6 +9,7 @@ class ProfileBook {
   final double? rating;
   final String? dateRead; // 'YYYY-MM-DD'
   final int? pages;
+  final String? clubNames; // the bookclubs they read it with
 
   const ProfileBook({
     required this.title,
@@ -17,6 +18,7 @@ class ProfileBook {
     this.rating,
     this.dateRead,
     this.pages,
+    this.clubNames,
   });
 
   factory ProfileBook.fromMap(Map<String, dynamic> m) => ProfileBook(
@@ -26,6 +28,7 @@ class ProfileBook {
         rating: (m['rating'] as num?)?.toDouble(),
         dateRead: m['date_read'] as String?,
         pages: (m['pages'] as num?)?.toInt(),
+        clubNames: m['club_names'] as String?,
       );
 
   Map<String, dynamic> toMap() => {
@@ -35,6 +38,7 @@ class ProfileBook {
         'rating': rating,
         'date_read': dateRead,
         'pages': pages,
+        'club_names': clubNames,
       };
 }
 
@@ -82,14 +86,51 @@ class ProfileClub {
   final String id;
   final String name;
   final String? imageUrl;
+  final int? members;
+  final String? role; // owner | admin | member
 
-  const ProfileClub({required this.id, required this.name, this.imageUrl});
+  /// What the club is reading now. null = nothing.
+  final String? bookTitle;
+  final String? bookCoverUrl;
+
+  /// How far this person is in it, 0..1. null = they stopped reading it.
+  final double? bookProgress;
+  final bool bookFinished;
+
+  const ProfileClub({
+    required this.id,
+    required this.name,
+    this.imageUrl,
+    this.members,
+    this.role,
+    this.bookTitle,
+    this.bookCoverUrl,
+    this.bookProgress,
+    this.bookFinished = false,
+  });
 
   factory ProfileClub.fromMap(Map<String, dynamic> m) => ProfileClub(
         id: '${m['id']}',
         name: (m['name'] as String?) ?? 'Unnamed',
         imageUrl: m['image_url'] as String?,
+        members: (m['member_count'] as num?)?.toInt(),
+        role: m['role'] as String?,
+        bookTitle: m['book_title'] as String?,
+        bookCoverUrl: m['book_cover_url'] as String?,
+        bookProgress:
+            (m['book_progress'] as num?)?.toDouble().clamp(0.0, 1.0).toDouble(),
+        bookFinished: m['book_finished'] == true,
       );
 
-  Map<String, dynamic> toMap() => {'id': id, 'name': name, 'image_url': imageUrl};
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'name': name,
+        'image_url': imageUrl,
+        'member_count': members,
+        'role': role,
+        'book_title': bookTitle,
+        'book_cover_url': bookCoverUrl,
+        'book_progress': bookProgress,
+        'book_finished': bookFinished,
+      };
 }

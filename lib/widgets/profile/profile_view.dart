@@ -136,6 +136,12 @@ class _ProfileViewState extends State<ProfileView>
     }
   }
 
+  /// Books may be read, finished or left in there, so look again afterwards.
+  Future<void> _openClub(String id) async {
+    await openBookclub(context, id);
+    if (mounted) c.refresh();
+  }
+
   void _openBook(ProfileBook b) {
     showModalBottomSheet<void>(
       context: context,
@@ -290,7 +296,7 @@ class _ProfileViewState extends State<ProfileView>
                 child: TabEmpty(
                   icon: Icons.menu_book_rounded,
                   text: c.isMe
-                      ? 'Books you\'ve read will show up here.'
+                      ? 'Books you finish with your bookclubs will show up here, and the ones you import from Goodreads.'
                       : 'No read books yet.',
                 ),
               ),
@@ -314,22 +320,28 @@ class _ProfileViewState extends State<ProfileView>
       key: const PageStorageKey('profile-clubs'),
       bottomInset: widget.bottomInset,
       slivers: clubs.isEmpty
-          ? const [
+          ? [
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: TabEmpty(
                   icon: Icons.groups_rounded,
-                  text: 'No bookclubs joined yet.',
+                  text: c.isMe
+                      ? 'The bookclubs you join or create will show up here.'
+                      : 'No bookclubs joined yet.',
                 ),
               ),
             ]
           : [
-              SliverGrid.builder(
-                gridDelegate: _grid,
-                itemCount: clubs.length,
-                itemBuilder: (_, i) => ClubTile(
-                  club: clubs[i],
-                  onTap: () => openBookclub(context, clubs[i].id),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                sliver: SliverList.separated(
+                  itemCount: clubs.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (_, i) => ClubCard(
+                    club: clubs[i],
+                    isMe: c.isMe,
+                    onTap: () => _openClub(clubs[i].id),
+                  ),
                 ),
               ),
             ],
@@ -359,7 +371,7 @@ class _ProfileViewState extends State<ProfileView>
                 itemCount: books.length,
                 itemBuilder: (_, i) => ReadingTile(
                   book: books[i],
-                  onTap: () => openBookclub(context, books[i].clubId),
+                  onTap: () => _openClub(books[i].clubId),
                 ),
               ),
             ],
@@ -559,6 +571,9 @@ class _BookSheet extends StatelessWidget {
                           style: GoogleFonts.figtree(
                               fontSize: 13, color: context.colors.textHint)),
                     const SizedBox(height: 10),
+                    if (book.clubNames != null)
+                      Text('Read with ${book.clubNames}',
+                          style: GoogleFonts.figtree(fontSize: 13)),
                     if (book.dateRead != null)
                       Text('Read ${prettyDate(book.dateRead)}',
                           style: GoogleFonts.figtree(fontSize: 13)),

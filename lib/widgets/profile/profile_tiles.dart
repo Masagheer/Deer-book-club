@@ -3,6 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/models/profile_models.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
+import 'package:deer_bookclub_app/widgets/cards/club_result_card.dart'
+    show membersLabel;
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
@@ -129,43 +132,166 @@ class BookCoverTile extends StatelessWidget {
   }
 }
 
-/// Bookclub: picture edge to edge with the name on a soft shade.
-class ClubTile extends StatelessWidget {
+/// Bookclub: its round picture, name and members, and under them the book it is
+/// reading with how far this person is.
+class ClubCard extends StatelessWidget {
   final ProfileClub club;
+  final bool isMe;
   final VoidCallback onTap;
-  const ClubTile({super.key, required this.club, required this.onTap});
+  const ClubCard(
+      {super.key, required this.club, required this.isMe, required this.onTap});
 
-  Widget _asset() =>
-      Image.asset('assets/default_bookclub.png', fit: BoxFit.cover);
+  String get _facts => [
+        if (club.role == 'owner') 'Owner',
+        if (club.role == 'admin') 'Admin',
+        if (club.members != null) membersLabel(club.members!),
+      ].join(' · ');
 
   @override
   Widget build(BuildContext context) {
-    final url = club.imageUrl;
-    return GestureDetector(
-      onTap: onTap,
-      child: Stack(
-        fit: StackFit.expand,
+    final shape = BorderRadius.circular(18);
+    return Material(
+      color: context.colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: shape,
+        side: BorderSide(color: context.colors.divider, width: 1.2),
+      ),
+      child: InkWell(
+        borderRadius: shape,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  ClubAvatar(imageUrl: club.imageUrl, size: 54),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(club.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.breeSerif(
+                                fontSize: 18, color: context.colors.text)),
+                        if (_facts.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(_facts,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.figtree(
+                                  fontSize: 13,
+                                  color: context.colors.textSoft)),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded,
+                      color: context.colors.textHint),
+                ],
+              ),
+              if (club.bookTitle != null) ...[
+                const SizedBox(height: 12),
+                _book(context),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _book(BuildContext context) {
+    final title = club.bookTitle!;
+    final url = club.bookCoverUrl ?? '';
+    final progress = club.bookProgress;
+    final small =
+        GoogleFonts.figtree(fontSize: 12.5, color: context.colors.textSoft);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: context.colors.pinkTint,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
         children: [
-          (url == null || url.isEmpty)
-              ? _asset()
-              : _fadeImage(context, url, fallback: _asset),
-          const Positioned(left: 0, right: 0, bottom: 0, height: 56, child: _bottomShade),
-          Positioned(
-            left: 8,
-            right: 8,
-            bottom: 7,
-            child: Text(
-              club.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.breeSerif(
-                  fontSize: 12.5, height: 1.1, color: Colors.white),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: SizedBox(
+              width: 40,
+              height: 60,
+              child: url.isEmpty
+                  ? const _PlainCover()
+                  : _fadeImage(context, url, fallback: _PlainCover.new),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Reading now', style: small),
+                const SizedBox(height: 1),
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.figtree(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: context.colors.text)),
+                const SizedBox(height: 6),
+                if (club.bookFinished)
+                  Text(isMe ? 'You finished it' : 'Finished it',
+                      style: small.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: context.colors.success))
+                else if (progress == null)
+                  Text(isMe ? 'You stopped reading it' : 'Not reading it',
+                      style: small)
+                else if (progress == 0)
+                  Text(isMe ? 'You haven\'t started yet' : 'Not started yet',
+                      style: small)
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 5,
+                            color: context.colors.accent,
+                            backgroundColor: context.colors.track,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      // never "0%" for someone who started, nor "100%" early
+                      Text('${(progress * 100).round().clamp(1, 99)}%',
+                          style: small),
+                    ],
+                  ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// A cover too small to have its title written on it.
+class _PlainCover extends StatelessWidget {
+  const _PlainCover();
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+        color: Color(0xFFDCD0F0),
+        child: Icon(Icons.menu_book_rounded, size: 20, color: kInk),
+      );
 }
 
 /// Book being read: cover with a progress bar and the club name.
