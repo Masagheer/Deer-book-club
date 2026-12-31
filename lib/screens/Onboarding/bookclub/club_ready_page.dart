@@ -11,7 +11,7 @@ import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
 import '../welcome_page.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
-/// Ends onboarding with a club open: the homepage underneath, the club on top.
+/// Leaves the steps with a club open: the homepage underneath, the club on top.
 void goToClub(BuildContext context, String clubId) {
   final nav = Navigator.of(context);
   nav.pushAndRemoveUntil(
@@ -37,6 +37,12 @@ class _ClubReadyPageState extends State<ClubReadyPage>
     vsync: this,
     duration: const Duration(milliseconds: 1300),
   )..forward();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.draft.finished = true;
+  }
 
   @override
   void dispose() {

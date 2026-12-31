@@ -36,7 +36,7 @@ class ClubAccess {
 /// The steps of "Create a bookclub", in order.
 enum ClubStep { basics, socials, access, discovery, rules, pastBooks, link, members }
 
-/// Everything typed so far while creating a bookclub in onboarding. The club
+/// Everything typed so far while creating a bookclub. The club
 /// row exists from step 1 on, so going back edits it instead of making another.
 class ClubDraft {
   String? id;
@@ -52,6 +52,9 @@ class ClubDraft {
   String? country;
   Set<String> interests = {};
   List<String> rules = [];
+
+  /// true once "Your bookclub is ready!" was reached.
+  bool finished = false;
 
   bool get isPublic => access?.isPrivate == false;
 

@@ -4,7 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/screens/homepage.dart';
 import 'package:deer_bookclub_app/screens/bookclub/bookclubs_page.dart';
-import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart';
+import 'package:deer_bookclub_app/screens/Onboarding/bookclub/create_club_flow.dart';
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:deer_bookclub_app/widgets/navbar_background.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
@@ -157,17 +157,10 @@ class _CustomNavbarState extends State<CurvedNavbar>
                               Divider(
                                   height: 1, color: context.colors.divider),
                               _menuButton(
-                                title: "Create Booclub",
+                                title: "Create Bookclub",
                                 onTap: () async {
-                                  final created = await Navigator.push<bool>(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          const CreateNewBookclubPage(),
-                                    ),
-                                  );
-
-                                  if (created == true) {
+                                  setState(() => isMenuOpen = false);
+                                  if (await openCreateClub(context)) {
                                     widget.onBookclubCreated?.call();
                                   }
                                 },
