@@ -165,6 +165,8 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (context) => BookclubLeavePopup(
+        avatar: UserAvatar(
+            avatarUrl: _profile?['avatar_url'] as String?, size: 65),
         question: "Delete your account forever? Any bookclubs you own will be deleted for all members, with their books and comments",
         firstButtonText: "Yes, Delete",
         firstButtonOnPressed: () async {

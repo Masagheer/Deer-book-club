@@ -213,7 +213,10 @@ class BookclubLeavePopup extends StatelessWidget {
   final String secondButtonText;
   final VoidCallback firstButtonOnPressed;
   final VoidCallback secondButtonOnPressed;
-  final String? imageUrl;
+  final String? imageUrl; // the bookclub's picture
+
+  /// Shown instead of a bookclub's picture, for something about an account.
+  final Widget? avatar;
 
   const BookclubLeavePopup({
     super.key,
@@ -223,6 +226,7 @@ class BookclubLeavePopup extends StatelessWidget {
     required this.firstButtonOnPressed,
     required this.secondButtonOnPressed,
     this.imageUrl,
+    this.avatar,
   });
 
   @override
@@ -316,7 +320,9 @@ class BookclubLeavePopup extends StatelessWidget {
                 border: Border.all(color: context.colors.sheet, width: 3),
               ),
               child: ClipOval(
-                child: imageUrl != null && imageUrl!.isNotEmpty
+                child: avatar != null
+                    ? avatar
+                    : imageUrl != null && imageUrl!.isNotEmpty
                     ? (imageUrl!.startsWith('http://') ||
                             imageUrl!.startsWith('https://'))
                         ? Image(

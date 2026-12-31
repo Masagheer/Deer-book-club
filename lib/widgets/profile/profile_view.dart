@@ -8,6 +8,7 @@ import 'package:deer_bookclub_app/screens/profile/profile_controller.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/services/share_origin.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/widgets/cards/bookclub_card.dart';
 import 'package:deer_bookclub_app/widgets/goodreads/gr_widgets.dart' show prettyDate;
 import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
@@ -333,13 +334,14 @@ class _ProfileViewState extends State<ProfileView>
             ]
           : [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                 sliver: SliverList.separated(
                   itemCount: clubs.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) => ClubCard(
-                    club: clubs[i],
-                    isMe: c.isMe,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) => BookclubCard(
+                    name: clubs[i].name,
+                    imageUrl: clubs[i].imageUrl,
+                    reading: clubs[i].bookTitle == null ? 0 : 1,
                     onTap: () => _openClub(clubs[i].id),
                   ),
                 ),

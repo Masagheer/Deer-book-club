@@ -6,6 +6,7 @@ import 'package:deer_bookclub_app/models/book_progress.dart';
 import 'package:deer_bookclub_app/models/home_club.dart';
 import 'package:deer_bookclub_app/models/year_end.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_cover.dart';
+import 'package:deer_bookclub_app/widgets/animations/press_scale.dart';
 import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
 import 'package:deer_bookclub_app/widgets/cards/club_result_card.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
@@ -154,105 +155,101 @@ class HomeClubCard extends StatelessWidget {
         GoogleFonts.figtree(fontSize: 12.5, color: context.colors.textHint);
     final book = now ?? club.finished.firstOrNull;
 
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: context.colors.card,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-                color:
-                    context.pick(context.colors.fieldBorder, context.colors.divider),
-                width: 1.2),
-          ),
-          child: Column(
-            children: [
-              Row(
+    return PressScale(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: context.colors.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+              color:
+                  context.pick(context.colors.fieldBorder, context.colors.divider),
+              width: 1.2),
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                ClubAvatar(imageUrl: club.imageUrl, size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(club.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.breeSerif(
+                              fontSize: 16.5, color: context.colors.text)),
+                      const SizedBox(height: 2),
+                      Text(
+                        [
+                          membersLabel(club.memberCount),
+                          if (club.finished.isNotEmpty)
+                            '${club.finished.length} '
+                                '${club.finished.length == 1 ? 'book' : 'books'} read',
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: grey,
+                      ),
+                    ],
+                  ),
+                ),
+                if (faces.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  AvatarPile(faces, size: 26, ring: context.colors.card),
+                ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: context.pick(
+                    context.colors.paleFill, context.colors.softFill),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
                 children: [
-                  ClubAvatar(imageUrl: club.imageUrl, size: 44),
-                  const SizedBox(width: 12),
+                  if (book != null) ...[
+                    _Cover(book.book, width: 34),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(club.name,
+                        Text(
+                            now != null
+                                ? 'Reading now'
+                                : book != null
+                                    ? 'Last read'
+                                    : 'No book yet',
+                            style: grey),
+                        if (book != null)
+                          Text(book.book.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.breeSerif(
+                                  fontSize: 14, color: context.colors.text)),
+                        Text(_news,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.breeSerif(
-                                fontSize: 16.5, color: context.colors.text)),
-                        const SizedBox(height: 2),
-                        Text(
-                          [
-                            membersLabel(club.memberCount),
-                            if (club.finished.isNotEmpty)
-                              '${club.finished.length} '
-                                  '${club.finished.length == 1 ? 'book' : 'books'} read',
-                          ].join(' · '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: grey,
-                        ),
+                            style: GoogleFonts.figtree(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: context.colors.accent)),
                       ],
                     ),
                   ),
-                  if (faces.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    AvatarPile(faces, size: 26, ring: context.colors.card),
-                  ],
+                  Icon(Icons.chevron_right_rounded,
+                      color: context.colors.textFaint),
                 ],
               ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: context.pick(
-                      context.colors.paleFill, context.colors.softFill),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    if (book != null) ...[
-                      _Cover(book.book, width: 34),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                              now != null
-                                  ? 'Reading now'
-                                  : book != null
-                                      ? 'Last read'
-                                      : 'No book yet',
-                              style: grey),
-                          if (book != null)
-                            Text(book.book.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.breeSerif(
-                                    fontSize: 14, color: context.colors.text)),
-                          Text(_news,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.figtree(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: context.colors.accent)),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right_rounded,
-                        color: context.colors.textFaint),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

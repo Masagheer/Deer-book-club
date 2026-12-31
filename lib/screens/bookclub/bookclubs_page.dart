@@ -103,6 +103,12 @@ class _BookclubPageState extends State<BookclubPage> {
   // ---------------------------------------------------------------------------
   // MY BOOKCLUBS: ask bookclub_members which clubs I'm in, then load those clubs
   // ---------------------------------------------------------------------------
+  /// Swaps the list of books being read for how many there are.
+  Map<String, dynamic> _withReading(Map<String, dynamic> club) => {
+        ...club,
+        'reading': (club['bookclub_books'] as List?)?.length,
+      }..remove('bookclub_books');
+
   Future<void> fetchBookclubs() async {
     try {
       final user = supabase.auth.currentUser;
@@ -132,14 +138,19 @@ class _BookclubPageState extends State<BookclubPage> {
       final memberships = await supabase
           .from('bookclub_members')
           .select(
-              'role, bookclubs(id, name, bio, image_url, owner_id, created_at)')
+              'role, bookclubs(id, name, bio, image_url, owner_id, created_at, '
+              'bookclub_books(id))')
+          .eq('bookclubs.bookclub_books.status', 'reading')
           .eq('user_id', user.id)
           .eq('status', 'active');
 
       final fetched = [
         for (final m in memberships)
           if (m['bookclubs'] != null)
-            {...m['bookclubs'] as Map<String, dynamic>, 'role': m['role']},
+            _withReading({
+              ...m['bookclubs'] as Map<String, dynamic>,
+              'role': m['role'],
+            }),
       ]..sort((a, b) =>
           (b['created_at'] as String).compareTo(a['created_at'] as String));
 
@@ -221,10 +232,11 @@ class _BookclubPageState extends State<BookclubPage> {
       final response = await supabase
           .from('bookclubs')
           .select('id, name, bio, image_url, owner_id, created_at, '
-              'bookclub_members(role)')
+              'bookclub_members(role), bookclub_books(id)')
           .ilike('name', '%$escaped%')
           .eq('bookclub_members.user_id', user?.id ?? '')
           .eq('bookclub_members.status', 'active')
+          .eq('bookclub_books.status', 'reading')
           .order('created_at', ascending: false)
           .limit(50);
 
@@ -242,7 +254,7 @@ class _BookclubPageState extends State<BookclubPage> {
       final resultsWithRoles = results
           .map(
             (club) => {
-              ...club,
+              ..._withReading(club),
               // not in the club = 'none' (no edit pen)
               'role': rolesByClubId[club['id']] ??
                   (club['owner_id'] == user?.id ? 'owner' : 'none'),
@@ -412,10 +424,10 @@ class BookclubsListing extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: BookclubCard(
-              bookclubName: bookclubName,
-              bookclubImage: imageUrl ?? 'assets/default_bookclub.png',
-              currentBookx: 0, // books not implemented yet
-              isCreator: canEdit,
+              name: bookclubName,
+              imageUrl: imageUrl,
+              reading: bookclub['reading'] as int?,
+              canEdit: canEdit,
               onTap: () async {
                 await openBookclub(context, bookclubId);
                 // came back (left the club, edited, etc.): reload
