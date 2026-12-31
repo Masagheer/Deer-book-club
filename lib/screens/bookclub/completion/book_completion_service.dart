@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:deer_bookclub_app/models/book.dart';
+import 'package:deer_bookclub_app/models/book_progress.dart';
 
 class PastBook {
   final Book book;
@@ -16,6 +17,9 @@ class PastBook {
   /// The club stopped reading it. It never counts as completed.
   final bool dropped;
 
+  /// How it ended for me. Null when that isn't known.
+  final ReadingStatus? mine;
+
   const PastBook({
     required this.book,
     required this.source,
@@ -26,6 +30,7 @@ class PastBook {
     required this.ratingCount,
     this.startedOn,
     this.dropped = false,
+    this.mine,
   });
 
   bool get canSaveCopy =>
@@ -140,6 +145,19 @@ class BookCompletionService {
         .select('book_id, stars')
         .inFilter('book_id', ids));
 
+    final me = myId;
+    final progress = me == null
+        ? const <Map<String, dynamic>>[]
+        : List<Map<String, dynamic>>.from(await _db
+            .from('bookclub_book_progress')
+            .select('bookclub_book_id, progress, finished_at, dnf_at')
+            .eq('user_id', me)
+            .inFilter('bookclub_book_id', ids));
+    final mine = {
+      for (final p in progress)
+        p['bookclub_book_id']: BookProgress.fromRow(p).status,
+    };
+
     final sums = <String, int>{};
     final counts = <String, int>{};
     for (final r in ratings) {
@@ -161,6 +179,7 @@ class BookCompletionService {
         ratingCount: n,
         startedOn: _date(r['started_on']),
         dropped: r['status'] == 'dropped',
+        mine: mine[id] ?? ReadingStatus.notStarted,
       );
     }).toList();
   }

@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:deer_bookclub_app/models/book.dart';
+import 'package:deer_bookclub_app/models/book_progress.dart';
 import 'package:deer_bookclub_app/services/phone_paths.dart';
 
 import 'book_completion_service.dart';
@@ -39,6 +40,7 @@ class PastBooksCache {
         'avgRating': p.avgRating,
         'ratingCount': p.ratingCount,
         'dropped': p.dropped,
+        'mine': p.mine?.name,
       };
 
   static DateTime? _d(dynamic v) =>
@@ -65,6 +67,7 @@ class PastBooksCache {
         avgRating: (m['avgRating'] as num?)?.toDouble(),
         ratingCount: (m['ratingCount'] as num?)?.toInt() ?? 0,
         dropped: m['dropped'] == true,
+        mine: ReadingStatus.values.asNameMap()[m['mine']],
       );
 
   static Future<List<Map>> _read(String clubId) async {
@@ -121,6 +124,7 @@ class PastBooksCache {
         avgRating: p.avgRating,
         ratingCount: p.ratingCount,
         dropped: p.dropped,
+        mine: p.mine,
       );
 
   /// Saves the fresh shelf, downloads covers that aren't on the phone yet,

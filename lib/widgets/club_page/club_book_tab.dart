@@ -226,6 +226,16 @@ class NoCurrentBook extends StatelessWidget {
   const NoCurrentBook(
       {super.key, required this.uploading, this.last, this.onUpload});
 
+  /// "You" only for someone who read it to the end: the club can finish a book
+  /// that this member marked as DNF or was still reading.
+  static String _ending(PastBook last) {
+    final title = last.book.title;
+    if (last.dropped) return 'Your bookclub dropped $title';
+    return last.mine == ReadingStatus.finished
+        ? 'You finished $title!'
+        : 'Your bookclub finished $title';
+  }
+
   @override
   Widget build(BuildContext context) {
     final upload = onUpload;
@@ -251,14 +261,19 @@ class NoCurrentBook extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            last == null
-                ? 'No book selected'
-                : last.dropped
-                    ? 'You dropped ${last.book.title}'
-                    : 'You finished ${last.book.title}!',
+            last == null ? 'No book selected' : _ending(last),
             textAlign: TextAlign.center,
             style: GoogleFonts.breeSerif(fontSize: 19),
           ),
+          if (last?.mine == ReadingStatus.dnf) ...[
+            const SizedBox(height: 4),
+            Text(
+              'You marked it as DNF.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.figtree(
+                  fontSize: 14, height: 1.4, color: context.colors.textHint),
+            ),
+          ],
           const SizedBox(height: 4),
           Text(
             uploading
