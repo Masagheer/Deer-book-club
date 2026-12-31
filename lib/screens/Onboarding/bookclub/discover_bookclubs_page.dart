@@ -25,7 +25,9 @@ enum _Tab {
 
 /// Public bookclubs, best matches with the reader's interests first.
 class DiscoverBookclubsPage extends StatefulWidget {
-  const DiscoverBookclubsPage({super.key});
+  /// False when opened from the homepage, where there is nothing to skip.
+  final bool firstTime;
+  const DiscoverBookclubsPage({super.key, this.firstTime = true});
 
   @override
   State<DiscoverBookclubsPage> createState() => _DiscoverBookclubsPageState();
@@ -160,7 +162,7 @@ class _DiscoverBookclubsPageState extends State<DiscoverBookclubsPage> {
     return StepPage(
       title: 'Find your people',
       subtitle: 'Bookclubs that read what you love, best matches first.',
-      secondaryLabel: 'Skip, I\'ll explore later',
+      secondaryLabel: widget.firstTime ? 'Skip, I\'ll explore later' : null,
       onSecondary: () => goToHome(context),
       children: [
         Wrap(

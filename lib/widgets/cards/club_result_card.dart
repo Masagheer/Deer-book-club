@@ -186,6 +186,7 @@ class ClubResultCard extends StatelessWidget {
 class ClubSpotlightCard extends StatelessWidget {
   final ClubPreview club;
   final VoidCallback onTap;
+  static const height = 212.0;
   const ClubSpotlightCard({super.key, required this.club, required this.onTap});
 
   @override
@@ -195,7 +196,7 @@ class ClubSpotlightCard extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        height: 212,
+        height: height,
         padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
         decoration: BoxDecoration(
           color: context.colors.card,

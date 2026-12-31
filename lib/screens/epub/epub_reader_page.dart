@@ -151,8 +151,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
   String get _bookId {
     if (!_personal) return widget.book.id!;
-    final parts = widget.book.path.split('/');
-    return 'local_${parts.sublist(parts.length - 2).join('_')}'; // user + file name
+    return Places.localId(widget.book.path);
   }
 
   String get _posKey => Places.posKey(_bookId);
@@ -896,8 +895,13 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
   Future<void> _saveProgress() async {
     if (_pages.isEmpty) return;
+    final part = _personal
+        ? _progressOfPage(Paginator.pageForChar(_pages, _anchorChar))
+        : null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_posKey, _anchorChar);
+    // shown on the homepage
+    if (part != null) await prefs.setDouble(Places.partKey(_bookId), part);
   }
 
   // void _onPageChanged(int index) {

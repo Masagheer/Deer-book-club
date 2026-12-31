@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:deer_bookclub_app/models/home_club.dart';
+import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class BookCard extends StatelessWidget{
@@ -9,8 +12,8 @@ class BookCard extends StatelessWidget{
   final String title;
   final String author;
   final String? bookCover;
-  final double progress;
-  final String? clubImage;
+  final double? progress; // null = no bar
+  final HomeClub? club; // whose book it is, when it's a bookclub's
   final VoidCallback onClick;
   final VoidCallback? onLongPress;
   final bool isEditMode;
@@ -25,14 +28,29 @@ class BookCard extends StatelessWidget{
     required this.title,
     required this.author,
     this.bookCover,
-    required this.progress,
-    this.clubImage,
+    this.progress,
+    this.club,
     required this.onClick,
     this.onLongPress,
     required this.isEditMode,
     this.onEditCover,
     this.isSelected = false,
   });
+
+  /// A file on the phone, or a web address for a bookclub's book.
+  Widget _cover() {
+    final cover = bookCover;
+    Widget plain() =>
+        Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover);
+    if (cover == null || cover.isEmpty) return plain();
+    return Image(
+      image: cover.startsWith('http')
+          ? netImage(cover)
+          : FileImage(File(cover)) as ImageProvider,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => plain(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,11 +79,7 @@ class BookCard extends StatelessWidget{
                 // Book Cover
                 ClipRRect(
                   borderRadius: BorderRadius.circular(5),
-                  child: 
-                  bookCover != null ?
-                  Image.file(File(bookCover!), fit: BoxFit.cover, width: 50, height: 72,) :
-                  Image.asset('assets/bookplaceholder.png', fit: BoxFit.cover, width: 50, height: 72,)
-                  ,
+                  child: SizedBox(width: 50, height: 72, child: _cover()),
                 ),
               
               if (isEditMode)
@@ -125,7 +139,7 @@ class BookCard extends StatelessWidget{
                             const SizedBox(height: 4),
 
                             Text(
-                              author,
+                              club == null ? author : '$author · ${club!.name}',
                               style: GoogleFonts.figtree(
                                 fontSize: 12,
                                 color: context.colors.textHint,
@@ -139,25 +153,17 @@ class BookCard extends StatelessWidget{
                       // const SizedBox(width: 10),
 
                       /// BOOK CLUB ICON
-                      clubImage != null ? 
-                      ClipOval(
-                        child: Image.asset(
-                          clubImage!,
-                          width: 30,
-                          height: 30,
-                          fit: BoxFit.cover,
-                        ),
-                      )
-                      :
-                      SizedBox(width: 30, height: 30,)
-                      ,
+                      if (club != null)
+                        ClubAvatar(imageUrl: club!.imageUrl, size: 30)
+                      else
+                        const SizedBox(width: 30, height: 30),
                     ],
                   ),
 
                   const SizedBox(height: 7),
 
                   /// PROGRESS ROW
-                  Row(
+                  if (progress != null) Row(
                     children: [
 
                       /// PROGRESS BAR
@@ -176,7 +182,7 @@ class BookCard extends StatelessWidget{
 
                             // Pink Progress
                             FractionallySizedBox(
-                              widthFactor: progress, // 36%
+                              widthFactor: progress!.clamp(0.0, 1.0),
                               child: Container(
                                 height: 5,
                                 decoration: BoxDecoration(
@@ -198,7 +204,7 @@ class BookCard extends StatelessWidget{
 
                       /// PERCENTAGE
                       Text(
-                        "${(progress * 100).toInt()}%",
+                        "${(progress! * 100).round()}%",
                         style: GoogleFonts.figtree(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
