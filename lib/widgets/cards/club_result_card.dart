@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/club_draft.dart';
 import 'package:deer_bookclub_app/models/discovery_options.dart';
 import 'package:deer_bookclub_app/models/interest_catalog.dart';
+import 'package:deer_bookclub_app/widgets/animations/press_scale.dart';
 import 'package:deer_bookclub_app/widgets/avatars/club_avatar.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
@@ -115,8 +116,7 @@ class ClubResultCard extends StatelessWidget {
             ? 'Request sent'
             : null;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return PressScale(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -192,8 +192,7 @@ class ClubSpotlightCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tags = clubInterestLabels(club).take(2).join(' · ');
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return PressScale(
       onTap: onTap,
       child: Container(
         height: height,

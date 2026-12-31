@@ -3,15 +3,23 @@ import 'dart:ui' show instantiateImageCodec;
 
 import 'package:deer_bookclub_app/models/profile_models.dart';
 import 'package:deer_bookclub_app/screens/Account/account.dart';
+import 'package:deer_bookclub_app/screens/Account/account_settings.dart';
+import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
+import 'package:deer_bookclub_app/screens/bookclub/bookclubs_page.dart';
 import 'package:deer_bookclub_app/screens/public_profile_page.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
+import 'package:deer_bookclub_app/widgets/cards/bookclub_card.dart';
+import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
+import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_tiles.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 import 'support/club_page.dart';
 import 'support/fake_backend.dart';
@@ -43,25 +51,11 @@ Future<void> havePictures() async {
   }
 }
 
-Map<String, dynamic> club(
-  String name,
-  int members, {
-  String role = 'member',
-  String? picture,
-  String? book,
-  String? cover,
-  double? progress,
-  bool finished = false,
-}) => {
+Map<String, dynamic> club(String name, {String? picture, String? book}) => {
   'id': name,
   'name': name,
   'image_url': picture == null ? null : pic(picture),
-  'member_count': members,
-  'role': role,
   'book_title': book,
-  'book_cover_url': cover == null ? null : pic(cover),
-  'book_progress': progress,
-  'book_finished': finished,
 };
 
 Map<String, dynamic> read(String title, String cover, {num? stars, String? clubs}) => {
@@ -126,14 +120,11 @@ void main() {
         reading('You Like It Darker', 'bookcover6.png', 0, 'Axe and love'),
       ],
       'get_public_profile_bookclubs': [
-        club('Lovely books', 12, role: 'owner', picture: 'bookcover7.png',
-            book: 'The Likeness', cover: 'bookcover5.png', progress: .42),
-        club('Axe and love', 1,
-            book: 'You Like It Darker', cover: 'bookcover6.png', progress: 0),
-        club('Moonlit Readers of the Old Harbour Library', 128, role: 'admin',
-            picture: 'bookcover3.png', book: 'Misery', progress: 1, finished: true),
-        club('Slow Sundays', 4, book: 'Carrie'), // stopped reading it
-        club('Quiet corner', 2),
+        club('Lovely books', picture: 'bookcover7.png', book: 'The Likeness'),
+        club('Axe and love', book: 'You Like It Darker'),
+        club('Moonlit Readers of the Old Harbour Library and its Garden',
+            picture: 'bookcover3.png', book: 'Misery'),
+        club('Quiet corner'),
       ],
     });
     t.view.physicalSize = Size(width, 844) * 2;
@@ -154,53 +145,142 @@ void main() {
     await settle(t);
   }
 
+  /// Leaves the page, with the live updates and timers it started.
+  Future<void> close(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox());
+    await t.runAsync(Supabase.instance.client.removeAllChannels);
+    await t.pump(const Duration(minutes: 1));
+  }
+
   Future<void> shot(WidgetTester t, String name) async {
     if (shots == null) return;
     await expectLater(
         find.byType(MaterialApp), matchesGoldenFile('$shots/$name.png'));
   }
 
-  testWidgets('bookclubs are cards with the book each one reads', (t) async {
+  testWidgets('bookclubs are the same rows as on the Bookclubs page', (t) async {
     for (final dark in [false, true]) {
       final mode = dark ? 'dark' : 'light';
       await open(t, const AccountDetailsPage(), dark: dark);
-      await shot(t, 'read-$mode');
       await tab(t, Icons.groups_rounded);
-      expect(find.text('Owner · 12 members'), findsOneWidget);
-      expect(find.text('1 member'), findsOneWidget);
-      expect(find.text('42%'), findsOneWidget);
-      expect(find.text('You haven\'t started yet'), findsOneWidget);
+      expect(find.byType(BookclubCard), findsNWidgets(4));
+      expect(find.text('1 book currently being read'), findsNWidgets(3));
+      expect(find.text('0 books currently being read'), findsOneWidget);
       await shot(t, 'clubs-$mode');
-      await t.drag(find.text('Lovely books'), const Offset(0, -700));
-      await settle(t);
-      expect(find.text('You finished it'), findsOneWidget);
-      expect(find.text('You stopped reading it'), findsOneWidget);
-      await shot(t, 'clubs-down-$mode');
-      await tab(t, Icons.auto_stories_rounded);
-      await shot(t, 'reading-$mode');
-      await t.pumpWidget(const SizedBox());
-      await t.pump(const Duration(minutes: 1));
+      await close(t);
     }
+  });
+
+  testWidgets('a bookclub card sinks when tapped, also by a quick tap', (t) async {
+    var taps = 0;
+    await t.pumpWidget(MaterialApp(
+      home: Center(
+        child: BookclubCard(name: 'Quiet', imageUrl: null, onTap: () => taps++),
+      ),
+    ));
+    double scale() => t
+        .widget<ScaleTransition>(find.descendant(
+            of: find.byType(BookclubCard), matching: find.byType(ScaleTransition)))
+        .scale
+        .value;
+    await t.tap(find.text('Quiet'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 90));
+    expect((taps, scale() < .96), (1, true));
+    await t.pumpAndSettle();
+    expect(scale(), 1);
+  });
+
+  testWidgets('on someone\'s profile, a new bookclub opens the join popup and '
+      'your own opens its page', (t) async {
+    for (final member in [false, true]) {
+      final api = await open(t, const PublicProfilePage(userId: layla));
+      api.answers['get_bookclub_card'] = [
+        {
+          'id': 'Quiet corner',
+          'name': 'Quiet corner',
+          'bio': 'Tea and long books',
+          'owner_id': layla,
+          'owner_username': 'layla',
+          'created_at': '2026-03-12T10:00:00Z',
+          'member_count': 2,
+          'completed_count': 3,
+          'is_member': member,
+          'is_private': false,
+          'approval_required': true,
+        },
+      ];
+      await tab(t, Icons.groups_rounded);
+      await t.tap(find.text('Quiet corner'));
+      await settle(t);
+      expect(find.byType(BookclubJoinPopup), member ? findsNothing : findsOneWidget);
+      expect(find.byType(BookclubDetailsPage), member ? findsOneWidget : findsNothing);
+      if (!member) await shot(t, 'join');
+      await close(t);
+    }
+  });
+
+  testWidgets('the Bookclubs page counts the books being read', (t) async {
+    final api = await open(t, const SizedBox());
+    api.answers['bookclub_members'] = [
+      for (final (name, books) in [('Lovely books', 1), ('Axe and love', 0)])
+        {
+          'role': 'owner',
+          'bookclubs': {
+            'id': name,
+            'name': name,
+            'image_url': null,
+            'owner_id': myId,
+            'created_at': '2026-01-01T00:00:00Z',
+            'bookclub_books': [for (var i = 0; i < books; i++) {'id': '$i'}],
+          },
+        },
+    ];
+    await t.pumpWidget(MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light, home: const BookclubPage()));
+    await settle(t);
+    expect(find.text('1 book currently being read'), findsOneWidget);
+    expect(find.text('0 books currently being read'), findsOneWidget);
+    await shot(t, 'bookclubs-page');
+    await close(t);
+  });
+
+  testWidgets('the delete account popup shows my picture', (t) async {
+    final api = await open(t, const SizedBox());
+    api.answers['profiles'] = [
+      {'id': myId, 'username': 'maram', 'avatar_url': 'pfp2'},
+    ];
+    await t.pumpWidget(MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light, home: const AccountSettingsPage()));
+    await settle(t);
+    await t.scrollUntilVisible(find.text('Delete Account'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await t.tap(find.text('Delete Account'));
+    await settle(t);
+    final picture = t.widget<UserAvatar>(find.descendant(
+        of: find.byType(BookclubLeavePopup), matching: find.byType(UserAvatar)));
+    expect(picture.avatarUrl, 'pfp2');
+    await shot(t, 'delete');
+    await close(t);
   });
 
   testWidgets('a read book says which bookclub it was read with', (t) async {
     await open(t, const PublicProfilePage(userId: layla), width: 320);
     await tab(t, Icons.groups_rounded); // fits a narrow phone
-    expect(find.text('Not started yet'), findsOneWidget);
     await tab(t, Icons.menu_book_rounded);
     await t.tap(find.byType(BookCoverTile).first);
     await settle(t);
     expect(find.text('Read with Lovely books'), findsOneWidget);
     await shot(t, 'sheet');
-    await t.pumpWidget(const SizedBox());
-    await t.pump(const Duration(minutes: 1));
+    await close(t);
   });
 
   test('a saved copy and an answer without the new columns still open', () {
     final old = ProfileClub.fromMap({'id': '1', 'name': 'A', 'image_url': null});
-    expect((old.members, old.bookTitle, old.bookFinished), (null, null, false));
-    final full = ProfileClub.fromMap(
-        club('B', 3, book: 'Misery', progress: .5, role: 'owner'));
+    expect(old.bookTitle, null);
+    final full = ProfileClub.fromMap(club('B', book: 'Misery'));
     expect(ProfileClub.fromMap(full.toMap()).toMap(), full.toMap());
   });
 }
