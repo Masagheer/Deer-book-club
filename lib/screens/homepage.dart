@@ -8,7 +8,8 @@ import 'package:deer_bookclub_app/services/goodreads/goodreads_import_announcer.
 import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:deer_bookclub_app/widgets/books/pick_book_file.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/epub_check.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -186,15 +187,6 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  Future<String?> _pickEpubFile() async {
-    final result = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['epub'],
-    );
-    if (result == null || result.files.single.path == null) return null;
-    return result.files.single.path;
-  }
-
   Future<String?> _saveEpubLocally(String originalPath) async {
     final booksDirectory = await _userBooksDirectory();
     final fileName = originalPath.split('/').last;
@@ -271,7 +263,16 @@ class _HomePageState extends State<HomePage> {
   Future<void> addBook() async {
     print("🟢 ADD BOOK: started");
 
-    final pickedPath = await _pickEpubFile();
+    final String? pickedPath;
+    try {
+      pickedPath = await pickBookFile(context);
+    } on EpubProblem catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+      return;
+    }
 
     if (pickedPath == null) {
       print("🔴 ADD BOOK: no file selected");

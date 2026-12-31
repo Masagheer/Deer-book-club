@@ -26,6 +26,7 @@ import 'bookclub_settings_page.dart';
 import 'bookclubs_page.dart';
 
 import '../../services/epub_service.dart';
+import '../../widgets/books/pick_book_file.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 
 import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
@@ -1122,7 +1123,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
   Future<void> selectBook() async {
     if (!canEdit) return;
     try {
-      final pickedPath = await _epubService.pickEpubFile();
+      final pickedPath = await pickBookFile(context);
 
       if (pickedPath == null) {
         return;

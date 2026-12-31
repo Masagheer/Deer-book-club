@@ -7,7 +7,7 @@ import 'package:deer_bookclub_app/screens/epub/reader/copies/epub_check.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/save_copy_sheet.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_copy_service.dart';
-import 'package:deer_bookclub_app/services/epub_service.dart';
+import 'package:deer_bookclub_app/widgets/books/pick_book_file.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/headers/go_back_header_tab.dart';
@@ -181,10 +181,10 @@ class _PastBookPageState extends State<PastBookPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Now choose your EPUB'),
+        title: const Text('Now choose your book file'),
         content: const Text(
             'That file has the comments, but not the book. Pick your own EPUB '
-            'of the same book to read them together.'),
+            'or PDF of the same book to read them together.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -198,7 +198,7 @@ class _PastBookPageState extends State<PastBookPage> {
         ],
       ),
     );
-    return ok == true ? EpubService().pickEpubFile() : null;
+    return ok == true && mounted ? pickBookFile(context) : null;
   }
 
   Widget _stars(num value, double size) {

@@ -298,7 +298,7 @@ void main() {
       await settle(t);
       expect(find.byType(OwnCopyPage), findsOneWidget);
       expect(find.text('Opens shop.test'), findsOneWidget);
-      expect(find.text('Choose my EPUB'), findsOneWidget);
+      expect(find.text('Choose my file'), findsOneWidget);
       // not opening it must not touch my progress
       expect(api.bodies('POST', 'bookclub_book_progress'), isEmpty);
 
