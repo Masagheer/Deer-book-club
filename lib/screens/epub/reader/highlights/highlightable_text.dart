@@ -57,15 +57,20 @@ class _HighlightableTextState extends State<HighlightableText> {
   List<({CommentThread t, int s, int e})> _threadLocal = [];
   late TextSpan _span;
 
+  // also runs once before the first build
   @override
-  void initState() {
-    super.initState();
-    _span = _buildSpan();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _renewSpan(); // the comment lines use the app's colour
   }
 
   @override
   void didUpdateWidget(covariant HighlightableText old) {
     super.didUpdateWidget(old);
+    _renewSpan();
+  }
+
+  void _renewSpan() {
     final oldRecognizers = List<TapGestureRecognizer>.of(_recognizers);
     _recognizers.clear();
     _span = _buildSpan();
@@ -172,7 +177,7 @@ class _HighlightableTextState extends State<HighlightableText> {
           backgroundColor: bg,
           decoration: inThread ? TextDecoration.underline : null,
           decorationStyle: TextDecorationStyle.dotted,
-          decorationColor: ReaderConfig.accent,
+          decorationColor: widget.palette.accent(context),
           decorationThickness: 1.6,
         );
       }
@@ -333,8 +338,8 @@ class _HighlightableTextState extends State<HighlightableText> {
                       child: Container(
                         width: 18,
                         height: 18,
-                        decoration: const BoxDecoration(
-                          color: ReaderConfig.accent,
+                        decoration: BoxDecoration(
+                          color: widget.palette.accent(context),
                           shape: BoxShape.circle,
                         ),
                         child: Center(

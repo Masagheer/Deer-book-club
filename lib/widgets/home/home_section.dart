@@ -142,7 +142,7 @@ class HomeProgressBar extends StatelessWidget {
           value: value,
           minHeight: 5,
           backgroundColor: context.colors.track,
-          valueColor: const AlwaysStoppedAnimation(Color(0xFFE74265)),
+          valueColor: AlwaysStoppedAnimation(context.colors.brand),
         ),
       );
 }

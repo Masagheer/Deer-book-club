@@ -8,7 +8,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 import '../models/reader_settings.dart';
-import '../reader_config.dart';
 import 'comment_media_picker.dart';
 import 'comment_models.dart';
 import 'comment_service.dart';
@@ -288,7 +287,7 @@ class _CommentSheetState extends State<_CommentSheet> {
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Delete',
-                style: GoogleFonts.figtree(color: ReaderConfig.accent)),
+                style: GoogleFonts.figtree(color: p.accent(context))),
           ),
         ],
       ),
@@ -425,10 +424,10 @@ class _CommentSheetState extends State<_CommentSheet> {
               margin: const EdgeInsets.fromLTRB(20, 4, 20, 10),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: ReaderConfig.accent.withOpacity(0.14),
+                color: p.accent(context).withOpacity(0.14),
                 borderRadius: BorderRadius.circular(10),
-                border: const Border(
-                  left: BorderSide(color: ReaderConfig.accent, width: 3),
+                border: Border(
+                  left: BorderSide(color: p.accent(context), width: 3),
                 ),
               ),
               child: Text(
@@ -455,7 +454,7 @@ class _CommentSheetState extends State<_CommentSheet> {
                     _error!,
                     style: GoogleFonts.figtree(
                       fontSize: 12,
-                      color: ReaderConfig.accent,
+                      color: p.accent(context),
                     ),
                   ),
                 ),
@@ -484,8 +483,8 @@ class _CommentSheetState extends State<_CommentSheet> {
 
   Widget _buildList(ReaderPalette p) {
     if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: ReaderConfig.accent),
+      return Center(
+        child: CircularProgressIndicator(color: p.accent(context)),
       );
     }
 
@@ -574,13 +573,13 @@ class _CommentSheetState extends State<_CommentSheet> {
                       width: w,
                       height: 120,
                       color: p.track.withOpacity(0.5),
-                      child: const Center(
+                      child: Center(
                         child: SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: ReaderConfig.accent,
+                            color: p.accent(context),
                           ),
                         ),
                       ),
@@ -711,7 +710,7 @@ class _CommentSheetState extends State<_CommentSheet> {
                                   : Icons.favorite_border,
                               size: 17,
                               color:
-                                  c.likedByMe ? ReaderConfig.accent : p.muted,
+                                  c.likedByMe ? p.accent(context) : p.muted,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -719,7 +718,7 @@ class _CommentSheetState extends State<_CommentSheet> {
                               style: GoogleFonts.figtree(
                                 fontSize: 13,
                                 color: c.likedByMe
-                                    ? ReaderConfig.accent
+                                    ? p.accent(context)
                                     : p.muted,
                               ),
                             ),
@@ -849,12 +848,12 @@ class _CommentSheetState extends State<_CommentSheet> {
                             : '$currentLength / $maxLength',
                         style: GoogleFonts.figtree(
                           fontSize: 11,
-                          color: atLimit ? ReaderConfig.accent : p.muted,
+                          color: atLimit ? p.accent(context) : p.muted,
                         ),
                       );
                     },
                     textCapitalization: TextCapitalization.sentences,
-                    cursorColor: ReaderConfig.accent,
+                    cursorColor: p.accent(context),
                     style: GoogleFonts.figtree(fontSize: 14, color: p.text),
                     decoration: InputDecoration(
                       hintText: 'Add Comment',
@@ -875,7 +874,7 @@ class _CommentSheetState extends State<_CommentSheet> {
                       width: 34,
                       height: 34,
                       decoration: BoxDecoration(
-                        color: ReaderConfig.accent,
+                        color: p.accent(context),
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: _sending

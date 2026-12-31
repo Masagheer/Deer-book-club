@@ -1,3 +1,4 @@
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,6 +28,13 @@ class ReaderPalette {
     required this.muted,
     required this.track,
   });
+
+  /// The app's colour, in the strength that stands out on this page. The page
+  /// can be dark while the app is light, so this can't use context.colors.
+  Color accent(BuildContext context) => AppColors.of(
+        context.colors.themeColor,
+        dark: background.computeLuminance() < 0.2,
+      ).brand;
 }
 
 class ReaderSettings {

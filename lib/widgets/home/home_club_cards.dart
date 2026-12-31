@@ -289,12 +289,12 @@ class FinishedShelf extends StatelessWidget {
                         children: [
                           _Cover(item.book, width: _width),
                           if (read)
-                            const Positioned(
+                            Positioned(
                               top: 6,
                               right: 6,
                               child: CircleAvatar(
                                 radius: 10,
-                                backgroundColor: Color(0xFFE74265),
+                                backgroundColor: context.colors.brand,
                                 child: Icon(Icons.check_rounded,
                                     size: 14, color: Colors.white),
                               ),

@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../models/reader_models.dart';
 import '../models/reader_settings.dart';
-import '../reader_config.dart';
 import '../services/paginator.dart';
 
 /// The chapters list, as a tree with dropdowns.
@@ -118,7 +117,7 @@ class _TocTileState extends State<_TocTile> {
                           fontWeight: widget.depth == 0
                               ? FontWeight.w600
                               : FontWeight.w400,
-                          color: isActive ? ReaderConfig.accent : p.text,
+                          color: isActive ? p.accent(context) : p.text,
                         ),
                       ),
                       const SizedBox(height: 2),

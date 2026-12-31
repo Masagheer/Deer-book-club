@@ -1039,7 +1039,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
                       decoration: BoxDecoration(
-                        color: ReaderConfig.accent,
+                        color: p.accent(context),
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: const [
                           BoxShadow(color: Colors.black38, blurRadius: 8),
@@ -1071,10 +1071,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
               Positioned(
                 top: MediaQuery.of(context).padding.top + 4,
                 right: 5,
-                child: const IgnorePointer(
+                child: IgnorePointer(
                   child: Icon(
                     Icons.bookmark,
-                    color: ReaderConfig.accent,
+                    color: p.accent(context),
                     size: 22,
                   ),
                 ),
@@ -1134,7 +1134,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(color: ReaderConfig.accent),
+          CircularProgressIndicator(color: p.accent(context)),
           const SizedBox(height: 14),
           Text(
             label,

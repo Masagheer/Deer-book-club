@@ -17,7 +17,6 @@ class StreakWeekRow extends StatelessWidget {
     this.animateToday = false,
   });
 
-  static const pink = Color(0xFFE74265);
   static const _labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   String _ymd(DateTime d) =>
@@ -47,7 +46,7 @@ class StreakWeekRow extends StatelessWidget {
       height: circle,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: done ? pink : context.colors.card,
+        color: done ? context.colors.brand : context.colors.card,
         border: Border.all(color: context.colors.accent, width: isToday && !done ? 2 : 1),
       ),
       child: done

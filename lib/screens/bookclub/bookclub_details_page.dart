@@ -61,7 +61,6 @@ import 'package:deer_bookclub_app/widgets/club_page/club_members_tab.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_section.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_parts.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_tiles.dart' show TabEmpty;
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
@@ -1757,7 +1756,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
     final canShare = canEdit || club['is_private'] == false;
 
     return RefreshIndicator(
-      color: kBrandPink,
+      color: context.colors.brand,
       onRefresh: _refreshAll,
       // the tabs scroll inside the sideways pages, inside this
       notificationPredicate: (n) => n.depth == 2,

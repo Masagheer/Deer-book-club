@@ -57,7 +57,7 @@ class MainHeaderTab extends StatelessWidget{
                         decoration: BoxDecoration(
                           boxShadow: [
                             BoxShadow(
-                              color: Color(0xfFE54368).withOpacity(0.1),
+                              color: context.colors.brand.withOpacity(0.1),
                               blurRadius: 20,
                               spreadRadius: 0,
                               offset: const Offset(0, 4),

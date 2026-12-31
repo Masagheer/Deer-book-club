@@ -7,7 +7,6 @@ import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/services/open_profile.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_section.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// One member. The whole row opens their profile.
@@ -114,7 +113,7 @@ class ReadingBar extends StatelessWidget {
           value: value,
           minHeight: 6,
           backgroundColor: context.colors.softFill,
-          valueColor: const AlwaysStoppedAnimation(kBrandPink),
+          valueColor: AlwaysStoppedAnimation(context.colors.brand),
         ),
       );
 }

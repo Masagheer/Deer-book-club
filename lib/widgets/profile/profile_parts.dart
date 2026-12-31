@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // The pieces a person's profile and a bookclub's page are both made of, so
@@ -56,7 +55,7 @@ class ProfilePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: filled ? kBrandPink : context.colors.softFill,
+        color: filled ? context.colors.brand : context.colors.softFill,
         borderRadius: BorderRadius.circular(9),
         child: InkWell(
           borderRadius: BorderRadius.circular(9),

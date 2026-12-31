@@ -1,6 +1,6 @@
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
 /// The ONE long pink button, used at the end of every page and popup.
 /// Every one is [height] tall, so don't build another with its own size: use
@@ -29,16 +29,20 @@ class GradientButton extends StatefulWidget {
 class _GradientButtonState extends State<GradientButton> {
   bool _pressed = false;
 
-  static const _idle = LinearGradient(
+  LinearGradient _idle(AppColors c) => LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xFFE74265), Color(0xFFE74265), Color(0xFFFDD1D1)],
+    colors: [c.brand, c.brand, c.tone(const Color(0xFFFDD1D1))],
   );
 
-  static const _down = LinearGradient(
+  LinearGradient _down(AppColors c) => LinearGradient(
     begin: Alignment(-1.0, 0),
     end: Alignment(1.5, 0),
-    colors: [Color(0xFFC9294E), Color(0xFFE74265), Color(0xFFF9B3BF)],
+    colors: [
+          c.tone(const Color(0xFFC9294E)),
+          c.brand,
+          c.tone(const Color(0xFFF9B3BF)),
+        ],
   );
 
   void _set(bool v) {
@@ -73,10 +77,10 @@ class _GradientButtonState extends State<GradientButton> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            gradient: _pressed ? _down : _idle,
+            gradient: _pressed ? _down(context.colors) : _idle(context.colors),
             boxShadow: [
               BoxShadow(
-                color: kBrandPink.withValues(alpha: _pressed ? 0.10 : 0.25),
+                color: context.colors.brand.withValues(alpha: _pressed ? 0.10 : 0.25),
                 blurRadius: _pressed ? 6 : 14,
                 offset: Offset(0, _pressed ? 2 : 6),
               ),

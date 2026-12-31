@@ -113,7 +113,7 @@ class _ReaderSearchPageState extends State<ReaderSearchPage> {
                       'Cancel',
                       style: GoogleFonts.figtree(
                         fontSize: 15,
-                        color: ReaderConfig.accent,
+                        color: p.accent(context),
                       ),
                     ),
                   ),

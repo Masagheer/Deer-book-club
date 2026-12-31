@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 // The settings of a person and of a bookclub are both made of these, so they
@@ -96,7 +95,7 @@ class SettingsRow extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 9, vertical: 3),
                       decoration: BoxDecoration(
-                        color: kBrandPink,
+                        color: context.colors.brand,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text('$badge',

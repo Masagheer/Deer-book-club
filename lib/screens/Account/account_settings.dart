@@ -10,6 +10,7 @@ import 'report_an_issue.dart';
 import 'account_settings_pages.dart';
 import 'blocked_people_page.dart';
 import 'appearance_page.dart';
+import 'theme_color_page.dart';
 import 'book_files_page.dart';
 import 'share_passes_page.dart';
 import 'app_stats_page.dart';
@@ -21,6 +22,7 @@ import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dar
 import 'package:deer_bookclub_app/services/app_stats.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
 import 'package:deer_bookclub_app/services/auth_social_service.dart';
+import 'package:deer_bookclub_app/widgets/theme/theme_color.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
@@ -288,9 +290,19 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
             builder: (context, mode, _) => SettingsRow(
               icon: Icons.dark_mode_outlined,
               title: 'Light and dark mode',
-              description: 'The colors of the whole app',
+              description: 'White or dark pages',
               value: AppTheme.label(mode),
               onTap: () => _open(const AppearancePage()),
+            ),
+          ),
+          ValueListenableBuilder<ThemeColor>(
+            valueListenable: AppTheme.color,
+            builder: (context, color, _) => SettingsRow(
+              icon: Icons.palette_outlined,
+              title: 'App color',
+              description: 'The color of buttons, icons and links',
+              value: color.label,
+              onTap: () => _open(const ThemeColorPage()),
             ),
           ),
         ],

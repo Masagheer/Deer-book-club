@@ -209,7 +209,8 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Image.asset('assets/timer.png', width: 25, height: 25),
+                    Image.asset('assets/timer.png',
+                        width: 25, height: 25, color: context.colors.brand),
                     const SizedBox(width: 3),
                     Text(
                       _timerText,
@@ -248,7 +249,7 @@ class _VerifyEmailPage extends State<VerifyEmailPage> {
                       borderWidth: 0.75,
                       activeColor: const Color.fromARGB(124, 230, 230, 230),
                       inactiveColor: const Color.fromARGB(124, 230, 230, 230),
-                      selectedColor: const Color(0xFFE83E63),
+                      selectedColor: context.colors.brand,
                       activeFillColor: context.colors.field,
                       inactiveFillColor: context.colors.field,
                       selectedFillColor: context.colors.field,

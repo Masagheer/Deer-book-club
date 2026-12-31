@@ -5,7 +5,6 @@ import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 
 const _sheetShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -228,7 +227,7 @@ class _ReportSheetState extends State<_ReportSheet> {
               minLines: 2,
               maxLines: 4,
               maxLength: 500,
-              cursorColor: kBrandPink,
+              cursorColor: context.colors.brand,
               style: GoogleFonts.figtree(fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'Anything else we should know? (optional)',

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Short multi-line input (bio): grey fill, animated focus border + glow,
@@ -64,7 +63,7 @@ class _AnimatedTextAreaState extends State<AnimatedTextArea> {
         boxShadow: focused
             ? [
                 BoxShadow(
-                  color: kBrandPink.withValues(alpha: 0.12),
+                  color: context.colors.brand.withValues(alpha: 0.12),
                   blurRadius: 12,
                   offset: const Offset(0, 3),
                 ),

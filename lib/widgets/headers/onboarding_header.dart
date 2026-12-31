@@ -109,7 +109,7 @@ class _Segment extends StatelessWidget {
           width: w * t,
           height: 5,
           decoration: BoxDecoration(
-            color: const Color(0xFFE74265),
+            color: context.colors.brand,
             borderRadius: BorderRadius.circular(3),
           ),
         ),

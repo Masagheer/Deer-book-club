@@ -891,7 +891,7 @@ class _NotificationState extends State<NotificationPage> {
                                 key: ValueKey(n.id),
                                 direction: DismissDirection.endToStart,
                                 background: Container(
-                                  color: const Color(0xFFE74265),
+                                  color: context.colors.brand,
                                   alignment: Alignment.centerRight,
                                   padding: const EdgeInsets.only(right: 30),
                                   child: const Icon(Icons.delete_outline, color: Colors.white),
@@ -1030,7 +1030,7 @@ class NotificationCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFE74265).withOpacity(0.08),
+                color: context.colors.brand.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(8),
                 border: Border(
                   left: BorderSide(color: context.colors.accent, width: 3),

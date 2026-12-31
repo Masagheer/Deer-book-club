@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/reader_settings.dart';
 import 'highlight_colors.dart';
 import 'highlights.dart';
-import '../reader_config.dart';
 
 /// The note editor. [onSave] is called when the sheet closes, with the
 /// note text ('' means "no note").
@@ -133,7 +132,7 @@ class _NoteSheetState extends State<_NoteSheet> {
                 minLines: 3,
                 maxLines: 6,
                 textCapitalization: TextCapitalization.sentences,
-                cursorColor: ReaderConfig.accentColor,
+                cursorColor: p.accent(context),
                 style: GoogleFonts.figtree(fontSize: 15, color: p.text),
                 decoration: InputDecoration(
                   hintText: 'Add a note…',
@@ -167,7 +166,7 @@ class _NoteSheetState extends State<_NoteSheet> {
                       'Done',
                       style: GoogleFonts.figtree(
                         fontWeight: FontWeight.w700,
-                        color: ReaderConfig.accentColor,
+                        color: p.accent(context),
                       ),
                     ),
                   ),

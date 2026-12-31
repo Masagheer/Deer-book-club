@@ -1,5 +1,7 @@
 // import 'dart:io';
-// import 'package:flutter/material.dart';
+// import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
+import 'package:flutter/material.dart';
 // import 'package:image_cropper/image_cropper.dart';
 // import 'package:image_picker/image_picker.dart';
 
@@ -55,6 +57,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
@@ -94,7 +97,6 @@ class ImageCropScreen extends StatefulWidget {
 }
 
 class _ImageCropScreenState extends State<ImageCropScreen> {
-  static const _pink = Color(0xFFE74265);
 
   final _boundaryKey = GlobalKey();
   final _controller = TransformationController();
@@ -228,7 +230,7 @@ class _ImageCropScreenState extends State<ImageCropScreen> {
                             ),
                           ),
                         )
-                      : _barButton(Icons.check, _done, color: _pink),
+                      : _barButton(Icons.check, _done, color: context.colors.brand),
                 ],
               ),
             ),

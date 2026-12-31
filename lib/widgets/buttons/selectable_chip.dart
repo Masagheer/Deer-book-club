@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Rounded option button (gender etc.): animated colours + press scale.
@@ -54,7 +53,7 @@ class _SelectableChipState extends State<SelectableChip> {
           height: widget.height,
           padding: EdgeInsets.symmetric(horizontal: widget.horizontalPadding),
           decoration: BoxDecoration(
-            color: sel ? kBrandPink : context.colors.paleFill,
+            color: sel ? context.colors.brand : context.colors.paleFill,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: sel

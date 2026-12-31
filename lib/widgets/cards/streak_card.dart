@@ -16,7 +16,6 @@ class StreakCard extends StatefulWidget {
 }
 
 class _StreakCardState extends State<StreakCard> {
-  static const pink = Color(0xFFE74265);
 
   @override
   void initState() {
@@ -70,7 +69,7 @@ class _StreakCardState extends State<StreakCard> {
               border: Border.all(color: context.colors.pinkTintBorder),
               boxShadow: [
                 BoxShadow(
-                  color: pink.withOpacity(0.08),
+                  color: context.colors.brand.withOpacity(0.08),
                   blurRadius: 18,
                   offset: const Offset(0, 6),
                 ),

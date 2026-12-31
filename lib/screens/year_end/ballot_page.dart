@@ -11,7 +11,6 @@ import 'package:deer_bookclub_app/services/year_end_service.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart' show showNote;
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/year_end/avatar_pile.dart' show PopIn;
 import 'package:deer_bookclub_app/widgets/year_end/book_cover.dart';
 import 'package:deer_bookclub_app/widgets/year_end/flip_book.dart';
@@ -248,7 +247,7 @@ class _Dots extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: i == page
-                ? kBrandPink
+                ? context.colors.brand
                 : i < page
                 ? context.colors.blush
                 : context.colors.inkLine,
@@ -396,7 +395,7 @@ class _Choice extends StatelessWidget {
                                   width: 38,
                                   height: 38,
                                   decoration: BoxDecoration(
-                                    color: kBrandPink,
+                                    color: context.colors.brand,
                                     shape: BoxShape.circle,
                                     border: Border.all(
                                       color: Colors.white,

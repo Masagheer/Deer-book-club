@@ -11,7 +11,6 @@ import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
 import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart' show showNote;
 import 'package:deer_bookclub_app/widgets/popups/bookclub_popup.dart';
-import 'package:deer_bookclub_app/widgets/theme/brand_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 /// Opens the setup from the bookclub's settings, which don't have the round.
@@ -304,7 +303,7 @@ class _YearEndSetupPageState extends State<YearEndSetupPage> {
             ),
           Switch(
             value: q.enabled,
-            activeTrackColor: kBrandPink,
+            activeTrackColor: context.colors.brand,
             onChanged: _locked ? null : (on) => _toggle(i, on),
           ),
         ],

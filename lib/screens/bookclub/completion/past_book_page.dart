@@ -30,7 +30,6 @@ class PastBookPage extends StatefulWidget {
 }
 
 class _PastBookPageState extends State<PastBookPage> {
-  static const pink = Color(0xFFE74265);
 
   List<MemberResult> _results = [];
   int? _mine; // my stars
@@ -288,7 +287,7 @@ class _PastBookPageState extends State<PastBookPage> {
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 10, vertical: 6),
                                       decoration: BoxDecoration(
-                                        color: pink,
+                                        color: context.colors.brand,
                                         borderRadius: BorderRadius.circular(20),
                                       ),
                                       child: Text(
@@ -446,7 +445,7 @@ class _PastBookPageState extends State<PastBookPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: pink.withOpacity(0.07),
+        color: context.colors.brand.withOpacity(0.07),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -460,7 +459,7 @@ class _PastBookPageState extends State<PastBookPage> {
             children: [
               if (_saved || past.canSaveCopy)
                 FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: pink),
+                  style: FilledButton.styleFrom(backgroundColor: context.colors.brand),
                   onPressed: _openCopy,
                   child: Text(_saved
                       ? 'Open saved copy'

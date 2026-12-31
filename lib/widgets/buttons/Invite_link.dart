@@ -32,7 +32,7 @@ class _InviteLinkState extends State<InviteLink>{
                   color: Colors.white,
                 ),
                 ),
-                backgroundColor: Color(0xFFE74265),
+                backgroundColor: context.colors.brand,
               )
             );
           });
@@ -50,7 +50,7 @@ class _InviteLinkState extends State<InviteLink>{
                   color: context.colors.accent,
                   decoration: TextDecoration.underline,
                   decorationColor:
-                      const Color(0xFFE74265),
+                      context.colors.brand,
                 ),
               ),
 

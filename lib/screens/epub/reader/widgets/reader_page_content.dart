@@ -51,9 +51,9 @@ class ReaderPageContent extends StatelessWidget {
     return Theme(
       data: Theme.of(context).copyWith(
         textSelectionTheme: TextSelectionThemeData(
-          cursorColor: ReaderConfig.accent,
-          selectionColor: ReaderConfig.accent.withOpacity(0.28),
-          selectionHandleColor: ReaderConfig.accent,
+          cursorColor: palette.accent(context),
+          selectionColor: palette.accent(context).withOpacity(0.28),
+          selectionHandleColor: palette.accent(context),
         ),
       ),
       child: Padding(

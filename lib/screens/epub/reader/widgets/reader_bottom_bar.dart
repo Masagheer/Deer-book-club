@@ -26,7 +26,7 @@ class ReaderBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const Color accent = ReaderConfig.accent;
+    final Color accent = palette.accent(context);
 
     return Container(
       decoration: BoxDecoration(
