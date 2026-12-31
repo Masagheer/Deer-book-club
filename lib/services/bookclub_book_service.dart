@@ -14,8 +14,10 @@ class BookclubBookService {
   static const _coverBucket = 'bookclub-book-covers';
 
   /// Changes how members get the book: from [link], each their own copy, or
-  /// the club's file when [link] is null, which has to be allowed.
-  Future<void> setSource(String bookId, String? link) async {
+  /// the club's file when [link] is null, which has to be allowed: they
+  /// confirmed it, or [withPass] they may share anything.
+  Future<void> setSource(String bookId, String? link,
+      {bool withPass = false}) async {
     if (link != null) {
       // first, so members always have somewhere to go
       await _supabase
@@ -24,6 +26,10 @@ class BookclubBookService {
           .eq('id', bookId)
           .select('id')
           .single();
+    }
+    if (link == null && withPass) {
+      await _supabase.rpc('share_with_pass', params: {'p_book': bookId});
+      return;
     }
     await _supabase.rpc('set_book_shared',
         params: {'p_book': bookId, 'p_on': link == null});
