@@ -1,15 +1,17 @@
+import 'package:deer_bookclub_app/screens/Account/color_wheel_page.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
 import 'package:deer_bookclub_app/widgets/common/tap_target.dart';
 import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
+import 'package:deer_bookclub_app/widgets/settings/color_wheel.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/theme_color.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// The colour the app uses where it was always pink. A tap changes the whole
-/// app at once and is kept, so there is nothing to save. The colours on offer,
-/// and why there is no free picker, are in ThemeColor.
+/// app at once and is kept, so there is nothing to save. The last one
+/// opens the colour wheel, for a colour of their own.
 class ThemeColorPage extends StatelessWidget {
   const ThemeColorPage({super.key});
 
@@ -20,19 +22,39 @@ class ThemeColorPage extends StatelessWidget {
         valueListenable: AppTheme.color,
         builder: (context, chosen, _) => StepPage(
           title: 'App color',
-          subtitle: 'Pick the color of the app on this phone. Every one is '
-              'easy to read in light and dark mode.',
+          subtitle: 'Pick the color of the app on this phone, or make your '
+              'own.',
           buttonLabel: 'Done',
           onButton: () => Navigator.pop(context),
           children: [
-            for (var i = 0; i < ThemeColor.values.length; i += _perRow)
+            for (var i = 0; i <= ThemeColor.values.length; i += _perRow)
               Padding(
-                padding: const EdgeInsets.only(bottom: 18),
+                padding: const EdgeInsets.only(bottom: 16),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (final c in ThemeColor.values.skip(i).take(_perRow))
-                      Expanded(child: _Swatch(c, selected: c == chosen)),
+                      Expanded(
+                        child: _Swatch(
+                          label: c.label,
+                          color: c,
+                          selected: c == chosen,
+                          onTap: () => AppTheme.setColor(c),
+                        ),
+                      ),
+                    if (i + _perRow > ThemeColor.values.length)
+                      Expanded(
+                        child: _Swatch(
+                          label: 'Your own',
+                          color: chosen.isOwn ? chosen : null,
+                          selected: chosen.isOwn,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const ColorWheelPage()),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -44,22 +66,32 @@ class ThemeColorPage extends StatelessWidget {
 }
 
 class _Swatch extends StatelessWidget {
-  final ThemeColor color;
+  final String label;
+  final ThemeColor? color; // null: the wheel of all colours
   final bool selected;
-  const _Swatch(this.color, {required this.selected});
+  final VoidCallback onTap;
+  const _Swatch({
+    required this.label,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColors.of(color, dark: context.colors.isDark);
+    final own = color;
+    final fill = own == null
+        ? null
+        : AppColors.of(own, dark: context.colors.isDark).brand;
     return Semantics(
       button: true,
       selected: selected,
-      label: color.label,
+      label: label,
       excludeSemantics: true,
-      onTap: () => AppTheme.setColor(color),
+      onTap: onTap,
       child: TapTarget(
         minSize: 48,
-        onTap: () => AppTheme.setColor(color),
+        onTap: onTap,
         child: Column(
           children: [
             Container(
@@ -69,22 +101,31 @@ class _Swatch extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: selected ? colors.brand : Colors.transparent,
+                  color: selected ? fill! : Colors.transparent,
                   width: 2.5,
                 ),
               ),
               child: DecoratedBox(
                 decoration:
-                    BoxDecoration(color: colors.brand, shape: BoxShape.circle),
+                    BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: fill,
+                  gradient: fill == null
+                      ? const SweepGradient(colors: wheelColors)
+                      : null,
+                ),
                 child: selected
                     ? const Icon(Icons.check_rounded,
                         color: Colors.white, size: 26)
-                    : null,
+                    : fill == null
+                        ? const Icon(Icons.add_rounded,
+                            color: Colors.white, size: 28)
+                        : null,
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              color.label,
+              label,
               textAlign: TextAlign.center,
               style: GoogleFonts.figtree(
                 fontSize: 13,

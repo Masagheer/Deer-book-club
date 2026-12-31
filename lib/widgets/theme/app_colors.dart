@@ -160,6 +160,10 @@ class AppColors extends ThemeExtension<AppColors> {
   static AppColors of(ThemeColor color, {required bool dark}) =>
       _made[(color, dark)] ??= _make(color, dark ? AppColors.dark : light);
 
+  /// The colours for one that is only being tried out, on the colour wheel.
+  static AppColors trying(Color color, {required bool dark}) =>
+      _make(ThemeColor.own(color), dark ? AppColors.dark : light);
+
   static AppColors _make(ThemeColor color, AppColors base) {
     Color t(Color pink) => color.tone(pink, dark: base.isDark);
     return AppColors._(

@@ -28,11 +28,7 @@ class AppTheme {
         (m) => m.name == name,
         orElse: () => ThemeMode.system,
       );
-      final colorName = p.getString(_colorKey);
-      color.value = ThemeColor.values.firstWhere(
-        (c) => c.name == colorName,
-        orElse: () => ThemeColor.pink,
-      );
+      color.value = ThemeColor.read(p.getString(_colorKey));
     } catch (e) {
       debugPrint('THEME LOAD ERROR: $e');
     }
@@ -51,7 +47,7 @@ class AppTheme {
   static Future<void> _saveColor(ThemeColor value) async {
     try {
       final p = prefs ??= await SharedPreferences.getInstance();
-      await p.setString(_colorKey, value.name);
+      await p.setString(_colorKey, value.saved);
     } catch (e) {
       debugPrint('THEME COLOR SAVE ERROR: $e');
     }
