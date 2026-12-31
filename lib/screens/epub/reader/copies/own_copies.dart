@@ -159,6 +159,16 @@ class OwnCopies {
 /// the club's text, and the next copy starts from those.
 class Places {
   static String posKey(String bookId) => 'epub_pos_$bookId';
+
+  /// How far I am (0 to 1) in a book of my own library.
+  static String partKey(String bookId) => 'epub_part_$bookId';
+
+  /// The id of a book of my own library: whose it is and its file name.
+  static String localId(String path) {
+    final parts = path.split('/');
+    return 'local_${parts.sublist(parts.length < 2 ? 0 : parts.length - 2).join('_')}';
+  }
+
   static String _copyKey(String bookId) => 'epub_text_$bookId';
 
   /// Call when a book is opened, before reading any of them.

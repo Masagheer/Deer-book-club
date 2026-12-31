@@ -5,19 +5,28 @@ import 'package:deer_bookclub_app/services/auth_social_service.dart';
 import 'package:deer_bookclub_app/screens/Auth/choose_username_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/privacy_policy_sheet.dart';
 import 'package:deer_bookclub_app/services/goodreads/goodreads_import_announcer.dart';
+import 'package:deer_bookclub_app/models/club_draft.dart';
+import 'package:deer_bookclub_app/models/home_club.dart';
+import 'package:deer_bookclub_app/screens/Onboarding/bookclub/discover_bookclubs_page.dart';
+import 'package:deer_bookclub_app/screens/bookclub/bookclubs_page.dart';
+import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
+import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_page.dart';
 import 'package:deer_bookclub_app/screens/bookclub/create_new_bookclub.dart';
+import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
+import 'package:deer_bookclub_app/services/bookclub_service.dart';
+import 'package:deer_bookclub_app/services/my_clubs_service.dart';
+import 'package:deer_bookclub_app/widgets/cards/club_result_card.dart';
+import 'package:deer_bookclub_app/widgets/home/home_club_cards.dart';
+import 'package:deer_bookclub_app/widgets/home/home_section.dart';
+import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:deer_bookclub_app/widgets/books/pick_book_file.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/copies/epub_check.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
-import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
-import 'package:deer_bookclub_app/widgets/buttons/secondary_button.dart';
 import 'package:deer_bookclub_app/widgets/Fields/search_bar.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
 import 'package:deer_bookclub_app/widgets/curved_navbar_controller.dart';
@@ -37,13 +46,6 @@ import 'package:deer_bookclub_app/screens/edit_book_page.dart';
 import 'package:deer_bookclub_app/services/epub_metadata.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
-void openPersonalBook(BuildContext context, Book book) {
-  Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => EpubReaderPage(book: book)),
-  );
-}
-
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -51,7 +53,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   int selectedIndex = 0;
   bool isMenuOpen = false;
 
@@ -67,8 +69,9 @@ class _HomePageState extends State<HomePage> {
   String? avatarUrl;
   String? avatarFilePath;
 
-  // get username of current user
-  final username = Supabase.instance.client.auth.currentUser?.userMetadata?['username'];
+  MyClubs? _clubs; // null = not loaded yet
+  List<ClubPreview>? _suggested; // null = not loaded yet
+  Map<String, double> _parts = {}; // how far I am in my own books, by path
 
   // Whose library this screen shows. Captured once, so a save that happens
   // while switching accounts can't land in the other account's library.
@@ -108,8 +111,10 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadBooks();
     _loadProfile();
+    _loadClubs();
     GoodreadsImportAnnouncer.instance.homeOpened();
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkSafety());
   }
@@ -183,8 +188,105 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _editController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _loadClubs();
+  }
+
+  // ---------------------------------------------------------------------------
+  // BOOKCLUBS: mine with their books, and public ones to join
+  // ---------------------------------------------------------------------------
+
+  /// What was saved last time shows first, then the fresh answer replaces it.
+  Future<void> _loadClubs() async {
+    if (_userId == 'guest') return;
+    if (_clubs == null) {
+      final saved = await MyClubsService.cached();
+      if (!mounted) return;
+      if (saved != null && _clubs == null) setState(() => _clubs = saved);
+    }
+    await Future.wait([
+      MyClubsService.fetch().then((c) {
+        if (mounted) setState(() => _clubs = c);
+      }).catchError((Object e) {
+        debugPrint('HOME CLUBS ERROR: $e'); // offline: keep what's there
+      }),
+      BookclubService.find().then((found) {
+        if (mounted) setState(() => _suggested = found);
+      }).catchError((Object e) {
+        debugPrint('SUGGESTED CLUBS ERROR: $e');
+      }),
+    ]);
+  }
+
+  /// Opens a page, and shows what changed there after coming back.
+  Future<void> _go(Widget page) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    await _refresh();
+  }
+
+  Future<void> _refresh() async {
+    if (!mounted) return;
+    _loadParts();
+    // the reader sends the last progress while it closes
+    await Future.delayed(const Duration(milliseconds: 800));
+    if (mounted) await _loadClubs();
+  }
+
+  Future<void> _openClub(String id) async {
+    await openBookclub(context, id);
+    await _refresh();
+  }
+
+  void _createClub() => _go(const CreateNewBookclubPage());
+
+  Future<void> _openFinished(HomeClub club, HomeClubBook item) async {
+    try {
+      final past = await BookCompletionService.loadPastBook(item.book.id!);
+      if (!mounted) return;
+      if (past != null) {
+        return await _go(PastBookPage(past: past, canManage: club.canManage));
+      }
+    } catch (e) {
+      debugPrint('OPEN PAST BOOK ERROR: $e');
+      if (!mounted) return;
+    }
+    _openClub(club.id); // offline or gone: the club's page says more
+  }
+
+  // ---------------------------------------------------------------------------
+  // SEARCH: my own books and the ones of my bookclubs
+  // ---------------------------------------------------------------------------
+
+  Map<String, (HomeClub, HomeClubBook)> get _clubBooks => {
+        for (final c in _clubs?.clubs ?? const <HomeClub>[])
+          for (final b in [?c.current, ...c.finished]) b.book.id!: (c, b),
+      };
+
+  List<Book> get _allBooks =>
+      [...books, for (final (_, b) in _clubBooks.values) b.book];
+
+  void _openFound(Book book) {
+    final found = _clubBooks[book.id];
+    if (found == null || found.$2.reading) {
+      _go(EpubReaderPage(book: book));
+    } else {
+      _openFinished(found.$1, found.$2);
+    }
+  }
+
+  Future<void> _loadParts() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => _parts = {
+          for (final b in books)
+            b.path: ?prefs.getDouble(Places.partKey(Places.localId(b.path))),
+        });
   }
 
   Future<String?> _saveEpubLocally(String originalPath) async {
@@ -223,6 +325,7 @@ class _HomePageState extends State<HomePage> {
         bookCount = loadedBooks.length;
         isLoadingBooks = false;
       });
+      _loadParts();
 
       print("✅ LOAD BOOKS: setState finished");
       print("📚 LOAD BOOKS: books state now = ${books.length}");
@@ -459,6 +562,156 @@ class _HomePageState extends State<HomePage> {
     _editController.updateDragProximity(proximity, globalPosition);
   }
 
+  Widget _side(Widget child) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: kHomeSide),
+        child: child,
+      );
+
+  Widget _searchList() {
+    final clubBooks = _clubBooks;
+    return _side(Column(
+      children: [
+        const SizedBox(height: 10),
+        for (final book in searchResults)
+          BookCard(
+            bookPath: book.path,
+            title: book.title,
+            author: book.author,
+            bookCover: book.coverPath ?? book.coverUrl,
+            progress: switch (clubBooks[book.id]) {
+              null => _parts[book.path],
+              (_, final b) => b.reading ? b.mine.value : null,
+            },
+            club: clubBooks[book.id]?.$1,
+            onClick: () => _openFound(book),
+            isEditMode: false,
+          ),
+      ],
+    ));
+  }
+
+  /// Everything below the search bar. A part without anything to show leaves
+  /// itself out or offers a next step; the sad book is for searches only.
+  List<Widget> _sections() {
+    final mine = _clubs;
+    final clubs = mine?.clubs ?? const <HomeClub>[];
+    final toRead = mine?.toRead ?? const [];
+    final finished = mine?.finished ?? const [];
+    final suggested = _suggested;
+
+    return [
+      _side(const YearEndCards(padding: EdgeInsets.only(bottom: 14))),
+      _side(const AppFeedbackCard()),
+      _side(const StreakCard()),
+
+      if (toRead.isNotEmpty)
+        HomeSection(
+          title: 'Reading with your bookclubs',
+          child: _side(Column(
+            children: [
+              for (final (i, (club, item)) in toRead.indexed)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
+                  child: ReadingNowCard(
+                    club: club,
+                    item: item,
+                    onRead: () => _go(EpubReaderPage(book: item.book)),
+                    onOpenClub: () => _openClub(club.id),
+                  ),
+                ),
+            ],
+          )),
+        ),
+
+      if (!isLoadingBooks)
+        books.isEmpty
+            ? HomeSection(
+                title: 'Your library',
+                child: HomeActionCard(
+                  icon: Icons.upload_file_rounded,
+                  title: 'Add a book of your own',
+                  text: 'EPUB or PDF, just for you.',
+                  onTap: addBook,
+                ),
+              )
+            : HomepageBooks(
+                books: books,
+                parts: _parts,
+                controller: _editController,
+                onBooksChanged: _onBooksChanged,
+                onEditCover: _onEditCover,
+                onDragUpdateGlobal: _handleDragUpdateGlobal,
+                onOpen: (book) => _go(EpubReaderPage(book: book)),
+              ),
+
+      if (clubs.isNotEmpty)
+        HomeSection(
+          title: 'Your bookclubs',
+          action: 'See all',
+          onAction: () => Navigator.pushReplacement(
+            context,
+            PageRouteBuilder(
+              pageBuilder: (_, __, ___) => const BookclubPage(),
+              transitionDuration: Duration.zero,
+              reverseTransitionDuration: Duration.zero,
+            ),
+          ),
+          child: _side(Column(
+            children: [
+              for (final (i, club) in clubs.take(3).indexed)
+                Padding(
+                  padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
+                  child: HomeClubCard(
+                    club: club,
+                    people: mine!.people,
+                    onTap: () => _openClub(club.id),
+                  ),
+                ),
+            ],
+          )),
+        ),
+
+      if (finished.isNotEmpty)
+        HomeSection(
+          title: 'Finished by your bookclubs',
+          child: FinishedShelf(books: finished, onOpen: _openFinished),
+        ),
+
+      if (suggested != null)
+        HomeSection(
+          title: 'Bookclubs to join',
+          action: suggested.isEmpty ? null : 'See all',
+          onAction: () => _go(const DiscoverBookclubsPage(firstTime: false)),
+          child: suggested.isEmpty
+              ? HomeActionCard(
+                  icon: Icons.group_add_rounded,
+                  title: 'Start a bookclub',
+                  text: clubs.isEmpty
+                      ? 'There are no public bookclubs to join yet. Yours could be the first.'
+                      : 'No new public bookclubs right now. They show up here.',
+                  onTap: _createClub,
+                )
+              : SizedBox(
+                  height: ClubSpotlightCard.height,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: kHomeSide),
+                    itemCount: suggested.length.clamp(0, 8),
+                    separatorBuilder: (_, __) => const SizedBox(width: 12),
+                    itemBuilder: (_, i) => SizedBox(
+                      width: 164,
+                      child: ClubSpotlightCard(
+                        club: suggested[i],
+                        onTap: () => _openClub(suggested[i].id),
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     print("🏠 HOMEPAGE BUILD: ${books.length} books");
@@ -480,15 +733,17 @@ class _HomePageState extends State<HomePage> {
                   }
                 },
                 child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 69),
+                  // the last things stay clear of the bar and its plus button
+                  padding: const EdgeInsets.only(bottom: 180),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 69),
+                      _side(
                         CustomBookSearchBar(
                           placeholder: "Search your Library",
                           filter: true,
-                          books: books,
+                          books: _allBooks,
                           onSearch: (searchWord, foundBooks) {
                             final searching = searchWord.trim().isNotEmpty;
                             if (searching) _editController.exitEditMode();
@@ -498,33 +753,22 @@ class _HomePageState extends State<HomePage> {
                             });
                           },
                         ),
-                        const SizedBox(height: 14),
-
-                        if (isSearching && searchResults.isEmpty)
-                          const HomepageEmptyState(messageText: "No Books Found")
-                        else if (isSearching)
-                          HomepageSearch(searchResults: searchResults)
-                        else ...[
-                          const YearEndCards(
-                              padding: EdgeInsets.only(bottom: 14)),
-                          const AppFeedbackCard(),
-                          if (isLoadingBooks)
-                            const Center(child: CircularProgressIndicator())
-                          else if (books.isEmpty) ...[
-                            const StreakCard(),
-                            HomepageEmptyState(onUploadBook: addBook),
-                          ] else
-                            HomepageBooks(
-                              books: books,
-                              controller: _editController,
-                              onBooksChanged: _onBooksChanged,
-                              onEditCover: _onEditCover,
-                              onDragUpdateGlobal: _handleDragUpdateGlobal,
-                              streakCard: const StreakCard(),
-                            ),
-                        ],
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 14),
+                      if (isSearching && searchResults.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 75),
+                          child: EmptyState(
+                            message: "No Books Found",
+                            imageURL:
+                                'assets/empty_states/No_books_empty_crop.png',
+                          ),
+                        )
+                      else if (isSearching)
+                        _searchList()
+                      else
+                        ..._sections(),
+                    ],
                   ),
                 ),
               ),
@@ -534,6 +778,7 @@ class _HomePageState extends State<HomePage> {
               selectedIndex: selectedIndex,
               onChanged: (index) => setState(() => selectedIndex = index),
               onUploadBook: addBook,
+              onBookclubCreated: _loadClubs,
               controller: _editController,
               binKey: _binKey,
             ),
@@ -551,51 +796,14 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-class HomepageEmptyState extends StatelessWidget {
-  final VoidCallback? onUploadBook; // null = no buttons
-  final String? messageText;
-
-  const HomepageEmptyState({
-    super.key,
-    this.onUploadBook,
-    this.messageText,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const SizedBox(height: 75),
-        EmptyState(
-          message: messageText ?? "You don't have any\n books yet",
-          imageURL: 'assets/empty_states/No_books_empty_crop.png',
-        ),
-        if (onUploadBook != null) ...[
-          const SizedBox(height: 75),
-          GradientButton(label: "Upload Ebook", onPressed: onUploadBook!),
-          const SizedBox(height: 9),
-          SecondaryButton(
-            label: "Create Bookclub",
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => CreateNewBookclubPage()),
-              );
-            },
-          ),
-        ],
-      ],
-    );
-  }
-}
-
 class HomepageBooks extends StatefulWidget {
   final List<Book> books;
   final LibraryEditController controller;
   final Future<void> Function(List<Book> updatedBooks) onBooksChanged;
   final void Function(String bookPath) onEditCover;
   final void Function(Offset globalPosition) onDragUpdateGlobal;
-  final Widget streakCard;
+  final void Function(Book book) onOpen;
+  final Map<String, double> parts; // how far I am, by path
 
   const HomepageBooks({
     super.key,
@@ -604,7 +812,8 @@ class HomepageBooks extends StatefulWidget {
     required this.onBooksChanged,
     required this.onEditCover,
     required this.onDragUpdateGlobal,
-    required this.streakCard,
+    required this.onOpen,
+    required this.parts,
   });
 
   @override
@@ -622,68 +831,8 @@ class _HomepageBooksState extends State<HomepageBooks> {
   late List<Book> _currentlyReading;
   List<_PendingRemoval> _pending = [];
   int _snackbarGeneration = 0;
-  int showBookclub = 0;
-  final ScrollController _bookclubController = ScrollController();
-  String? editingBookPath;
+  bool _showAll = false; // also the books after the first few
   static const int _recentLimit = 6;
-
-  final List<Map<String, dynamic>> bookclubs = [
-    {
-      "bookclub_name": "Deer Bookclub",
-      "books": [
-        {
-          "title": "One Dark Window",
-          "author": "Rachel Gillig",
-          "cover": "assets/bookcover.png",
-        },
-        {
-          "title": "House of Hollow",
-          "author": "Stephen King",
-          "cover": "assets/bookcover4.png",
-        },
-        {
-          "title": "The Likeness",
-          "author": "Tana French",
-          "cover": "assets/bookcover5.png",
-        },
-      ]
-    },
-    {
-      "bookclub_name": "Second bookclub",
-      "books": [
-        {
-          "title": "One Dark Window",
-          "author": "Rachel Gillig",
-          "cover": "assets/bookcover.png",
-        },
-        {
-          "title": "You Like It Darker",
-          "author": "Stephen King",
-          "cover": "assets/bookcover2.png",
-        },
-        {
-          "title": "How to sell a haunted house",
-          "author": "Grady Hendrix",
-          "cover": "assets/bookcover6.png",
-        },
-      ]
-    },
-    {
-      "bookclub_name": "Three bookclub",
-      "books": [
-        {
-          "title": "You Like It Darker",
-          "author": "Stephen King",
-          "cover": "assets/bookcover2.png",
-        },
-        {
-          "title": "How to sell a haunted house",
-          "author": "Grady Hendrix",
-          "cover": "assets/bookcover6.png",
-        },
-      ]
-    }
-  ];
 
   @override
   void initState() {
@@ -822,7 +971,6 @@ class _HomepageBooksState extends State<HomepageBooks> {
   @override
   void dispose() {
     widget.controller.unregisterDeleteHandler();
-    _bookclubController.dispose();
     // If a deletion is still pending undo when this page goes away,
     // commit it rather than silently losing it.
     if (_pending.isNotEmpty) {
@@ -948,7 +1096,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
               bookTitle: book.title,
               bookAuthor: book.author,
               bookCoverURL: book.coverPath,
-              progress: 0.6,
+              progress: widget.parts[book.path],
               onClick: () {},
             ),
           ),
@@ -959,317 +1107,91 @@ class _HomepageBooksState extends State<HomepageBooks> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    final rest = _currentlyReading.skip(_recentLimit).toList();
+    return HomeSection(
+      title: 'Your library',
+      action: rest.isEmpty
+          ? null
+          : _showAll
+              ? 'Show less'
+              : 'See all ${_currentlyReading.length}',
+      onAction: () => setState(() => _showAll = !_showAll),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 10),
-          Text(
-            "Currently reading",
-            style: GoogleFonts.breeSerif(color: context.colors.text, fontSize: 13),
-          ),
-          const SizedBox(height: 10),
-
-          // Currently reading — AnimatedList so removing a book slides
-          // the rest in to fill the gap instead of just snapping.
-          Transform.translate(
-            offset: const Offset(-24, 0),
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width,
-              height: 250,
-              child: AnimatedList(
-                key: _listKey,
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                padding: const EdgeInsets.only(right: 24),
-                initialItemCount: _currentlyReading.take(_recentLimit).toList().length,
-                itemBuilder: (context, index, animation) {
-                  final book = _currentlyReading.take(_recentLimit).toList()[index];
-                  final fadeIn =
-                      CurvedAnimation(parent: animation, curve: Curves.easeOut);
-                  return FadeTransition(
-                    opacity: fadeIn,
-                    child: Padding(
-                      padding: EdgeInsets.only(left: index == 0 ? 24 : 14),
-                      child: BookThumbnail(
-                        bookPath: book.path,
-                        bookTitle: book.title,
-                        bookAuthor: book.author,
-                        bookCoverURL: book.coverPath,
-                        progress: 0.6,
-                        index: index,
-                        onClick: () => openPersonalBook(context, book),
-                        onEditCover: widget.onEditCover,
-                        onDragUpdateGlobal: widget.onDragUpdateGlobal,
-                      ),
+          // AnimatedList so removing a book slides the rest in to fill the
+          // gap instead of just snapping.
+          SizedBox(
+            height: 213 + MediaQuery.textScalerOf(context).scale(38),
+            child: AnimatedList(
+              key: _listKey,
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              padding: const EdgeInsets.only(right: kHomeSide),
+              initialItemCount: _currentlyReading.take(_recentLimit).length,
+              itemBuilder: (context, index, animation) {
+                final book = _currentlyReading[index];
+                return FadeTransition(
+                  opacity:
+                      CurvedAnimation(parent: animation, curve: Curves.easeOut),
+                  child: Padding(
+                    padding: EdgeInsets.only(left: index == 0 ? kHomeSide : 14),
+                    child: BookThumbnail(
+                      bookPath: book.path,
+                      bookTitle: book.title,
+                      bookAuthor: book.author,
+                      bookCoverURL: book.coverPath,
+                      progress: widget.parts[book.path],
+                      index: index,
+                      onClick: () => widget.onOpen(book),
+                      onEditCover: widget.onEditCover,
+                      onDragUpdateGlobal: widget.onDragUpdateGlobal,
                     ),
-                  );
-                },
+                  ),
+                );
+              },
+            ),
+          ),
+          if (_showAll)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(kHomeSide, 14, kHomeSide, 0),
+              child: AnimatedBuilder(
+                animation: widget.controller,
+                builder: (context, _) => Column(
+                  children: [
+                    for (final book in rest)
+                      Dismissible(
+                        key: ValueKey(book.path),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 30),
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.delete, color: Colors.white),
+                        ),
+                        onDismissed: (_) => _handleDelete({book.path}),
+                        child: BookCard(
+                          bookPath: book.path,
+                          title: book.title,
+                          author: book.author,
+                          bookCover: book.coverPath,
+                          progress: widget.parts[book.path],
+                          onClick: () => widget.controller.isEditMode
+                              ? widget.controller.toggleSelected(book.path)
+                              : widget.onOpen(book),
+                          onLongPress: () =>
+                              widget.controller.beginHoldAndDrag(book.path),
+                          isEditMode: widget.controller.isEditMode,
+                          isSelected: widget.controller.isSelected(book.path),
+                          onEditCover: widget.onEditCover,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-
-          // Bookclub tabs
-          // Transform.translate(
-          //   offset: const Offset(-24, 0),
-          //   child: SizedBox(
-          //     width: MediaQuery.of(context).size.width,
-          //     height: 50,
-          //     child: ListView.builder(
-          //       scrollDirection: Axis.horizontal,
-          //       clipBehavior: Clip.none,
-          //       padding: const EdgeInsets.only(right: 1),
-          //       itemCount: bookclubs.length,
-          //       controller: _bookclubController,
-          //       itemBuilder: (context, index) {
-          //         final bookclub = bookclubs[index];
-          //         return Padding(
-          //           padding: EdgeInsets.only(left: index == 0 ? 11 : 0),
-          //           child: TextButton(
-          //             onPressed: () {
-          //               setState(() => showBookclub = index);
-          //               _bookclubController.animateTo(
-          //                 index * 120,
-          //                 duration: const Duration(milliseconds: 300),
-          //                 curve: Curves.easeOut,
-          //               );
-          //             },
-          //             child: Text(
-          //               bookclub["bookclub_name"],
-          //               style: GoogleFonts.breeSerif(
-          //                   fontSize: 20, color: Colors.black),
-          //             ),
-          //           ),
-          //         );
-          //       },
-          //     ),
-          //   ),
-          // ),
-
-          // AnimatedSwitcher(
-          //   duration: const Duration(milliseconds: 350),
-          //   transitionBuilder: (child, animation) {
-          //     final slideAnimation = Tween<Offset>(
-          //       begin: const Offset(0.05, 0),
-          //       end: Offset.zero,
-          //     ).animate(animation);
-          //     return FadeTransition(
-          //       opacity: animation,
-          //       child: SlideTransition(position: slideAnimation, child: child),
-          //     );
-          //   },
-          //   child: Transform.translate(
-          //     key: ValueKey(showBookclub),
-          //     offset: const Offset(-24, 0),
-          //     child: SizedBox(
-          //       width: MediaQuery.of(context).size.width,
-          //       height: 270,
-          //       child: ListView.builder(
-          //         scrollDirection: Axis.horizontal,
-          //         clipBehavior: Clip.none,
-          //         padding: const EdgeInsets.only(right: 10),
-          //         itemCount: (bookclubs[showBookclub]["books"] as List).length,
-          //         itemBuilder: (context, index) {
-          //           final clubBooks =
-          //               bookclubs[showBookclub]["books"] as List;
-          //           final book = clubBooks[index];
-          //           return Padding(
-          //             padding: EdgeInsets.only(left: index == 0 ? 24 : 14),
-          //             child: BookThumbnail(
-          //               bookPath: 'club-${showBookclub}-$index',
-          //               bookTitle: book["title"]!,
-          //               bookAuthor: book["author"]!,
-          //               bookCoverURL: book["cover"] as String,
-          //               progress: 0.47,
-          //               onClick: () {},
-          //             ),
-          //           );
-          //         },
-          //       ),
-          //     ),
-          //   ),
-          // ),
-
-          const SizedBox(height: 15),
-          Divider(color: context.colors.divider),
-          const SizedBox(height: 15),
-
-          widget.streakCard,
-          const SizedBox(height: 15),
-
-          AnimatedBuilder(
-            animation: widget.controller,
-            builder: (context, _){
-              return Column(
-                children: [
-                  for (final book in _currentlyReading.skip(_recentLimit))
-                    // handle delete
-                    Dismissible(
-                      key: ValueKey(book.path),
-                      direction: DismissDirection.endToStart,
-                      background: Container(
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.only(right: 30),
-                        decoration: BoxDecoration(
-                          color: Colors.red,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.delete,
-                          color: Colors.white,
-                        ),
-                      ),
-                      
-                      onDismissed: (direction) {
-                        print("LIST OF BOOKS ${book.path}");
-                        print("LIST OF CURRENTLY READING: ${_currentlyReading}");
-                        _handleDelete({book.path});
-                      },
-                      child: BookCard(
-                        bookPath: book.path, 
-                        title: book.title, 
-                        author: book.author, 
-                        bookCover: book.coverPath,
-                        progress: 0.5, 
-                        onClick: () {
-                          if (widget.controller.isEditMode) {
-                            widget.controller.toggleSelected(book.path);
-                          } else {
-                            openPersonalBook(context, book);
-                          }
-                        },
-                        onLongPress: () {
-                          // setState(() {
-                          //   editingBookPath = book.path;
-                          // });
-                          widget.controller.beginHoldAndDrag(book.path);
-                          print("LONG PRESS - SHOULD SELECT BOOKCARD");
-                          
-                        },
-                        // isEditMode: editingBookPath == book.path,
-                        isEditMode: widget.controller.isEditMode,
-                        isSelected: widget.controller.isSelected(book.path),
-                        onEditCover: widget.onEditCover,
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-
-          
-          // BookCard(
-          //   title: "One Dark Window",
-          //   author: "Rachel Gillig",
-          //   bookCover: 'assets/bookcover.png',
-          //   progress: 0.36,
-          //   clubImage: 'assets/bookclub-pfp.png',
-          // ),
-          // BookCard(
-          //   title: "One Dark Window",
-          //   author: "Rachel Gillig",
-          //   bookCover: 'assets/bookcover.png',
-          //   progress: 0.50,
-          // ),
-          const SizedBox(height: 160),
-        ],
-      ),
-    );
-  }
-}
-
-class HomepageSearch extends StatefulWidget {
-  final List<Book> searchResults;
-
-  const HomepageSearch({
-    super.key,
-    required this.searchResults,
-  });
-
-  @override
-  State<HomepageSearch> createState() => _HomepageSearchState();
-}
-
-class _HomepageSearchState extends State<HomepageSearch> {
-  // final List<Book> books;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 10),
-          for (final result in widget.searchResults)
-            BookCard(
-              bookPath: result.path,
-              title: result.title,
-              author: result.author,
-              bookCover: result.coverPath,
-              progress: 0.36,
-              // clubImage: 'assets/bookclub-pfp.png',
-              onClick: () => openPersonalBook(context, result),
-              isEditMode: false,
-            ),
-
-          // Transform.translate(
-          //   offset: const Offset(-24, 0),
-          //   child: SizedBox(
-          //     width: MediaQuery.of(context).size.width,
-          //     height: 250,
-          //     child: AnimatedList(
-          //       key: _listKey,
-          //       scrollDirection: Axis.horizontal,
-          //       clipBehavior: Clip.none,
-          //       padding: const EdgeInsets.only(right: 24),
-          //       initialItemCount: _currentlyReading.length,
-          //       itemBuilder: (context, index, animation) {
-          //         final book = _currentlyReading[index];
-          //         final fadeIn =
-          //             CurvedAnimation(parent: animation, curve: Curves.easeOut);
-          //         return FadeTransition(
-          //           opacity: fadeIn,
-          //           child: Padding(
-          //             padding: EdgeInsets.only(left: index == 0 ? 24 : 14),
-          //             child: BookThumbnail(
-          //               bookPath: book.path,
-          //               bookTitle: book.title,
-          //               bookAuthor: book.author,
-          //               bookCoverURL: book.coverPath,
-          //               progress: 0.6,
-          //               index: index,
-          //               onClick: () {},
-          //               onEditCover: widget.onEditCover,
-          //               onDragUpdateGlobal: widget.onDragUpdateGlobal,
-          //             ),
-          //           ),
-          //         );
-          //       },
-          //     ),
-          //   ),
-          // ),
-
-          // Divider(color: const Color(0xFFE6E6E6)),
-          // const SizedBox(height: 15),
-          // for (final book in widget.searchResults){
-          //   print(book.title);
-          // },
-          // BookCard(
-          //   title: "One Dark Window",
-          //   author: "Rachel Gillig",
-          //   bookCover: 'assets/bookcover.png',
-          //   progress: 0.36,
-          //   clubImage: 'assets/bookclub-pfp.png',
-          // ),
-          // BookCard(
-          //   title: "One Dark Window",
-          //   author: "Rachel Gillig",
-          //   bookCover: 'assets/bookcover.png',
-          //   progress: 0.50,
-          // ),
-          const SizedBox(height: 160),
         ],
       ),
     );
