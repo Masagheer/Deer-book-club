@@ -67,7 +67,7 @@ class PdfToEpub {
             return _cancelled ? null : path;
           default: // it crashed, or ended without an answer
             debugPrint('PDF ERROR: $message');
-            throw const EpubProblem(_damaged);
+            throw const EpubProblem('Couldn\'t turn that PDF into an EPUB.');
         }
       }
       return null;
