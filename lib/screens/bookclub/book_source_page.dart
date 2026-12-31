@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 
 import 'package:deer_bookclub_app/screens/Auth/auth_widgets.dart';
+import 'package:deer_bookclub_app/services/share_passes.dart';
 import 'package:deer_bookclub_app/services/social_links.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/cards/option_card.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart';
 
 /// What whoever adds a book chose: a [link] for members to get their own copy,
-/// or null to share the file, which they confirmed they may.
+/// or null to share the file: they confirmed they may, or used their [pass].
 class BookSource {
   final String? link;
-  const BookSource.ownCopies(String this.link);
-  const BookSource.shared() : link = null;
+  final bool pass;
+  const BookSource.ownCopies(String this.link) : pass = false;
+  const BookSource.shared({this.pass = false}) : link = null;
 
   bool get isShared => link == null;
 }
@@ -22,11 +24,15 @@ class BookSourcePage extends StatefulWidget {
   final bool shared;
   final String link;
   final String buttonLabel;
+
+  /// They may share any document, so there is nothing to confirm.
+  final SharePass pass;
   const BookSourcePage({
     super.key,
     this.shared = false,
     this.link = '',
     this.buttonLabel = 'Add the book',
+    this.pass = SharePass.none,
   });
 
   @override
@@ -48,13 +54,19 @@ class _BookSourcePageState extends State<BookSourcePage> {
   @override
   Widget build(BuildContext context) {
     final link = SocialLinks.normalize(_link.text);
+    final any = widget.pass.works;
     final BookSource? result = _shared
-        ? (_confirmed ? const BookSource.shared() : null)
+        ? any
+            ? const BookSource.shared(pass: true)
+            : (_confirmed ? const BookSource.shared() : null)
         : (link == null ? null : BookSource.ownCopies(link));
     return StepPage(
       title: 'How do members get it?',
-      subtitle: 'Most books can\'t be passed on to others, so everyone brings '
-          'their own copy. Free books can be shared.',
+      subtitle: any
+          ? 'Everyone brings their own copy, or you share yours. You can share '
+              'any document.'
+          : 'Most books can\'t be passed on to others, so everyone brings '
+              'their own copy. Free books can be shared.',
       buttonLabel: widget.buttonLabel,
       onButton: result == null ? null : () => Navigator.pop(context, result),
       children: [
@@ -70,13 +82,24 @@ class _BookSourcePageState extends State<BookSourcePage> {
         OptionCard(
           leading: const IconTile(icon: Icons.groups_outlined),
           title: 'Share my file',
-          subtitle: 'Only for books that are free to share. Members can read '
-              'right away',
+          subtitle: any
+              ? 'Members can read right away, without their own copy'
+              : 'Only for books that are free to share. Members can read '
+                  'right away',
           selected: _shared,
           onTap: () => setState(() => _shared = true),
         ),
         const SizedBox(height: 20),
-        if (_shared) ...[
+        if (_shared && any)
+          InfoNote(
+            icon: Icons.verified_outlined,
+            title: widget.pass.endsAt == null
+                ? 'You can share any document'
+                : 'You can share any document ${widget.pass.line.replaceFirst('U', 'u')}',
+            body: 'The Deer Bookclub team turned this on for you. You are '
+                'responsible for what you share.',
+          )
+        else if (_shared) ...[
           const InfoNote(
             icon: Icons.public_rounded,
             title: 'Which books are free to share?',

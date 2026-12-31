@@ -6,6 +6,7 @@ import 'package:deer_bookclub_app/widgets/layout/screen_fit.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:deer_bookclub_app/services/share_passes.dart';
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/widgets/popups/report_sheet.dart';
@@ -1133,9 +1134,12 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       if (!mounted) return;
       BookSource? source;
       if (ownCopies) {
+        final pass = await SharePass.mine();
+        if (!mounted) return;
         source = await Navigator.push<BookSource>(
           context,
-          MaterialPageRoute(builder: (_) => const BookSourcePage()),
+          MaterialPageRoute(
+              builder: (_) => BookSourcePage(shared: pass.works, pass: pass)),
         );
         if (source == null || !mounted) return;
       }
@@ -1149,6 +1153,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
         epubPath: pickedPath,
         copyUrl: source?.link,
         shared: source?.isShared ?? false,
+        withPass: source?.pass ?? false,
       );
 
       if (!mounted) return;
@@ -1173,7 +1178,11 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-              e is EpubProblem ? e.message : 'Failed to upload book.'),
+              e is EpubProblem
+                  ? e.message
+                  : SharePass.isMissing(e)
+                      ? SharePass.missingNote
+                      : 'Failed to upload book.'),
         ),
       );
     }
@@ -1310,6 +1319,8 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
 
   /// Own copies or the club's file, and the link. Saved at once.
   Future<void> _changeSource(Book book, BookAccess access) async {
+    final pass = await SharePass.mine();
+    if (!mounted) return;
     final source = await Navigator.push<BookSource>(
       context,
       MaterialPageRoute(
@@ -1317,12 +1328,13 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
           shared: access.shared,
           link: access.link ?? '',
           buttonLabel: 'Save',
+          pass: pass,
         ),
       ),
     );
     if (source == null || !mounted || !await _online()) return;
     try {
-      await BookclubBookService().setSource(book.id!, source.link);
+      await BookclubBookService().setSource(book.id!, source.link, withPass: source.pass);
       await _loadAccess(book.id!);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -1330,8 +1342,10 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
     } catch (e) {
       debugPrint('BOOK SOURCE ERROR: $e');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Couldn\'t save that. Please try again.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(SharePass.isMissing(e)
+              ? SharePass.missingNote
+              : 'Couldn\'t save that. Please try again.')));
     }
   }
 
@@ -1551,7 +1565,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
                     'Everyone adds their own copy. Change the link, or share the file if it\'s a free book.',
                   // a book from before own copies can only stay shared
                   BookAccess(shared: true, canCheck: true) =>
-                    'Your file is shared with the bookclub, because it\'s a free book.',
+                    'Your file is shared with the bookclub.',
                   _ => null,
                 },
                 onSource: () => _changeSource(book, _access!),
