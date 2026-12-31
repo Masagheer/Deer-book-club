@@ -23,7 +23,8 @@ class FakeBackend {
 
   Future<http.Response> _handle(http.Request req) async {
     final name = req.url.pathSegments.last;
-    final body = req.body.isEmpty ? null : jsonDecode(req.body);
+    final file = req.headers['content-type']?.startsWith('multipart/') == true;
+    final body = file || req.body.isEmpty ? null : jsonDecode(req.body);
     calls.add((method: req.method, name: name, body: body));
 
     dynamic answer = query[name]?.call(req.url.queryParameters) ??

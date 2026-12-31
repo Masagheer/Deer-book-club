@@ -11,6 +11,7 @@ import 'account_settings_pages.dart';
 import 'blocked_people_page.dart';
 import 'appearance_page.dart';
 import 'book_files_page.dart';
+import 'share_passes_page.dart';
 import 'app_stats_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/forget_password_page.dart';
 import 'package:deer_bookclub_app/screens/Auth/privacy_policy_sheet.dart';
@@ -199,6 +200,14 @@ class _AccountSettingsPage extends State<AccountSettingsPage> {
                   await _open(BookFilesPage(ownCopies: files.on));
                   _loadBookFiles();
                 },
+              ),
+            if (_bookFiles?.canChange == true)
+              SettingsRow(
+                icon: Icons.verified_outlined,
+                title: 'Share any document',
+                description:
+                    'Pick who can share any document with their bookclubs',
+                onTap: () => _open(const SharePassesPage()),
               ),
           ],
         ),
