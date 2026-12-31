@@ -11,6 +11,7 @@ import 'package:deer_bookclub_app/screens/epub/reader/copies/epub_check.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_books_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/saved/saved_copy_service.dart';
+import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_book_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -172,6 +173,38 @@ void main() {
         expect((await SavedCopyService.listSaved()).single.title, 'Misery');
       },
     );
+
+    test('everyone keeps their own profile picture', () async {
+      epubOnPhone();
+      const photo = 'https://pics.test/me.png';
+      Map<String, Object?> by(String id, String? avatar) => {
+        ...(export.first['comments'] as List).first as Map<String, Object?>,
+        'id': id,
+        'avatar_url': avatar,
+      };
+      final threads = [
+        {
+          ...export.first,
+          'comments': [by('c1', 'pfp4'), by('c2', photo), by('c3', null)],
+        },
+      ];
+      await http.runWithClient(
+        () => SavedCopyService.save(
+          PreparedSave(book, threads, {picture, photo}, null),
+          (_, __) {},
+        ),
+        () => MockClient((r) async => http.Response(r.url.path, 200)),
+      );
+
+      final comments = (await SavedCopyService.load(bookId))!.comments['t1']!;
+      expect(
+        (avatarProvider(comments[0].avatar) as AssetImage).assetName,
+        'assets/pfp_defaults/pfp4.png',
+      );
+      final saved = avatarProvider(comments[1].avatar) as FileImage;
+      expect(saved.file.readAsStringSync(), '/me.png');
+      expect(comments[2].avatar, isNull);
+    });
 
     test('says when a picture could not be downloaded', () async {
       epubOnPhone();

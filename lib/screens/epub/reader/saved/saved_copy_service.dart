@@ -442,7 +442,8 @@ class SavedCopyService {
 
     String? abs(String? rel) {
       if (rel == null || rel.isEmpty) return null;
-      return rel.startsWith('http') ? rel : '${root.path}/$rel';
+      // the rest is a link that wasn't saved, or a built-in avatar like 'pfp3'
+      return rel.startsWith('media/') ? '${root.path}/$rel' : rel;
     }
 
     final list = jsonDecode(await file.readAsString()) as List;
