@@ -8,6 +8,7 @@ import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_se
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_cover.dart';
 import 'package:deer_bookclub_app/services/format_date.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/club_page/audiobook_row.dart';
 import 'package:deer_bookclub_app/widgets/cards/continue_reading_card.dart';
 import 'package:deer_bookclub_app/widgets/tiles/stat_item.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
@@ -127,7 +128,12 @@ class CurrentBookView extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 24),
+        if (book.audiobookUrl case final url?) ...[
+          const SizedBox(height: 8),
+          AudiobookRow(url),
+          const SizedBox(height: 18),
+        ] else
+          const SizedBox(height: 24),
         if (me case final me?) ...[
           GestureDetector(
             onTap: onRead,

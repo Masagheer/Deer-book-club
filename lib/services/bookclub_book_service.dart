@@ -35,6 +35,15 @@ class BookclubBookService {
         params: {'p_book': bookId, 'p_on': link == null});
   }
 
+  /// Attaches the website where members can listen to the book, or removes it
+  /// when [url] is null.
+  Future<void> setAudiobook(String bookId, String? url) => _supabase
+      .from('bookclub_books')
+      .update({'audiobook_url': url})
+      .eq('id', bookId)
+      .select('id')
+      .single(); // fails when the database didn't let us
+
   /// Saves the title and, when there is one, the new cover.
   Future<void> updateBook({
     required Book book,

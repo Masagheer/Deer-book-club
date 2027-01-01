@@ -6,9 +6,11 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/models/book.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_cover.dart';
+import 'package:deer_bookclub_app/services/audiobook_link.dart';
 import 'package:deer_bookclub_app/services/image_crop_service.dart';
 import 'package:deer_bookclub_app/widgets/Fields/custom_input_field.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/club_page/audiobook_row.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_book_tab.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_section.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
@@ -22,6 +24,9 @@ class CurrentBookEditor extends StatefulWidget {
   /// when there is nothing to choose.
   final String? source;
   final VoidCallback? onSource;
+
+  /// Adds, changes or removes the website with the audiobook.
+  final VoidCallback onAudiobook;
 
   /// True when it was saved.
   final Future<bool> Function(String title, File? cover) onSave;
@@ -38,6 +43,7 @@ class CurrentBookEditor extends StatefulWidget {
     required this.book,
     this.source,
     this.onSource,
+    required this.onAudiobook,
     required this.onSave,
     required this.onCancel,
     required this.onChanged,
@@ -116,7 +122,7 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
         child: SvgPicture.asset('assets/svgs/edit_pen.svg', width: 16),
       );
 
-  Widget _step(IconData icon, String title, String text, VoidCallback onTap) =>
+  Widget _step(Object icon, String title, String text, VoidCallback onTap) =>
       InkWell(
         onTap: _saving ? null : onTap,
         child: Padding(
@@ -124,7 +130,12 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
               const EdgeInsets.symmetric(horizontal: kClubSide, vertical: 12),
           child: Row(
             children: [
-              Icon(icon, size: 24, color: context.colors.accent),
+              SizedBox(
+                width: 24,
+                child: icon is IconData
+                    ? Icon(icon, size: 24, color: context.colors.accent)
+                    : icon as Widget,
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -195,8 +206,18 @@ class _CurrentBookEditorState extends State<CurrentBookEditor>
             source,
             () => widget.onSource?.call(),
           ),
-          const SizedBox(height: 22),
         ],
+        _step(
+          SvgPicture.asset(kAudiobookIcon, width: 22),
+          'Audiobook link',
+          switch (widget.book.audiobookUrl) {
+            final url? =>
+              'Members can listen on ${AudiobookLink.siteName(url)}. Change or remove it here.',
+            _ => 'Add a website where members can listen to this book.',
+          },
+          widget.onAudiobook,
+        ),
+        const SizedBox(height: 22),
         Padding(
           padding: const EdgeInsets.fromLTRB(kClubSide, 0, kClubSide, 4),
           child: Text('Done with this book?',

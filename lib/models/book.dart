@@ -12,6 +12,7 @@ class Book {
   final int? chapterCount;
   final int? pageCount;
   final String? startedAt;
+  final String? audiobookUrl; // a website to listen to it
 
   Book({
     required this.path,
@@ -25,6 +26,7 @@ class Book {
     this.chapterCount,
     this.pageCount,
     this.startedAt,
+    this.audiobookUrl,
   });
 
   Book copyWith({
@@ -39,6 +41,7 @@ class Book {
     int? chapterCount,
     int? pageCount,
     String? startedAt,
+    String? audiobookUrl,
   }) {
     return Book(
       path: path ?? this.path,
@@ -52,6 +55,7 @@ class Book {
       chapterCount: chapterCount ?? this.chapterCount,
       pageCount: pageCount ?? this.pageCount,
       startedAt: startedAt ?? this.startedAt,
+      audiobookUrl: audiobookUrl ?? this.audiobookUrl,
     );
   }
 
@@ -68,6 +72,7 @@ class Book {
       'chapterCount': chapterCount,
       'pageCount': pageCount,
       'startedAt': startedAt,
+      'audiobookUrl': audiobookUrl,
     };
   }
 
@@ -84,6 +89,7 @@ class Book {
       chapterCount: json['chapterCount'] as int?,
       pageCount: json['pageCount'] as int?,
       startedAt: json['startedAt'] as String?,
+      audiobookUrl: json['audiobookUrl'] as String?,
     );
   }
 }
