@@ -23,7 +23,8 @@ class ReaderConfig {
   // bars
   static const double topBarHeight = 56;
   static const double bottomBarHeight = 64;
-  static const double placesBarHeight = 124; // with friends' pictures
+  static const double chatBarHeight = 98; // with the chat button
+  static const double placesBarHeight = 140; // and friends' pictures
   static const Duration barAnimation = Duration(milliseconds: 260);
   static const Duration barAutoHide = Duration(seconds: 5);
 

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,12 +7,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 
 import '../models/reader_settings.dart';
-import 'comment_media_picker.dart';
+import 'comment_input.dart';
+import 'comment_media.dart';
 import 'comment_models.dart';
+import 'comment_parts.dart';
 import 'comment_service.dart';
 import 'package:deer_bookclub_app/services/safety_service.dart';
 import 'package:deer_bookclub_app/widgets/popups/report_sheet.dart';
-import 'package:deer_bookclub_app/services/image_cache.dart';
 
 
 /// Opens the comments for a passage. Pass an existing [thread], or a
@@ -85,10 +85,8 @@ class _CommentSheetState extends State<_CommentSheet> {
   CommentThread? _thread;
   List<ReaderComment> _comments = [];
   bool _loading = false;
-  bool _sending = false;
   String? _error;
   ReaderComment? _replyingTo;
-  PendingMedia? _pending;
   RealtimeChannel? _channel;
   Timer? _reload;
   final GlobalKey _newRow = GlobalKey();
@@ -185,106 +183,44 @@ class _CommentSheetState extends State<_CommentSheet> {
   // ACTIONS
   // ----------------------------------------------------------------
 
-  Future<void> _attach() async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    try {
-      final m = await pickAttachment(
-        context: context,
-        palette: widget.palette,
+  Future<void> _send(String text, String? mediaUrl, String? mediaType) async {
+    // the thread is only created with the first comment
+    if (_thread == null) {
+      final d = widget.draft!;
+      _thread = await CommentService.createThread(
+        bookId: widget.bookId,
         bookclubId: widget.bookclubId,
+        start: d.start,
+        end: d.end,
+        quote: d.quote,
       );
-      if (m == null || !mounted) return;
-
-      if (m.type == 'sticker') {
-        await _send(override: m); // stickers send straight away
-      } else {
-        setState(() {
-          _pending = m;
-          _error = null;
-        });
-      }
-    } catch (e) {
-      debugPrint('ATTACH ERROR: $e');
-      if (mounted) setState(() => _error = attachErrorMessage(e));
+      _watch();
     }
+    await CommentService.addComment(
+      threadId: _thread!.id,
+      bookId: widget.bookId,
+      body: text,
+      mediaUrl: mediaUrl,
+      mediaType: mediaType,
+      parentId: _replyingTo == null
+          ? null
+          : (_replyingTo!.parentId ?? _replyingTo!.id),
+    );
+    // a sticker goes out at once, while an answer may still be being typed
+    if (mounted && mediaType != 'sticker') setState(() => _replyingTo = null);
   }
 
-  Future<void> _send({PendingMedia? override}) async {
-    final media = override ?? _pending;
-    final text = override != null ? '' : _input.text.trim();
-    if ((text.isEmpty && media == null) || _sending) return;
-
-    setState(() {
-      _sending = true;
-      _error = null;
+  Future<void> _sent() async {
+    await _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
     });
-
-    try {
-      // the thread is only created with the first comment
-      if (_thread == null) {
-        final d = widget.draft!;
-        _thread = await CommentService.createThread(
-          bookId: widget.bookId,
-          bookclubId: widget.bookclubId,
-          start: d.start,
-          end: d.end,
-          quote: d.quote,
-        );
-        _watch();
-      }
-
-      // gallery pictures are uploaded now; the other kinds already have a link
-      String? mediaUrl = media?.url;
-      if (media?.file != null) {
-        mediaUrl = await CommentService.uploadMedia(
-          bookclubId: widget.bookclubId,
-          file: media!.file!,
-          ext: media.ext,
-        );
-      }
-
-      await CommentService.addComment(
-        threadId: _thread!.id,
-        bookId: widget.bookId,
-        body: text,
-        mediaUrl: mediaUrl,
-        mediaType: media?.type,
-        parentId: _replyingTo == null
-            ? null
-            : (_replyingTo!.parentId ?? _replyingTo!.id),
-      );
-
-      if (override == null) _input.clear();
-      if (mounted) {
-        setState(() {
-          _pending = override == null ? null : _pending;
-          _replyingTo = override == null ? null : _replyingTo;
-        });
-      }
-      await _load();
-
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_scroll.hasClients) {
-          _scroll.animateTo(
-            _scroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOut,
-          );
-        }
-      });
-    } catch (e) {
-      debugPrint('COMMENT SEND ERROR: $e');
-      if (mounted) {
-        final msg = e.toString();
-        setState(() => _error = msg.contains('too big')
-            ? 'That file is too big (max 8 MB).'
-            : SafetyService.isBlockedWords(e)
-                ? SafetyService.blockedWordsMessage
-                : 'Could not send. Check your connection.');
-      }
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
   }
 
   Future<void> _toggleLike(ReaderComment c) async {
@@ -306,31 +242,13 @@ class _CommentSheetState extends State<_CommentSheet> {
   }
 
   Future<void> _delete(ReaderComment c) async {
-    final p = widget.palette;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: p.bar,
-        title: Text('Delete comment?',
-            style: GoogleFonts.figtree(color: p.text)),
-        content: Text(
-          c.parentId == null
-              ? 'Replies to it will be deleted too.'
-              : 'This can\'t be undone.',
-          style: GoogleFonts.figtree(color: p.text.withOpacity(0.8)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: GoogleFonts.figtree(color: p.text)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Delete',
-                style: GoogleFonts.figtree(color: p.accent(context))),
-          ),
-        ],
-      ),
+    final ok = await confirmDelete(
+      context,
+      widget.palette,
+      title: 'Delete comment?',
+      message: c.parentId == null
+          ? 'Replies to it will be deleted too.'
+          : 'This can\'t be undone.',
     );
     if (ok != true) return;
 
@@ -363,47 +281,6 @@ class _CommentSheetState extends State<_CommentSheet> {
       _input.selection = TextSelection.collapsed(offset: _input.text.length);
     }
     _focus.requestFocus();
-  }
-
-  void _viewImage(String url) {
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog.fullscreen(
-        backgroundColor: Colors.black,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: InteractiveViewer(
-                minScale: 1,
-                maxScale: 5,
-                child: Center(
-                  child: Image(
-                    image: url.startsWith('http')
-                        ? netImage(url, width: null)
-                        : FileImage(File(url)),
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.broken_image_outlined,
-                      color: Colors.white54,
-                      size: 48,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            SafeArea(
-              child: Align(
-                alignment: Alignment.topRight,
-                child: IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white),
-                  onPressed: () => Navigator.pop(ctx),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   // ----------------------------------------------------------------
@@ -446,7 +323,7 @@ class _CommentSheetState extends State<_CommentSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Comments',
+                          _thread?.chatOnly == true ? 'Chat' : 'Comments',
                           style: GoogleFonts.breeSerif(
                             fontSize: 22,
                             color: p.text,
@@ -474,29 +351,13 @@ class _CommentSheetState extends State<_CommentSheet> {
               ),
             ),
 
-            // the passage this conversation is about
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(20, 4, 20, 10),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: p.accent(context).withOpacity(0.14),
-                borderRadius: BorderRadius.circular(10),
-                border: Border(
-                  left: BorderSide(color: p.accent(context), width: 3),
-                ),
+            // the passage this conversation is about; a chat message has none
+            if (_quote.trim().isNotEmpty)
+              CommentQuote(
+                quote: _quote,
+                palette: p,
+                margin: const EdgeInsets.fromLTRB(20, 4, 20, 10),
               ),
-              child: Text(
-                _quote,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.breeSerif(
-                  fontSize: 14,
-                  height: 1.4,
-                  color: p.text,
-                ),
-              ),
-            ),
             Divider(height: 1, color: p.track),
 
             Expanded(child: _buildList(p)),
@@ -530,7 +391,24 @@ class _CommentSheetState extends State<_CommentSheet> {
                       style: GoogleFonts.figtree(fontSize: 13, color: p.muted),
                     ),
                   )
-              : _buildInput(p, media.padding.bottom),
+              : CommentInput(
+                  palette: p,
+                  bookclubId: widget.bookclubId,
+                  controller: _input,
+                  focus: _focus,
+                  hint: 'Add Comment',
+                  noteIcon: Icons.reply,
+                  note: _replyingTo == null
+                      ? null
+                      : 'Replying to ${_replyingTo!.name}',
+                  onCloseNote: () {
+                    setState(() => _replyingTo = null);
+                    _input.clear();
+                  },
+                  bottomSafe: media.padding.bottom,
+                  onSend: _send,
+                  onSent: _sent,
+                ),
           ],
         ),
       ),
@@ -592,75 +470,6 @@ class _CommentSheetState extends State<_CommentSheet> {
     );
   }
 
-  Widget _mediaView(ReaderPalette p, ReaderComment c) {
-    if (!c.mediaUrl!.startsWith('http')) {
-      final sticker = c.mediaType == 'sticker';
-      return Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: GestureDetector(
-          onTap: sticker ? null : () => _viewImage(c.mediaUrl!),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(sticker ? 0 : 12),
-            child: Image.file(
-              File(c.mediaUrl!),
-              width: sticker ? 120 : 220,
-              fit: sticker ? BoxFit.contain : BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                width: 120,
-                height: 80,
-                color: p.track,
-                child: Icon(Icons.broken_image_outlined, color: p.muted),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    final bool sticker = c.mediaType == 'sticker';
-    final double w = sticker ? 120 : 220;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: GestureDetector(
-        onTap: sticker ? null : () => _viewImage(c.mediaUrl!),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(sticker ? 0 : 12),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: w, maxHeight: 260),
-            child: Image(
-              image: netImage(c.mediaUrl!, width: kCoverWidth),
-              width: w,
-              fit: sticker ? BoxFit.contain : BoxFit.cover,
-              loadingBuilder: (context, child, progress) => progress == null
-                  ? child
-                  : Container(
-                      width: w,
-                      height: 120,
-                      color: p.track.withOpacity(0.5),
-                      child: Center(
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: p.accent(context),
-                          ),
-                        ),
-                      ),
-                    ),
-              errorBuilder: (_, __, ___) => Container(
-                width: w,
-                height: 80,
-                color: p.track,
-                child: Icon(Icons.broken_image_outlined, color: p.muted),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _tile(ReaderPalette p, ReaderComment c, bool isReply) {
     final ImageProvider image = avatarProvider(c.avatar);
     // final String? av = c.avatar;
@@ -704,7 +513,7 @@ class _CommentSheetState extends State<_CommentSheet> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      _ago(c.createdAt),
+                      commentAgo(c.createdAt),
                       style:
                           GoogleFonts.figtree(fontSize: 12, color: p.muted),
                     ),
@@ -721,7 +530,7 @@ class _CommentSheetState extends State<_CommentSheet> {
                     ),
                   ),
                 ],
-                if (c.hasMedia) _mediaView(p, c),
+                if (c.hasMedia) CommentMedia(comment: c, palette: p),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -800,175 +609,5 @@ class _CommentSheetState extends State<_CommentSheet> {
     );
   }
 
-  Widget _pendingPreview(ReaderPalette p) {
-    final m = _pending!;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Stack(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: SizedBox(
-                width: 90,
-                height: 90,
-                child: m.file != null
-                    ? Image.file(m.file!, fit: BoxFit.cover)
-                    : Image.network(
-                        m.url!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: p.track,
-                          child: Icon(Icons.broken_image_outlined,
-                              color: p.muted),
-                        ),
-                      ),
-              ),
-            ),
-            Positioned(
-              top: 3,
-              right: 3,
-              child: GestureDetector(
-                onTap: () => setState(() => _pending = null),
-                child: const CircleAvatar(
-                  radius: 10,
-                  backgroundColor: Colors.black54,
-                  child: Icon(Icons.close, size: 13, color: Colors.white),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
-  Widget _buildInput(ReaderPalette p, double bottomSafe) {
-    return Container(
-      decoration: BoxDecoration(
-        color: p.bar,
-        border: Border(top: BorderSide(color: p.track)),
-      ),
-      padding: EdgeInsets.fromLTRB(14, 8, 14, 10 + bottomSafe),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_replyingTo != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                children: [
-                  Icon(Icons.reply, size: 16, color: p.muted),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Replying to ${_replyingTo!.name}',
-                      style: GoogleFonts.figtree(fontSize: 12, color: p.muted),
-                    ),
-                  ),
-                  InkWell(
-                    onTap: () {
-                      setState(() => _replyingTo = null);
-                      _input.clear();
-                    },
-                    child: Icon(Icons.close, size: 16, color: p.muted),
-                  ),
-                ],
-              ),
-            ),
-          if (_pending != null) _pendingPreview(p),
-          Container(
-            decoration: BoxDecoration(
-              border: Border.all(color: p.track),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            padding: const EdgeInsets.fromLTRB(4, 2, 6, 2),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: IconButton(
-                    icon: Icon(Icons.add_photo_alternate_outlined,
-                        color: p.muted),
-                    onPressed: _sending ? null : _attach,
-                  ),
-                ),
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    focusNode: _focus,
-                    minLines: 1,
-                    maxLines: 4,
-                    maxLength: 500,
-                    buildCounter: (context,
-                        {required currentLength, required isFocused, maxLength}) {
-                      if (currentLength < 450) return null;
-                      final atLimit = currentLength >= (maxLength ?? 500);
-                      return Text(
-                        atLimit
-                            ? 'Limit reached ($currentLength / $maxLength)'
-                            : '$currentLength / $maxLength',
-                        style: GoogleFonts.figtree(
-                          fontSize: 11,
-                          color: atLimit ? p.accent(context) : p.muted,
-                        ),
-                      );
-                    },
-                    textCapitalization: TextCapitalization.sentences,
-                    cursorColor: p.accent(context),
-                    style: GoogleFonts.figtree(fontSize: 14, color: p.text),
-                    decoration: InputDecoration(
-                      hintText: 'Add Comment',
-                      hintStyle:
-                          GoogleFonts.figtree(fontSize: 14, color: p.muted),
-                      border: InputBorder.none,
-                      counterText: '',
-                      contentPadding:
-                          const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: GestureDetector(
-                    onTap: () => _send(),
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: p.accent(context),
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: _sending
-                          ? const Padding(
-                              padding: EdgeInsets.all(9),
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.send_rounded,
-                              color: Colors.white, size: 18),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _ago(DateTime d) {
-    final diff = DateTime.now().difference(d);
-    if (diff.inMinutes < 1) return 'just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    if (diff.inDays < 30) return '${diff.inDays}d ago';
-    if (diff.inDays < 365) return '${diff.inDays ~/ 30} months ago';
-    return '${diff.inDays ~/ 365}y ago';
-  }
 }

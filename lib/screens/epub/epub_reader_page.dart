@@ -28,6 +28,10 @@ import 'reader/widgets/reader_top_bar.dart';
 import 'reader/highlights/note_sheet.dart';
 import 'reader/search/search_page.dart';
 import 'reader/search/search_service.dart';
+import 'reader/chat/chat_button.dart';
+import 'reader/chat/chat_models.dart';
+import 'reader/chat/chat_seen.dart';
+import 'reader/chat/chat_sheet.dart';
 import 'reader/comments/comment_models.dart';
 import 'reader/comments/comment_service.dart';
 import 'reader/comments/comment_sheet.dart';
@@ -164,6 +168,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   ClubPlaces? _places;
   DateTime? _placesAt; // when that was asked
   String? _openThread; // whose comments are on screen now
+  // the same comments as one chat
+  final ValueNotifier<ChatView> _chat = ValueNotifier(const ChatView([], 0));
+  late final ChatSeen _chatSeen = ChatSeen(_bookId);
+  bool _chatOpen = false;
 
   bool get _personal => widget.book.id == null;
 
@@ -204,6 +212,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     _saveProgress();
     _pageController?.dispose();
     _threadReload?.cancel();
+    _chat.dispose();
     CommentService.stopWatching(_commentChannel);
     CommentService.stopWatching(_replyChannel);
     WidgetsBinding.instance.removeObserver(this);
@@ -367,6 +376,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       setState(() =>
           _threads = [...?_savedData?.threads.map(_toCopy)]);
       _threadsLoaded = true;
+      _updateChat();
       _tryOpenPending();
       return;
     }
@@ -376,6 +386,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       if (!mounted) return;
       setState(() => _threads = [...list.map(_toCopy)]);
       _threadsLoaded = true;
+      _updateChat();
       _tryOpenPending();
     } catch (e) {
       debugPrint('COMMENT THREADS ERROR (attempt $attempt): $e');
@@ -428,7 +439,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     // overlapping an existing conversation joins it
     CommentThread? existing;
     for (final t in _threads) {
-      if (t.start < end && t.end > start) {
+      if (!t.chatOnly && t.start < end && t.end > start) {
         existing = t;
         break;
       }
@@ -491,9 +502,85 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     // );
     _openThread = null;
     if (mounted) {
-      _loadThreads(); // refresh icons and counts
       _restartHideTimer();
+      await _loadThreads(); // refresh icons and counts
+      if (!mounted) return;
+      // just read, so the chat button doesn't count them as new
+      await _chatSeen.mark(_threads.where((t) => t.id == thread?.id));
+      if (mounted) setState(() {});
     }
+  }
+
+  // ---- the chat ----
+
+  bool get _hasChat =>
+      !_personal && (_saved || (widget.book.bookclubId ?? '').isNotEmpty);
+
+  /// After the comments changed.
+  Future<void> _updateChat() async {
+    final seen = _visibleThreads
+      ..sort((a, b) =>
+          a.start != b.start ? a.start - b.start : a.id.compareTo(b.id));
+    final shown = {for (final t in seen) t.id};
+    _chat.value = ChatView(
+      seen,
+      _threads.fold(0, (n, t) => shown.contains(t.id) ? n : n + t.count),
+    );
+    if (_saved) return;
+    await _chatSeen.load(seen);
+    await _chatSeen.lower(_threads);
+    await _chatSeen.mark([
+      for (final t in seen)
+        if (_chatOpen ||
+            // I just started it myself
+            (t.createdBy == CommentService.myId && !_chatSeen.knows(t)))
+          t,
+    ]);
+    if (mounted) setState(() {});
+  }
+
+  /// Where a chat message goes that answers nobody: the last paragraph of my
+  /// page. Back on an older page it is still the page I got to, so that it
+  /// can't give anything away; on a page ahead it is that one.
+  ChatSpot _chatSpot() {
+    final page = math.max(_currentPage, _reachedPage);
+    final items = _pages[page].items;
+    final last = items.lastWhere(
+      (i) => !i.heading && i.text.trim().isNotEmpty,
+      orElse: () => items.last,
+    );
+    final end = _pageEnd(page);
+    final start = _map.toClub(last.startChar);
+    return (
+      page: page,
+      start: start,
+      end: math.max(start + 1, _map.toClub(last.startChar + last.text.length)),
+      thread: _threads
+          .where((t) =>
+              t.chatOnly && t.start >= last.startChar && t.start < end)
+          .firstOrNull,
+      ahead: page > _reachedPage,
+    );
+  }
+
+  Future<void> _openChat() async {
+    _hideTimer?.cancel();
+    _chatOpen = true;
+    _updateChat();
+    await showChatSheet(
+      context: context,
+      palette: _settings.palette,
+      bookId: _bookId,
+      bookclubId: widget.book.bookclubId ?? '',
+      view: _chat,
+      pageOf: _pageOf,
+      here: _chatSpot,
+      refresh: _loadThreads,
+      onOpenThread: (t) => _showThread(thread: t),
+      offline: _saved ? _savedData?.comments ?? const {} : null,
+    );
+    _chatOpen = false;
+    if (mounted) _restartHideTimer();
   }
 
   // ---- replies to my comments ----
@@ -612,7 +699,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     final start = _pageStart(page);
     final end = _pageEnd(page);
     final here = _visibleThreads
-        .where((t) => t.end > start && t.start < end && t.count > 0)
+        .where((t) =>
+            !t.chatOnly && t.end > start && t.start < end && t.count > 0)
         .toList()
       ..sort((a, b) => a.start.compareTo(b.start));
     if (here.isEmpty) return null;
@@ -1224,9 +1312,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       for (final r in started)
         if (!r.who.mine) r,
     ];
-    final double bottomBar = friends.isEmpty
-        ? ReaderConfig.bottomBarHeight
-        : ReaderConfig.placesBarHeight;
+    final chat = _hasChat && _settings.comments != CommentView.hide;
+    final double bottomBar =
+        ReaderBottomBar.heightFor(friends: friends.isNotEmpty, chat: chat);
     final looking = _looking && !_scrubbing && _pages.isNotEmpty;
     final String? pillText = looking && !_lookingCard
         ? 'Just looking. Your place: page ${_placePage + 1}'
@@ -1391,6 +1479,13 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                   onScrubEnd: _endScrub,
                   friends: friends,
                   onPlaces: _showPlaces,
+                  chat: chat
+                      ? ChatButton(
+                          palette: p,
+                          unread: _saved ? 0 : _chatSeen.unread(_visibleThreads),
+                          onTap: _openChat,
+                        )
+                      : null,
                 ),
               ),
 
@@ -1498,7 +1593,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                     highlights: _highlights,
                     // threads: _threads,
                     threads: _settings.comments == CommentView.show
-                        ? _visibleThreads
+                        ? [
+                            for (final t in _visibleThreads)
+                              if (!t.chatOnly) t,
+                          ]
                         : const [],
                     onComment: _personal ? null : _commentOnSelection,
                     onTapThread: (t) => _showThread(thread: t),

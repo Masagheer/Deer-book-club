@@ -78,13 +78,30 @@ class CommentService {
 
   // ---- comments ----
 
-  static Future<List<ReaderComment>> loadComments(String threadId) async {
+  static Future<List<ReaderComment>> loadComments(String threadId) async =>
+      [for (final (_, c) in await _comments([threadId])) c];
+
+  /// The comments of several threads at once, by thread.
+  static Future<Map<String, List<ReaderComment>>> loadCommentsOf(
+    List<String> threadIds,
+  ) async {
+    final out = {for (final id in threadIds) id: <ReaderComment>[]};
+    for (final (thread, c) in await _comments(threadIds)) {
+      out[thread]?.add(c);
+    }
+    return out;
+  }
+
+  static Future<List<(String, ReaderComment)>> _comments(
+    List<String> threadIds,
+  ) async {
     final rows = await _db
         .from('comments')
         .select(
-            'id, parent_id, user_id, body, media_url, media_type, created_at, comment_likes(user_id)')
-        .eq('thread_id', threadId)
-        .order('created_at', ascending: true);
+            'id, thread_id, parent_id, user_id, body, media_url, media_type, created_at, comment_likes(user_id)')
+        .inFilter('thread_id', threadIds)
+        // one answer holds 1000 rows at most: then the oldest are left out
+        .order('created_at', ascending: false);
 
     final list = (rows as List)
         .map((r) => Map<String, dynamic>.from(r as Map))
@@ -93,12 +110,14 @@ class CommentService {
     await _ensureProfiles(list.map((m) => m['user_id']).whereType<String>());
 
     final me = myId;
-    return list.map((m) {
+    final comments = list.map((m) {
       final likes = (m['comment_likes'] as List?) ?? const [];
       // null once the person who wrote it has deleted their account
       final uid = m['user_id'] as String?;
       final profile = _profiles[uid];
-      return ReaderComment(
+      return (
+        (m['thread_id'] as String?) ?? '',
+        ReaderComment(
         id: m['id'] as String,
         parentId: m['parent_id'] as String?,
         userId: uid ?? '',
@@ -110,8 +129,10 @@ class CommentService {
         avatar: profile?.avatar,
         likes: likes.length,
         likedByMe: likes.any((l) => (l as Map)['user_id'] == me),
+        ),
       );
     }).toList();
+    return comments..sort((a, b) => a.$2.createdAt.compareTo(b.$2.createdAt));
   }
 
   static Future<void> addComment({

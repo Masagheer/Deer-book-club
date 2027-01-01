@@ -15,6 +15,10 @@ class CommentThread {
     required this.count,
   });
 
+  /// Written in the chat, without choosing a passage. It belongs to the last
+  /// paragraph of the writer's page, but the book itself doesn't show it.
+  bool get chatOnly => quote.trim().isEmpty;
+
   CommentThread withCount(int c) => CommentThread(
         id: id,
         start: start,

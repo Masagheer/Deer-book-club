@@ -17,6 +17,7 @@ class ReaderBottomBar extends StatelessWidget {
   final VoidCallback onScrubEnd;
   final List<PlacedReader> friends; // who have started; empty = reading alone
   final VoidCallback? onPlaces;
+  final Widget? chat; // its button
 
   const ReaderBottomBar({
     super.key,
@@ -28,7 +29,15 @@ class ReaderBottomBar extends StatelessWidget {
     required this.onScrubEnd,
     this.friends = const [],
     this.onPlaces,
+    this.chat,
   });
+
+  static double heightFor({required bool friends, required bool chat}) =>
+      friends
+          ? ReaderConfig.placesBarHeight
+          : chat
+              ? ReaderConfig.chatBarHeight
+              : ReaderConfig.bottomBarHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -78,12 +87,24 @@ class ReaderBottomBar extends StatelessWidget {
           );
     // the slider's line starts this far from the edge of its own box
     const inset = 24.0;
-    final Widget withFriends = Padding(
+    final Widget withClub = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
         children: [
-          Expanded(
-            child: Semantics(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(inset, 10, 16, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Align(alignment: Alignment.centerLeft, child: number),
+                ),
+                if (chat != null) chat!,
+              ],
+            ),
+          ),
+          const Spacer(),
+          if (!alone)
+            Semantics(
               button: true,
               label: 'Where everyone is',
               excludeSemantics: true,
@@ -91,28 +112,14 @@ class ReaderBottomBar extends StatelessWidget {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onPlaces,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: inset),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: number,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    PlacesStrip(
-                      palette: palette,
-                      friends: friends,
-                      totalPages: totalPages,
-                      inset: inset,
-                    ),
-                  ],
+                child: PlacesStrip(
+                  palette: palette,
+                  friends: friends,
+                  totalPages: totalPages,
+                  inset: inset,
                 ),
               ),
             ),
-          ),
           SizedBox(height: 40, child: slider),
         ],
       ),
@@ -132,10 +139,8 @@ class ReaderBottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: alone
-              ? ReaderConfig.bottomBarHeight
-              : ReaderConfig.placesBarHeight,
-          child: alone ? row : withFriends,
+          height: heightFor(friends: !alone, chat: chat != null),
+          child: alone && chat == null ? row : withClub,
         ),
       ),
     );
