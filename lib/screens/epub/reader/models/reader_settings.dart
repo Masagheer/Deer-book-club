@@ -9,6 +9,10 @@ enum ReaderTheme { light, sepia, dark }
 
 enum ReaderAlign { justify, left }
 
+/// How comments show while reading: a line and a bubble by the text, only a
+/// count at the bottom of the page, or nothing.
+enum CommentView { show, hint, hide }
+
 class ReaderFont {
   final String label;
   final String family; // Google Fonts name
@@ -53,6 +57,7 @@ class ReaderSettings {
   final ReaderTheme theme;
   final double brightness; // 0.3..1.0
   final bool nightLight;
+  final CommentView comments;
 
   const ReaderSettings({
     this.fontIndex = 0,
@@ -62,6 +67,7 @@ class ReaderSettings {
     this.theme = ReaderTheme.light,
     this.brightness = 1.0,
     this.nightLight = false,
+    this.comments = CommentView.show,
   });
 
   ReaderSettings copyWith({
@@ -72,6 +78,7 @@ class ReaderSettings {
     ReaderTheme? theme,
     double? brightness,
     bool? nightLight,
+    CommentView? comments,
   }) {
     return ReaderSettings(
       fontIndex: fontIndex ?? this.fontIndex,
@@ -81,6 +88,7 @@ class ReaderSettings {
       theme: theme ?? this.theme,
       brightness: brightness ?? this.brightness,
       nightLight: nightLight ?? this.nightLight,
+      comments: comments ?? this.comments,
     );
   }
 
@@ -182,6 +190,8 @@ class ReaderSettings {
           .values[(p.getInt(_themeKey(dark)) ?? fallback.index).clamp(0, 2)],
       brightness: (p.getDouble('reader_brightness') ?? 1.0).clamp(0.3, 1.0),
       nightLight: p.getBool('reader_night') ?? false,
+      comments: CommentView
+          .values[(p.getInt('reader_comments') ?? 0).clamp(0, 2)],
     );
   }
 
@@ -194,5 +204,6 @@ class ReaderSettings {
     await p.setInt(_themeKey(dark), theme.index);
     await p.setDouble('reader_brightness', brightness);
     await p.setBool('reader_night', nightLight);
+    await p.setInt('reader_comments', comments.index);
   }
 }

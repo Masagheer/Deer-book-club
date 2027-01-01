@@ -13,6 +13,7 @@ class ReaderFooter extends StatelessWidget {
   final int pageIndex;
   final List<ReaderPage> pages;
   final VoidCallback onTap;
+  final Widget? hint; // in the middle: comments on this page
 
   const ReaderFooter({
     super.key,
@@ -21,6 +22,7 @@ class ReaderFooter extends StatelessWidget {
     required this.pageIndex,
     required this.pages,
     required this.onTap,
+    this.hint,
   });
 
   @override
@@ -52,15 +54,23 @@ class ReaderFooter extends StatelessWidget {
       child: SizedBox(
         width: double.infinity, // stays full width even when empty
         height: ReaderConfig.footerHeight,
-        child: mode == FooterMode.hidden
-            ? null
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(leftText, style: style),
-                  Text('$percent%', style: style),
-                ],
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(mode == FooterMode.hidden ? '' : leftText,
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: style),
+            ),
+            if (hint != null)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 200),
+                child: hint,
               ),
+            Expanded(
+              child: Text(mode == FooterMode.hidden ? '' : '$percent%',
+                  textAlign: TextAlign.right, style: style),
+            ),
+          ],
+        ),
       ),
     );
   }

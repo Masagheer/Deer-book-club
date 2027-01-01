@@ -5,11 +5,16 @@ import '../models/reader_settings.dart';
 import '../reader_config.dart';
 
 /// Opens the design popup under the top bar. [onChanged] fires on every
-/// tweak so the page behind it updates live.
+/// tweak so the page behind it updates live. A [club] book has a third tab;
+/// [showMe] is null while it isn't known whether friends see my place, and
+/// [onShowMe] answers whether the change was saved.
 Future<void> showReaderSettings({
   required BuildContext context,
   required ReaderSettings initial,
   required ValueChanged<ReaderSettings> onChanged,
+  bool club = false,
+  bool? showMe,
+  Future<bool> Function(bool on)? onShowMe,
 }) {
   return showGeneralDialog(
     context: context,
@@ -18,7 +23,13 @@ Future<void> showReaderSettings({
     barrierColor: Colors.transparent, // keep the page visible behind it
     transitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (_, __, ___) =>
-        _SettingsPopup(initial: initial, onChanged: onChanged),
+        _SettingsPopup(
+      initial: initial,
+      onChanged: onChanged,
+      club: club,
+      showMe: showMe,
+      onShowMe: onShowMe,
+    ),
     transitionBuilder: (_, anim, __, child) {
       final curved = CurvedAnimation(parent: anim, curve: Curves.easeOut);
       return FadeTransition(
@@ -39,7 +50,17 @@ class _SettingsPopup extends StatefulWidget {
   final ReaderSettings initial;
   final ValueChanged<ReaderSettings> onChanged;
 
-  const _SettingsPopup({required this.initial, required this.onChanged});
+  final bool club;
+  final bool? showMe;
+  final Future<bool> Function(bool on)? onShowMe;
+
+  const _SettingsPopup({
+    required this.initial,
+    required this.onChanged,
+    required this.club,
+    required this.showMe,
+    required this.onShowMe,
+  });
 
   @override
   State<_SettingsPopup> createState() => _SettingsPopupState();
@@ -48,6 +69,8 @@ class _SettingsPopup extends StatefulWidget {
 class _SettingsPopupState extends State<_SettingsPopup> {
   late ReaderSettings _s = widget.initial;
   int _tab = 0;
+  late bool? _showMe = widget.showMe;
+  bool _notSaved = false;
 
   void _update(ReaderSettings next) {
     setState(() => _s = next);
@@ -78,7 +101,13 @@ class _SettingsPopupState extends State<_SettingsPopup> {
               children: [
                 _buildTabs(p),
                 Divider(height: 1, color: p.track),
-                _tab == 0 ? _buildTextTab(p) : _buildLightingTab(p),
+                switch (_tab) {
+                  0 => _buildTextTab(p),
+                  1 => _buildLightingTab(p),
+                  _ => Flexible(
+                      child: SingleChildScrollView(child: _buildClubTab(p)),
+                    ),
+                },
               ],
             ),
           ),
@@ -92,7 +121,7 @@ class _SettingsPopupState extends State<_SettingsPopup> {
   // ----------------------------------------------------------------
 
   Widget _buildTabs(ReaderPalette p) {
-    const names = ['Text', 'Lighting'];
+    final names = ['Text', 'Lighting', if (widget.club) 'Club'];
     return Row(
       children: [
         for (int i = 0; i < names.length; i++)
@@ -420,6 +449,111 @@ class _SettingsPopupState extends State<_SettingsPopup> {
       ),
     );
   }
+
+  // ----------------------------------------------------------------
+  // CLUB TAB
+  // ----------------------------------------------------------------
+
+  Widget _buildClubTab(ReaderPalette p) {
+    final showMe = _showMe;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
+          child: Text(
+            'Comments while I read',
+            style: GoogleFonts.figtree(fontSize: 13, color: p.muted),
+          ),
+        ),
+        for (final (view, name, about) in const [
+          (CommentView.show, 'Show them', 'A line by the text and a bubble to open'),
+          (CommentView.hint, 'Just a hint', 'Only a count at the bottom of the page'),
+          (CommentView.hide, 'Hide them', 'Also hides friends’ pictures and reply notices'),
+        ])
+          _choice(p, view, name, about),
+        const SizedBox(height: 6),
+        if (showMe != null) ...[
+          Divider(height: 1, color: p.track),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _twoLines(
+                    p,
+                    'Show friends where I am',
+                    _notSaved
+                        ? 'Could not save. Check your connection.'
+                        : 'Off hides your picture in the book',
+                  ),
+                ),
+                Switch(
+                  value: showMe,
+                  activeColor: Colors.white,
+                  activeTrackColor: p.accent(context),
+                  onChanged: _setShowMe,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _setShowMe(bool on) async {
+    setState(() {
+      _showMe = on;
+      _notSaved = false;
+    });
+    final saved = await widget.onShowMe?.call(on) ?? false;
+    if (saved || !mounted) return;
+    setState(() {
+      _showMe = !on;
+      _notSaved = true;
+    });
+  }
+
+  Widget _choice(ReaderPalette p, CommentView view, String name, String about) {
+    final selected = _s.comments == view;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      child: InkWell(
+        onTap: () => _update(_s.copyWith(comments: view)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: [
+              Icon(
+                selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                color: selected ? p.accent(context) : p.muted,
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: _twoLines(p, name, about)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _twoLines(ReaderPalette p, String name, String about) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            name,
+            style: GoogleFonts.figtree(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: p.text,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(about, style: GoogleFonts.figtree(fontSize: 12, color: p.muted)),
+        ],
+      );
 
   Widget _themeSquare(ReaderPalette p, ReaderTheme t) {
     final selected = _s.theme == t;

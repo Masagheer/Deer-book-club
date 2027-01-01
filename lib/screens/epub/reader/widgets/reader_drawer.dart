@@ -7,6 +7,7 @@ import '../highlights/highlights.dart';
 import '../highlights/highlights_list.dart';
 import '../models/reader_models.dart';
 import '../models/reader_settings.dart';
+import '../places/places.dart';
 import 'contents_drawer.dart';
 
 class ReaderDrawer extends StatefulWidget {
@@ -20,6 +21,8 @@ class ReaderDrawer extends StatefulWidget {
   final void Function(int page) onOpenPage;
   final void Function(ReaderBookmark) onDeleteBookmark;
   final void Function(ReaderHighlight) onDeleteHighlight;
+  final List<PlacedReader> everyone;
+  final VoidCallback? onPlaces;
 
   const ReaderDrawer({
     super.key,
@@ -33,6 +36,8 @@ class ReaderDrawer extends StatefulWidget {
     required this.onOpenPage,
     required this.onDeleteBookmark,
     required this.onDeleteHighlight,
+    this.everyone = const [],
+    this.onPlaces,
   });
 
   @override
@@ -55,6 +60,8 @@ class _ReaderDrawerState extends State<ReaderDrawer> {
           pages: widget.pages,
           currentPage: widget.currentPage,
           onOpenPage: widget.onOpenPage,
+          everyone: widget.everyone,
+          onPlaces: widget.onPlaces,
         );
         break;
       case 1:

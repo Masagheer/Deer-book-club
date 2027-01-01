@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -66,6 +67,29 @@ void loadReaderFonts() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     GoogleFonts.breeSerif();
+    // The settings show these three, which the app downloads. Tests can't, so
+    // another font stands in for them, saved as if it was downloaded before.
+    usePhoneFolder();
+    final folder = (await getApplicationSupportDirectory()).path;
+    for (final (name, hash) in const [
+      (
+        'Literata',
+        'df89561f5555d0674cee91736ee18d6f85ca50e6a280e53bec37507eae5706da',
+      ),
+      (
+        'Merriweather',
+        'a05a93f3e8c90b815dbecae2f7cc3973dd5100a2494d3f2546cb4d3ef4f94c8a',
+      ),
+      (
+        'Lora',
+        'e9b4141f57f365b3de9be91123b343311c4c292f063635d38b4bce7f6b19c052',
+      ),
+    ]) {
+      File(
+        'assets/fonts/Figtree-Regular.ttf',
+      ).copySync('$folder/${name}_regular_$hash.ttf');
+      GoogleFonts.getFont(name);
+    }
     for (final w in [400, 500, 600, 700]) {
       GoogleFonts.figtree(fontWeight: FontWeight(w));
     }
@@ -79,6 +103,7 @@ void readerTest(
   Future<void> Function(WidgetTester t) body, {
   bool dark = true,
   Size size = const Size(390, 844),
+  void Function()? before, // change what the server answers
 }) => testWidgets(name, (t) async {
   t.view
     ..physicalSize = size * 2
@@ -120,6 +145,7 @@ void readerTest(
       {'id': hana, 'username': 'Hana', 'avatar_url': 'pfp3'},
       {'id': myId, 'username': 'reader', 'avatar_url': 'pfp1'},
     ];
+  before?.call();
   await t.pumpWidget(
     RepaintBoundary(
       child: MaterialApp(
@@ -142,3 +168,49 @@ void readerTest(
   await t.runAsync(Supabase.instance.client.removeAllChannels);
   await t.pump(const Duration(minutes: 1));
 });
+
+/// What the live updates send when a notification is written.
+Future<void> replyArrives(
+  WidgetTester t, {
+  String id = 'n1',
+  String type = 'book_reply',
+  String thread = 't1',
+  String book = bookId,
+  String text = 'I was holding my breath too',
+}) async {
+  final channel = Supabase.instance.client
+      .getChannels()
+      // ignore: invalid_use_of_internal_member
+      .firstWhere((c) => c.topic.contains('book-replies'));
+  channel.trigger('insert', {
+    'data': {
+      'schema': 'public',
+      'table': 'notifications',
+      'commit_timestamp': '2027-01-01T12:00:00Z',
+      'type': 'INSERT',
+      'errors': null,
+      'columns': [
+        for (final c in [
+          'id',
+          'type',
+          'thread_id',
+          'book_id',
+          'comment_id',
+          'sender_id',
+          'comment_text',
+        ])
+          {'name': c, 'type': 'text'},
+      ],
+      'record': {
+        'id': id,
+        'type': type,
+        'thread_id': thread,
+        'book_id': book,
+        'comment_id': 'c12',
+        'sender_id': hana,
+        'comment_text': text,
+      },
+    },
+  });
+  await settle(t, times: 10);
+}

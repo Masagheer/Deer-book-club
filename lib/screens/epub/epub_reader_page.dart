@@ -31,11 +31,14 @@ import 'reader/search/search_service.dart';
 import 'reader/comments/comment_models.dart';
 import 'reader/comments/comment_service.dart';
 import 'reader/comments/comment_sheet.dart';
+import 'reader/comments/page_comments.dart';
 import 'reader/comments/reply_notice.dart';
 import 'reader/copies/epub_check.dart';
 import 'reader/copies/own_copies.dart';
 import 'reader/copies/own_copy_page.dart';
 import 'reader/copies/text_map.dart';
+import 'reader/places/places.dart';
+import 'reader/places/places_sheet.dart';
 import 'reader/progress/progress_service.dart';
 import 'reader/saved/saved_copy_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
@@ -157,6 +160,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   // answers to my comments that came in while reading, shown one at a time
   final List<ReaderReply> _replies = [];
   RealtimeChannel? _replyChannel;
+  // where everyone in the club is
+  ClubPlaces? _places;
+  DateTime? _placesAt; // when that was asked
   String? _openThread; // whose comments are on screen now
 
   bool get _personal => widget.book.id == null;
@@ -186,6 +192,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       _commentChannel =
           CommentService.watchBook(_bookId, _scheduleThreadReload);
       _replyChannel = CommentService.watchReplies(_bookId, _onReply);
+      _loadPlaces();
     }
   }
 
@@ -221,6 +228,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       setState(() => _barsVisible = false);
     } else {
       setState(() => _barsVisible = true);
+      _loadPlaces();
       _restartHideTimer();
     }
   }
@@ -505,6 +513,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   /// The reply to tell about now, if the book is open and its thread is known.
   ({ReaderReply reply, CommentThread thread})? get _replyNotice {
     if (_pages.isEmpty || !_threadsLoaded) return null;
+    if (_settings.comments == CommentView.hide) return null;
     for (final r in _replies) {
       for (final t in _threads) {
         if (t.id == r.threadId && _canSee(t)) return (reply: r, thread: t);
@@ -531,6 +540,99 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     setState(() => _replies.removeWhere((r) => r.threadId == thread.id));
     CommentService.markRepliesRead(seen);
     _showThread(thread: thread, reply: reply);
+  }
+
+  // ---- where everyone is ----
+
+  /// Asks again when the bars come up, but not more than once in 30 seconds.
+  Future<void> _loadPlaces() async {
+    if (_saved || _personal) return;
+    final now = DateTime.now();
+    final last = _placesAt;
+    if (last != null && now.difference(last).inSeconds < 30) return;
+    _placesAt = now;
+    final places = await ClubPlaces.load(_bookId);
+    // offline: keep showing where they were
+    if (mounted && places != null) setState(() => _places = places);
+  }
+
+  Future<bool> _setShowMe(bool on) async {
+    try {
+      await ClubPlaces.setShowMe(widget.book.bookclubId!, on);
+      if (mounted) {
+        setState(() => _places = ClubPlaces(_places!.everyone, on));
+      }
+      return true;
+    } catch (e) {
+      debugPrint('SHOW PLACE ERROR: $e');
+      return false;
+    }
+  }
+
+  /// Everyone on this phone's pages. I am where I really am now.
+  List<PlacedReader> get _everyone {
+    if (_pages.isEmpty) return const [];
+    return [
+      for (final who in _places?.everyone ?? const <ReaderPlace>[])
+        if (who.mine)
+          (who: who, page: _reachedPage, part: _furthest)
+        else
+          (
+            who: who,
+            page: who.finished
+                ? _pages.length - 1
+                : who.progress <= 0
+                    ? null
+                    : _pageAt(_myProgress(who.progress)),
+            part: who.finished ? 1.0 : who.progress,
+          ),
+    ];
+  }
+
+  /// The page that ends at this part of the book.
+  int _pageAt(double part) => Paginator.pageForChar(
+      _pages, math.max(0, (part * _totalChars).round() - 1));
+
+  Future<void> _showPlaces() async {
+    _hideTimer?.cancel();
+    await showPlacesSheet(
+      context: context,
+      palette: _settings.palette,
+      everyone: _everyone,
+      chapterOf: _sectionTitle,
+      showMe: _places?.showMe ?? true,
+    );
+    if (mounted) _restartHideTimer();
+  }
+
+  // ---- "just a hint" ----
+
+  Widget? _commentHint(int page, ReaderPalette p) {
+    if (_settings.comments != CommentView.hint) return null;
+    final start = _pageStart(page);
+    final end = _pageEnd(page);
+    final here = _visibleThreads
+        .where((t) => t.end > start && t.start < end && t.count > 0)
+        .toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
+    if (here.isEmpty) return null;
+    final people = {
+      for (final who in _places?.everyone ?? const <ReaderPlace>[]) who.id: who,
+    };
+    return CommentHint(
+      count: here.fold(0, (sum, t) => sum + t.count),
+      faces: [
+        for (final id in {for (final t in here) t.createdBy})
+          if (people[id] case final who?) who.avatar,
+      ].take(2).toList(),
+      palette: p,
+      onTap: () async {
+        final thread = here.length == 1
+            ? here.single
+            : await pickPageThread(context: context, palette: p, threads: here);
+        if (thread != null && mounted) _showThread(thread: thread);
+      },
+    );
   }
 
   Future<void>? _dayLog;
@@ -828,6 +930,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       context: context,
       initial: _settings,
       onChanged: _applySettings,
+      club: !_personal,
+      showMe: _places?.showMe,
+      onShowMe: _setShowMe,
     );
     if (mounted) _restartHideTimer();
   }
@@ -1072,7 +1177,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   /// The last page that has been read.
   int get _reachedPage => math.max(
         _placePage,
-        Paginator.pageForChar(_pages, (_furthest * _totalChars).round() - 1),
+        _pageAt(_furthest),
       );
 
   /// "I've read up to here": the page they jumped to becomes their place.
@@ -1109,6 +1214,19 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     final bool showBar = _barsVisible || _pages.isEmpty;
     final bool bookmarked = _isPageBookmarked(_currentPage);
     final notice = _replyNotice;
+    // "Hide them" is for reading without the club, so friends go as well
+    final started = [
+      if (_settings.comments != CommentView.hide)
+        for (final r in _everyone)
+          if (r.page != null) r,
+    ];
+    final friends = [
+      for (final r in started)
+        if (!r.who.mine) r,
+    ];
+    final double bottomBar = friends.isEmpty
+        ? ReaderConfig.bottomBarHeight
+        : ReaderConfig.placesBarHeight;
     final looking = _looking && !_scrubbing && _pages.isNotEmpty;
     final String? pillText = looking && !_lookingCard
         ? 'Just looking. Your place: page ${_placePage + 1}'
@@ -1138,6 +1256,11 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                 sectionOf: _sectionTitle,
                 onDeleteBookmark: _deleteBookmark,
                 onDeleteHighlight: _deleteHighlight,
+                everyone: started,
+                onPlaces: () {
+                  Navigator.pop(context);
+                  _showPlaces();
+                },
                 onOpenPage: (page) {
                   Navigator.pop(context);
                   _jumpTo(page);
@@ -1158,7 +1281,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
               Positioned(
                 left: 12,
                 right: 12,
-                bottom: MediaQuery.of(context).padding.bottom + 84,
+                bottom: MediaQuery.of(context).padding.bottom +
+                    (showBar ? bottomBar + 20 : 84),
                 child: Center(
                   child: GestureDetector(
                     onTap: looking
@@ -1208,7 +1332,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                 right: 12,
                 bottom: MediaQuery.of(context).padding.bottom +
                     (showBar
-                        ? ReaderConfig.bottomBarHeight + 12
+                        ? bottomBar + 12
                         : ReaderConfig.footerHeight + 8),
                 child: LookingCard(
                   place: _placePage + 1,
@@ -1265,6 +1389,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                   onScrub: _jumpTo,
                   onScrubStart: _startScrub,
                   onScrubEnd: _endScrub,
+                  friends: friends,
+                  onPlaces: _showPlaces,
                 ),
               ),
 
@@ -1371,7 +1497,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                     settings: _settings,
                     highlights: _highlights,
                     // threads: _threads,
-                    threads: _visibleThreads,
+                    threads: _settings.comments == CommentView.show
+                        ? _visibleThreads
+                        : const [],
                     onComment: _personal ? null : _commentOnSelection,
                     onTapThread: (t) => _showThread(thread: t),
                     searchHit: _searchHit,
@@ -1386,6 +1514,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                       pageIndex: index,
                       pages: _pages,
                       onTap: _cycleFooter,
+                      hint: _commentHint(index, p),
                     ),
                   ),
                 );
