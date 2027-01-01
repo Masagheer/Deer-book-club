@@ -389,6 +389,71 @@ class CommentService {
         .subscribe();
   }
 
+  /// Fires when someone answers a comment of mine in this book. The database
+  /// writes that notification, and already leaves out people I blocked.
+  static RealtimeChannel? watchReplies(
+    String bookId,
+    void Function(ReaderReply) onReply,
+  ) {
+    final me = myId;
+    if (me == null) return null;
+    return _db
+        .channel('book-replies-$bookId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'notifications',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'recipient_id',
+            value: me,
+          ),
+          callback: (change) async {
+            final reply = await replyFrom(change.newRecord, bookId);
+            if (reply != null) onReply(reply);
+          },
+        )
+        .subscribe();
+  }
+
+  /// The reply a notification is about, or null when it is about something
+  /// else or another book.
+  static Future<ReaderReply?> replyFrom(
+    Map<String, dynamic> row,
+    String bookId,
+  ) async {
+    final thread = row['thread_id'] as String?;
+    final comment = row['comment_id'] as String?;
+    if (row['type'] != 'book_reply' ||
+        row['book_id'] != bookId ||
+        thread == null ||
+        comment == null) {
+      return null;
+    }
+    final sender = row['sender_id'] as String?;
+    if (sender != null) await _ensureProfiles([sender]);
+    final profile = _profiles[sender];
+    return ReaderReply(
+      id: row['id'] as String,
+      threadId: thread,
+      commentId: comment,
+      name: profile?.name ?? 'Someone',
+      avatar: profile?.avatar,
+      text: ((row['comment_text'] as String?) ?? '').trim(),
+    );
+  }
+
+  /// Seen in the reader, so it no longer counts as new in Notifications.
+  static Future<void> markRepliesRead(List<String> ids) async {
+    try {
+      await _db
+          .from('notifications')
+          .update({'is_read': true}).inFilter('id', ids);
+    } catch (e) {
+      debugPrint('REPLY READ ERROR: $e');
+    }
+  }
+
   static Future<void> stopWatching(RealtimeChannel? channel) async {
     if (channel != null) await _db.removeChannel(channel);
   }
