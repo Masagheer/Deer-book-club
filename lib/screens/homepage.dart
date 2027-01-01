@@ -8,16 +8,18 @@ import 'package:deer_bookclub_app/services/goodreads/goodreads_import_announcer.
 import 'package:deer_bookclub_app/models/club_draft.dart';
 import 'package:deer_bookclub_app/models/home_club.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/bookclub/discover_bookclubs_page.dart';
-import 'package:deer_bookclub_app/screens/bookclub/bookclubs_page.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/book_completion_service.dart';
 import 'package:deer_bookclub_app/screens/bookclub/completion/past_book_page.dart';
 import 'package:deer_bookclub_app/screens/Onboarding/bookclub/create_club_flow.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/copies/own_copies.dart';
 import 'package:deer_bookclub_app/services/bookclub_service.dart';
 import 'package:deer_bookclub_app/services/my_clubs_service.dart';
-import 'package:deer_bookclub_app/widgets/cards/club_result_card.dart';
-import 'package:deer_bookclub_app/widgets/home/home_club_cards.dart';
+import 'package:deer_bookclub_app/widgets/home/home_book.dart';
+import 'package:deer_bookclub_app/widgets/home/home_club_tabs.dart';
+import 'package:deer_bookclub_app/widgets/home/home_join.dart';
+import 'package:deer_bookclub_app/widgets/home/home_news.dart';
 import 'package:deer_bookclub_app/widgets/home/home_section.dart';
+import 'package:deer_bookclub_app/widgets/home/home_streak.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -37,8 +39,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:deer_bookclub_app/services/network_guard.dart';
 import 'package:deer_bookclub_app/services/phone_paths.dart';
 import 'package:deer_bookclub_app/services/profile_cache_service.dart';
-import 'package:deer_bookclub_app/widgets/cards/streak_card.dart';
-import 'package:deer_bookclub_app/widgets/year_end/year_end_card.dart';
+import 'package:deer_bookclub_app/screens/year_end/year_end_page.dart';
+import 'package:deer_bookclub_app/services/home_news_service.dart';
+import 'package:deer_bookclub_app/services/year_end_service.dart';
 import 'package:deer_bookclub_app/widgets/popups/app_feedback.dart';
 import 'package:deer_bookclub_app/widgets/avatars/user_avatar.dart';
 import 'package:deer_bookclub_app/screens/epub/epub_reader_page.dart';
@@ -71,6 +74,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   MyClubs? _clubs; // null = not loaded yet
   List<ClubPreview>? _suggested; // null = not loaded yet
+  HomeNewsData _news = const HomeNewsData();
+  int _visit = 0; // goes up when I come back to the page
   Map<String, double> _parts = {}; // how far I am in my own books, by path
 
   // Whose library this screen shows. Captured once, so a save that happens
@@ -115,6 +120,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _loadBooks();
     _loadProfile();
     _loadClubs();
+    YearEndService.changes.addListener(_loadNews);
     GoodreadsImportAnnouncer.instance.homeOpened();
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkSafety());
   }
@@ -189,13 +195,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    YearEndService.changes.removeListener(_loadNews);
     _editController.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _loadClubs();
+    if (state != AppLifecycleState.resumed) return;
+    setState(() => _visit++);
+    _loadClubs();
   }
 
   // ---------------------------------------------------------------------------
@@ -212,7 +221,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     await Future.wait([
       MyClubsService.fetch().then((c) {
-        if (mounted) setState(() => _clubs = c);
+        if (!mounted) return null;
+        setState(() => _clubs = c);
+        return _loadNews();
       }).catchError((Object e) {
         debugPrint('HOME CLUBS ERROR: $e'); // offline: keep what's there
       }),
@@ -223,6 +234,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }),
     ]);
   }
+
+  Future<void> _loadNews() async {
+    final clubs = _clubs;
+    if (clubs == null) return;
+    final news = await HomeNewsService.fetch(clubs.clubs);
+    if (mounted) setState(() => _news = news);
+  }
+
+  void _openClubBook(HomeClub club, HomeClubBook item) => item.reading
+      ? _go(EpubReaderPage(book: item.book))
+      : _openFinished(club, item);
 
   /// Opens a page, and shows what changed there after coming back.
   Future<void> _go(Widget page) async {
@@ -235,7 +257,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _loadParts();
     // the reader sends the last progress while it closes
     await Future.delayed(const Duration(milliseconds: 800));
-    if (mounted) await _loadClubs();
+    if (!mounted) return;
+    setState(() => _visit++);
+    await _loadClubs();
   }
 
   Future<void> _openClub(String id) async {
@@ -275,10 +299,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   void _openFound(Book book) {
     final found = _clubBooks[book.id];
-    if (found == null || found.$2.reading) {
+    if (found == null) {
       _go(EpubReaderPage(book: book));
     } else {
-      _openFinished(found.$1, found.$2);
+      _openClubBook(found.$1, found.$2);
     }
   }
 
@@ -604,87 +628,42 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   List<Widget> _sections() {
     final mine = _clubs;
     final clubs = mine?.clubs ?? const <HomeClub>[];
-    final toRead = mine?.toRead ?? const [];
-    final finished = mine?.finished ?? const [];
     final suggested = _suggested;
 
     return [
-      _side(const YearEndCards(padding: EdgeInsets.only(bottom: 14))),
-      _side(const AppFeedbackCard()),
-      _side(const StreakCard()),
-
-      if (toRead.isNotEmpty)
-        HomeSection(
-          title: 'Reading with your bookclubs',
-          child: _side(Column(
-            children: [
-              for (final (i, (club, item)) in toRead.indexed)
-                Padding(
-                  padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
-                  child: ReadingNowCard(
-                    club: club,
-                    item: item,
-                    onRead: () => _go(EpubReaderPage(book: item.book)),
-                    onOpenClub: () => _openClub(club.id),
-                  ),
-                ),
-            ],
-          )),
-        ),
-
       if (!isLoadingBooks)
-        books.isEmpty
-            ? HomeSection(
-                title: 'Your library',
-                child: HomeActionCard(
-                  icon: Icons.upload_file_rounded,
-                  title: 'Add a book of your own',
-                  text: 'EPUB or PDF, just for you.',
-                  onTap: addBook,
-                ),
-              )
-            : HomepageBooks(
-                books: books,
-                parts: _parts,
-                controller: _editController,
-                onBooksChanged: _onBooksChanged,
-                onEditCover: _onEditCover,
-                onDragUpdateGlobal: _handleDragUpdateGlobal,
-                onOpen: (book) => _go(EpubReaderPage(book: book)),
-              ),
-
-      if (clubs.isNotEmpty)
-        HomeSection(
-          title: 'Your bookclubs',
-          action: 'See all',
-          onAction: () => Navigator.pushReplacement(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (_, __, ___) => const BookclubPage(),
-              transitionDuration: Duration.zero,
-              reverseTransitionDuration: Duration.zero,
-            ),
-          ),
-          child: _side(Column(
-            children: [
-              for (final (i, club) in clubs.take(3).indexed)
-                Padding(
-                  padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
-                  child: HomeClubCard(
-                    club: club,
-                    people: mine!.people,
-                    onTap: () => _openClub(club.id),
-                  ),
-                ),
-            ],
-          )),
+        HomepageBooks(
+          books: books,
+          clubBooks: mine?.toRead ?? const [],
+          onOpenClubBook: _openClubBook,
+          onAdd: addBook,
+          parts: _parts,
+          controller: _editController,
+          onBooksChanged: _onBooksChanged,
+          onEditCover: _onEditCover,
+          onDragUpdateGlobal: _handleDragUpdateGlobal,
+          onOpen: (book) => _go(EpubReaderPage(book: book)),
         ),
 
-      if (finished.isNotEmpty)
-        HomeSection(
-          title: 'Finished by your bookclubs',
-          child: FinishedShelf(books: finished, onOpen: _openFinished),
+      const SizedBox(height: 28),
+      _side(HomeStreak(visit: _visit)),
+      _side(const AppFeedbackCard()),
+
+      if (clubs.isNotEmpty) ...[
+        HomeClubTabs(
+          clubs: clubs,
+          people: mine!.people,
+          onOpenClub: (club) => _openClub(club.id),
+          onOpenBook: _openClubBook,
         ),
+        HomeNews(
+          clubs: clubs,
+          data: _news,
+          onOpenRound: (round) => _go(YearEndPage(clubId: round.clubId)),
+          onOpenClub: (club) => _openClub(club.id),
+          onOpenBook: _openClubBook,
+        ),
+      ],
 
       if (suggested != null)
         HomeSection(
@@ -700,22 +679,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       : 'No new public bookclubs right now. They show up here.',
                   onTap: _createClub,
                 )
-              : SizedBox(
-                  height: ClubSpotlightCard.height,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: kHomeSide),
-                    itemCount: suggested.length.clamp(0, 8),
-                    separatorBuilder: (_, __) => const SizedBox(width: 12),
-                    itemBuilder: (_, i) => SizedBox(
-                      width: 164,
-                      child: ClubSpotlightCard(
-                        club: suggested[i],
-                        onTap: () => _openClub(suggested[i].id),
-                      ),
-                    ),
-                  ),
+              : ClubsToJoin(
+                  clubs: suggested.take(8).toList(),
+                  onOpen: (club) => _openClub(club.id),
                 ),
         ),
     ];
@@ -805,8 +771,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 }
 
+/// What I read now: the books of my bookclubs and my own, in one row.
 class HomepageBooks extends StatefulWidget {
   final List<Book> books;
+  final List<(HomeClub, HomeClubBook)> clubBooks;
+  final void Function(HomeClub club, HomeClubBook item) onOpenClubBook;
+  final VoidCallback onAdd;
   final LibraryEditController controller;
   final Future<void> Function(List<Book> updatedBooks) onBooksChanged;
   final void Function(String bookPath) onEditCover;
@@ -817,6 +787,9 @@ class HomepageBooks extends StatefulWidget {
   const HomepageBooks({
     super.key,
     required this.books,
+    required this.clubBooks,
+    required this.onOpenClubBook,
+    required this.onAdd,
     required this.controller,
     required this.onBooksChanged,
     required this.onEditCover,
@@ -836,12 +809,14 @@ class _PendingRemoval {
 }
 
 class _HomepageBooksState extends State<HomepageBooks> {
-  final GlobalKey<AnimatedListState> _listKey = GlobalKey<AnimatedListState>();
+  final GlobalKey<SliverAnimatedListState> _listKey =
+      GlobalKey<SliverAnimatedListState>();
   late List<Book> _currentlyReading;
   List<_PendingRemoval> _pending = [];
   int _snackbarGeneration = 0;
   bool _showAll = false; // also the books after the first few
   static const int _recentLimit = 6;
+  static const _coverWidth = 132.0; // BookThumbnail's own size
 
   @override
   void initState() {
@@ -1099,7 +1074,7 @@ class _HomepageBooksState extends State<HomepageBooks> {
         child: ScaleTransition(
           scale: Tween(begin: 1.0, end: 0.55).animate(curved),
           child: Padding(
-            padding: const EdgeInsets.only(left: 14),
+            padding: const EdgeInsets.only(right: 14),
             child: BookThumbnail(
               bookPath: book.path,
               bookTitle: book.title,
@@ -1118,46 +1093,83 @@ class _HomepageBooksState extends State<HomepageBooks> {
   Widget build(BuildContext context) {
     final rest = _currentlyReading.skip(_recentLimit).toList();
     return HomeSection(
-      title: 'Your library',
+      title: 'Currently reading',
       action: rest.isEmpty
           ? null
           : _showAll
               ? 'Show less'
-              : 'See all ${_currentlyReading.length}',
+              : 'See all',
       onAction: () => setState(() => _showAll = !_showAll),
       child: Column(
         children: [
           // AnimatedList so removing a book slides the rest in to fill the
           // gap instead of just snapping.
           SizedBox(
-            height: 213 + MediaQuery.textScalerOf(context).scale(38),
-            child: AnimatedList(
-              key: _listKey,
+            height: homeRowHeight(context, _coverWidth),
+            child: CustomScrollView(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
-              padding: const EdgeInsets.only(right: kHomeSide),
-              initialItemCount: _currentlyReading.take(_recentLimit).length,
-              itemBuilder: (context, index, animation) {
-                final book = _currentlyReading[index];
-                return FadeTransition(
-                  opacity:
-                      CurvedAnimation(parent: animation, curve: Curves.easeOut),
-                  child: Padding(
-                    padding: EdgeInsets.only(left: index == 0 ? kHomeSide : 14),
-                    child: BookThumbnail(
-                      bookPath: book.path,
-                      bookTitle: book.title,
-                      bookAuthor: book.author,
-                      bookCoverURL: book.coverPath,
-                      progress: widget.parts[book.path],
-                      index: index,
-                      onClick: () => widget.onOpen(book),
-                      onEditCover: widget.onEditCover,
-                      onDragUpdateGlobal: widget.onDragUpdateGlobal,
+              slivers: [
+                const SliverToBoxAdapter(child: SizedBox(width: kHomeSide)),
+                // the books my clubs read now, then my own
+                SliverToBoxAdapter(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (club, item) in widget.clubBooks)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 14),
+                          child: HomeBook(
+                            book: item.book,
+                            width: _coverWidth,
+                            progress: item.mine.value,
+                            showClub: true,
+                            clubImage: club.imageUrl,
+                            onTap: () => widget.controller.isEditMode
+                                ? widget.controller.exitEditMode()
+                                : widget.onOpenClubBook(club, item),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                SliverAnimatedList(
+                  key: _listKey,
+                  initialItemCount:
+                      _currentlyReading.take(_recentLimit).length,
+                  itemBuilder: (context, index, animation) {
+                    final book = _currentlyReading[index];
+                    return FadeTransition(
+                      opacity: CurvedAnimation(
+                          parent: animation, curve: Curves.easeOut),
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 14),
+                        child: BookThumbnail(
+                          bookPath: book.path,
+                          bookTitle: book.title,
+                          bookAuthor: book.author,
+                          bookCoverURL: book.coverPath,
+                          progress: widget.parts[book.path],
+                          index: index,
+                          onClick: () => widget.onOpen(book),
+                          onEditCover: widget.onEditCover,
+                          onDragUpdateGlobal: widget.onDragUpdateGlobal,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                SliverToBoxAdapter(
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: kHomeSide),
+                      child:
+                          AddBookTile(width: _coverWidth, onTap: widget.onAdd),
                     ),
                   ),
-                );
-              },
+                ),
+              ],
             ),
           ),
           if (_showAll)

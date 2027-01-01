@@ -23,7 +23,7 @@ class HomeSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 26),
+        padding: const EdgeInsets.only(top: 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -34,7 +34,7 @@ class HomeSection extends StatelessWidget {
                   Expanded(
                     child: Text(title,
                         style: GoogleFonts.breeSerif(
-                            fontSize: 18, color: context.colors.text)),
+                            fontSize: 21, color: context.colors.text)),
                   ),
                   if (action != null)
                     Semantics(
@@ -62,7 +62,7 @@ class HomeSection extends StatelessWidget {
       );
 }
 
-/// A slim card that suggests one thing to do, such as adding a book.
+/// A plain row that suggests one thing to do, such as adding a book.
 class HomeActionCard extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -85,12 +85,7 @@ class HomeActionCard extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: onTap,
             child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: context.colors.card,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: context.colors.pinkTintBorder),
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 children: [
                   Container(

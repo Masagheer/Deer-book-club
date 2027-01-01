@@ -8,6 +8,7 @@ class StreakWeekRow extends StatelessWidget {
   final String today;
   final double circle;
   final bool animateToday;
+  final Widget? todayCircle; // in place of today's own circle; calmer labels
 
   const StreakWeekRow({
     super.key,
@@ -15,6 +16,7 @@ class StreakWeekRow extends StatelessWidget {
     required this.today,
     this.circle = 34,
     this.animateToday = false,
+    this.todayCircle,
   });
 
   static const _labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -29,6 +31,9 @@ class StreakWeekRow extends StatelessWidget {
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: todayCircle == null
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.end,
       children: [
         for (int i = 0; i < 7; i++)
           _day(context, DateTime(start.year, start.month, start.day + i), i),
@@ -40,6 +45,7 @@ class StreakWeekRow extends StatelessWidget {
     final key = _ymd(d);
     final done = days.contains(key);
     final isToday = key == today;
+    final calm = todayCircle != null;
 
     Widget dot = Container(
       width: circle,
@@ -47,7 +53,11 @@ class StreakWeekRow extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: done ? context.colors.brand : context.colors.card,
-        border: Border.all(color: context.colors.accent, width: isToday && !done ? 2 : 1),
+        border: Border.all(
+            color: !calm || done
+                ? context.colors.accent
+                : context.colors.pinkTintBorder,
+            width: isToday && !done ? 2 : 1),
       ),
       child: done
           ? Icon(Icons.check_rounded, color: Colors.white, size: circle * .55)
@@ -64,7 +74,10 @@ class StreakWeekRow extends StatelessWidget {
       );
     }
 
-    return Column(
+    if (isToday && calm) dot = todayCircle!;
+
+    final label = Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         dot,
         const SizedBox(height: 6),
@@ -72,11 +85,16 @@ class StreakWeekRow extends StatelessWidget {
           _labels[i],
           style: GoogleFonts.figtree(
             fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: isToday ? context.colors.accent : context.colors.text,
+            fontWeight: calm && !isToday ? FontWeight.w500 : FontWeight.w700,
+            color: isToday
+                ? context.colors.accent
+                : calm
+                    ? context.colors.textHint
+                    : context.colors.text,
           ),
         ),
       ],
     );
+    return calm ? SizedBox(width: 38, child: label) : label;
   }
 }

@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:deer_bookclub_app/controllers/library_edit_controller.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/widgets/home/home_book.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class BookThumbnail extends StatefulWidget {
@@ -290,29 +291,13 @@ class _BookThumbnailState extends State<BookThumbnail>
                     // PROGRESS BAR
                     if (widget.progress != null)
                       Positioned(
-                        left: 12,
-                        right: 12,
-                        bottom: 12,
-                        child: Stack(
-                          children: [
-                            Container(
-                              height: 5,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.35),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                            ),
-                            FractionallySizedBox(
-                              widthFactor: widget.progress!,
-                              child: Container(
-                                height: 5,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                              ),
-                            ),
-                          ],
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                              bottom: Radius.circular(12)),
+                          child: CoverProgress(widget.progress!),
                         ),
                       ),
 
@@ -414,35 +399,7 @@ class _BookThumbnailState extends State<BookThumbnail>
                   ],
                 ),
                 const SizedBox(height: 8),
-                SizedBox(
-                  width: _width,
-                  child: Column(
-                    children: [
-                      Text(
-                        widget.bookTitle,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.breeSerif(
-                            fontSize: 13, color: context.colors.text),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        widget.bookAuthor,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.figtree(
-                          fontSize: 11,
-                          color: context.colors.textFaint,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                HomeBookText(widget.bookTitle, widget.bookAuthor),
               ],
             ),
           ),
