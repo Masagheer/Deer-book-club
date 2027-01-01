@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:deer_bookclub_app/main.dart';
 import 'package:deer_bookclub_app/screens/Account/appearance_page.dart';
 import 'package:deer_bookclub_app/screens/epub/reader/models/reader_settings.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
+import 'package:deer_bookclub_app/widgets/empty_state.dart';
 import 'package:deer_bookclub_app/widgets/profile/profile_parts.dart';
 import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 import 'package:deer_bookclub_app/widgets/theme/theme_snap.dart';
@@ -146,6 +149,35 @@ void main() {
     await t.pump();
     expect(
         t.widget<TabBar>(find.byType(TabBar)).labelColor, AppColors.dark.text);
+  });
+
+  testWidgets('an empty page shows the dark picture in dark mode', (t) async {
+    const light = 'assets/empty_states/No_books_empty_crop.png';
+    String shown() => (t.widget<Image>(find.byType(Image)).image as AssetImage)
+        .assetName;
+
+    await t.pumpWidget(_app(const Scaffold(
+        body: EmptyState(message: 'No Books Found', imageURL: light))));
+    expect(shown(), light);
+
+    AppTheme.set(ThemeMode.dark);
+    await t.pump();
+    expect(shown(), 'assets/empty_states/No_books_empty_crop_dark.png');
+  });
+
+  test('every empty page picture has a dark one', () {
+    final used = <String>{
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File && f.path.endsWith('.dart'))
+          for (final m in RegExp(r'assets/empty_states/\w+\.png')
+              .allMatches(f.readAsStringSync()))
+            m[0]!
+    };
+    expect(used, isNotEmpty);
+    for (final path in used) {
+      final dark = EmptyState.darkVersion(path);
+      expect(File(dark).existsSync(), isTrue, reason: 'missing $dark');
+    }
   });
 
   testWidgets('a book opens dark in dark mode, and each mode keeps its own page',

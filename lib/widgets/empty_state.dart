@@ -4,6 +4,9 @@ import 'package:deer_bookclub_app/widgets/theme/app_colors.dart';
 
 class EmptyState extends StatelessWidget{
   final String message;
+
+  /// The light picture. Dark mode shows the one next to it whose name ends in
+  /// `_dark`, so every picture needs both files.
   final String imageURL;
 
   const EmptyState({
@@ -12,12 +15,15 @@ class EmptyState extends StatelessWidget{
     required this.imageURL,
   });
 
+  static String darkVersion(String path) =>
+      path.replaceFirst(RegExp(r'(?=\.png$)'), '_dark');
+
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
         Image.asset(
-          imageURL,
+          context.colors.isDark ? darkVersion(imageURL) : imageURL,
           height: 185,
         ),
 
