@@ -12,6 +12,8 @@ class ReaderConfig {
   static const double leftPad = 26;
   static const double rightPad = 8;
   static const double noteGutter = 18; // room for the little note icons
+  static const double commentBarWidth = 2; // the line beside commented text
+  static const double commentBarGap = 12; // from that line to the text
   static const double topPad = 12;
   static const double footerHeight = 44;
   static const double paraGap = 10;

@@ -57,11 +57,10 @@ class _HighlightableTextState extends State<HighlightableText> {
   List<({CommentThread t, int s, int e})> _threadLocal = [];
   late TextSpan _span;
 
-  // also runs once before the first build
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _renewSpan(); // the comment lines use the app's colour
+  void initState() {
+    super.initState();
+    _renewSpan();
   }
 
   @override
@@ -125,14 +124,9 @@ class _HighlightableTextState extends State<HighlightableText> {
       }
     }
 
-    // cut the text wherever a highlight, comment or search hit starts / ends
+    // cut the text wherever a highlight or search hit starts / ends
     final cuts = <int>{0, text.length};
     for (final item in local) {
-      cuts
-        ..add(item.s)
-        ..add(item.e);
-    }
-    for (final item in tLocal) {
       cuts
         ..add(item.s)
         ..add(item.e);
@@ -158,7 +152,6 @@ class _HighlightableTextState extends State<HighlightableText> {
         }
       }
       final inHit = hitS != null && hitE != null && a >= hitS && b <= hitE;
-      final inThread = tLocal.any((x) => x.s <= a && x.e >= b);
 
       Color? bg;
       TapGestureRecognizer? rec;
@@ -171,20 +164,9 @@ class _HighlightableTextState extends State<HighlightableText> {
       }
       if (inHit) bg = ReaderConfig.searchHit;
 
-      TextStyle? style;
-      if (bg != null || inThread) {
-        style = TextStyle(
-          backgroundColor: bg,
-          decoration: inThread ? TextDecoration.underline : null,
-          decorationStyle: TextDecorationStyle.dotted,
-          decorationColor: widget.palette.accent(context),
-          decorationThickness: 1.6,
-        );
-      }
-
       children.add(TextSpan(
         text: text.substring(a, b),
-        style: style,
+        style: bg == null ? null : TextStyle(backgroundColor: bg),
         recognizer: rec,
       ));
     }
@@ -193,13 +175,15 @@ class _HighlightableTextState extends State<HighlightableText> {
   }
 
   /// Where the margin icons go: level with the last line of their passage.
+  /// And where the lines beside commented passages start and end.
   ({
     List<({double y, ReaderHighlight h})> notes,
     List<({double y, CommentThread t})> chats,
+    List<({double top, double bottom})> bars,
   }) _pins(double width) {
     final withNotes = _local.where((x) => x.h.hasNote).toList();
     if (withNotes.isEmpty && _threadLocal.isEmpty) {
-      return (notes: const [], chats: const []);
+      return (notes: const [], chats: const [], bars: const []);
     }
 
     final painter = TextPainter(
@@ -258,8 +242,34 @@ class _HighlightableTextState extends State<HighlightableText> {
       chats.add((y: y, t: item.t));
     }
 
+    // comments that share a line of text share one bar
+    final spans = <({double top, double bottom})>[];
+    for (final item in _threadLocal) {
+      final boxes = painter.getBoxesForSelection(
+        TextSelection(baseOffset: item.s, extentOffset: item.e),
+      );
+      if (boxes.isEmpty) continue;
+      spans.add((
+        top: boxes.map((b) => b.top).reduce(math.min),
+        bottom: boxes.map((b) => b.bottom).reduce(math.max),
+      ));
+    }
+    spans.sort((a, b) => a.top.compareTo(b.top));
+    final bars = <({double top, double bottom})>[];
+    for (final span in spans) {
+      if (bars.isNotEmpty && span.top < bars.last.bottom) {
+        final last = bars.removeLast();
+        bars.add((
+          top: last.top,
+          bottom: math.max(last.bottom, span.bottom),
+        ));
+      } else {
+        bars.add(span);
+      }
+    }
+
     painter.dispose();
-    return (notes: notes, chats: chats);
+    return (notes: notes, chats: chats, bars: bars);
   }
 
   @override
@@ -286,6 +296,24 @@ class _HighlightableTextState extends State<HighlightableText> {
                 contextMenuBuilder: _buildMenu,
               ),
             ),
+
+            // a thin line in the left margin, beside commented passages
+            for (final bar in pins.bars)
+              Positioned(
+                left: -ReaderConfig.commentBarGap,
+                top: bar.top,
+                width: ReaderConfig.commentBarWidth,
+                height: bar.bottom - bar.top,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    key: const ValueKey('comment-bar'),
+                    decoration: BoxDecoration(
+                      color: widget.palette.accent(context).withOpacity(0.6),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
 
             // note icons, in the margin to the right of the text
             for (final pin in pins.notes)
