@@ -51,6 +51,7 @@ import 'package:deer_bookclub_app/widgets/year_end/year_end_card.dart';
 import 'package:deer_bookclub_app/models/book_progress.dart';
 import 'package:deer_bookclub_app/models/club_member.dart';
 import 'package:deer_bookclub_app/services/bookclub_book_service.dart';
+import 'package:deer_bookclub_app/widgets/club_page/audiobook_sheet.dart';
 import 'package:deer_bookclub_app/widgets/club_page/club_book_editor.dart';
 import 'package:deer_bookclub_app/widgets/settings/settings_form_page.dart'
     show showDiscardSheet;
@@ -949,6 +950,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
         chapterCount: data['chapter_count'] as int?,
         pageCount: data['page_count'] as int?,
         startedAt: data['created_at'] as String?,
+        audiobookUrl: data['audiobook_url'] as String?,
       );
 
       String? localCoverPath;
@@ -974,6 +976,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
         chapterCount: book.chapterCount,
         pageCount: book.pageCount,
         startedAt: book.startedAt,
+        audiobookUrl: book.audiobookUrl,
       );
 
       await _localStorage.saveCurrentBook(
@@ -1349,6 +1352,28 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
     }
   }
 
+  /// The website with the audiobook. Saved at once, apart from the title.
+  Future<void> _changeAudiobook(Book book) async {
+    final saved = await showAudiobookSheet(
+      context,
+      book: book,
+      onSave: (url) async {
+        try {
+          await BookclubBookService().setAudiobook(book.id!, url);
+          return true;
+        } catch (e) {
+          debugPrint('AUDIOBOOK LINK ERROR: $e');
+          return false;
+        }
+      },
+    );
+    if (!saved) return;
+    await loadCurrentBook();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Saved.')));
+  }
+
   Future<bool> _saveBook(Book book, String title, File? cover) async {
     if (!await _online()) return false;
     try {
@@ -1569,6 +1594,7 @@ class _BookclubDetailsState extends State<BookclubDetailsPage>
                   _ => null,
                 },
                 onSource: () => _changeSource(book, _access!),
+                onAudiobook: () => _changeAudiobook(book),
                 onSave: (title, cover) => _saveBook(book, title, cover),
                 onCancel: _closeEditor,
                 onChanged: (changed) => _bookEdits = changed,
