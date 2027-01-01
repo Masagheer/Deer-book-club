@@ -14,6 +14,9 @@ import '../comments/comment_models.dart';
 import '../comments/comment_parts.dart';
 import '../comments/comment_service.dart';
 import '../models/reader_settings.dart';
+import '../places/places_strip.dart';
+import '../widgets/drop_notice.dart';
+import 'chapter_joins.dart';
 import 'chat_models.dart';
 
 /// The club's comments on this book as one chat, in the order of the book and
@@ -28,6 +31,9 @@ Future<void> showChatSheet({
   required ChatSpot Function() here,
   required Future<void> Function() refresh, // brings a newer [view]
   required Future<void> Function(CommentThread) onOpenThread,
+  String Function(CommentThread)? chapterOf, // "Chapter 13", after its end
+  Future<void> Function(CommentThread)? onOpenChapter,
+  ChapterChat? chapter,
   Map<String, List<ReaderComment>>? offline, // of a saved copy: read-only
 }) {
   // the sheet itself isn't told about the clock and the camera at the top
@@ -45,6 +51,9 @@ Future<void> showChatSheet({
       here: here,
       refresh: refresh,
       onOpenThread: onOpenThread,
+      chapterOf: chapterOf,
+      onOpenChapter: onOpenChapter,
+      chapter: chapter,
       offline: offline,
       top: top,
     ),
@@ -60,6 +69,9 @@ class _ChatSheet extends StatefulWidget {
   final ChatSpot Function() here;
   final Future<void> Function() refresh;
   final Future<void> Function(CommentThread) onOpenThread;
+  final String Function(CommentThread)? chapterOf;
+  final Future<void> Function(CommentThread)? onOpenChapter;
+  final ChapterChat? chapter;
   final Map<String, List<ReaderComment>>? offline;
   final double top;
 
@@ -72,6 +84,9 @@ class _ChatSheet extends StatefulWidget {
     required this.here,
     required this.refresh,
     required this.onOpenThread,
+    required this.chapterOf,
+    required this.onOpenChapter,
+    required this.chapter,
     required this.offline,
     required this.top,
   });
@@ -99,6 +114,11 @@ class _ChatSheetState extends State<_ChatSheet> {
   ({CommentThread thread, ReaderComment to})? _answering;
   String? _sentIn; // the thread I just wrote in
 
+  // in a chapter's chat
+  bool _earlier = false; // also show what was said during the chapter
+  bool _down = false; // far enough up for the button back to the latest
+  ChapterJoin? _arrived;
+
   bool get _readOnly => widget.offline != null;
 
   @override
@@ -106,16 +126,56 @@ class _ChatSheetState extends State<_ChatSheet> {
     super.initState();
     widget.view.addListener(_load);
     _scroll.addListener(_onScroll);
+    widget.chapter?.joins.addListener(_redraw);
+    widget.chapter?.arrived.addListener(_onArrival);
     _load();
   }
 
   @override
   void dispose() {
     widget.view.removeListener(_load);
+    widget.chapter?.joins.removeListener(_redraw);
+    widget.chapter?.arrived.removeListener(_onArrival);
     _input.dispose();
     _focus.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  // ---- a chapter's chat ----
+
+  void _redraw() => setState(() {});
+
+  void _onArrival() {
+    final who = widget.chapter!.arrived.value;
+    if (who != null && widget.chapter!.isHere(who)) {
+      setState(() => _arrived = who);
+    }
+  }
+
+  List<ChapterJoin> get _joins => [
+    for (final j in widget.chapter?.joins.value ?? const <ChapterJoin>[])
+      if (widget.chapter!.isHere(j)) j,
+  ];
+
+  /// Something was said during the chapter, and it isn't shown yet.
+  bool get _hidesEarlier =>
+      widget.chapter != null &&
+      !_earlier &&
+      widget.view.value.threads.any((t) => !t.afterChapter && t.count > 0);
+
+  void _showEarlier() {
+    if (!_hidesEarlier) return;
+    setState(() => _earlier = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final at = _scroll.position;
+      _scroll.animateTo(
+        math.min(at.pixels + at.viewportDimension * 0.7, at.maxScrollExtent),
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   // ---- loading ----
@@ -134,6 +194,8 @@ class _ChatSheetState extends State<_ChatSheet> {
 
   void _onScroll() {
     final at = _scroll.position;
+    final down = widget.chapter != null && at.pixels > 240;
+    if (down != _down) setState(() => _down = down);
     if (_running != null || !_hasMore || at.pixels < at.maxScrollExtent - 400)
       return;
     _limit += _step;
@@ -359,6 +421,7 @@ class _ChatSheetState extends State<_ChatSheet> {
   Widget build(BuildContext context) {
     final p = widget.palette;
     final media = MediaQuery.of(context);
+    final chapter = widget.chapter;
     return Padding(
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: Container(
@@ -386,11 +449,34 @@ class _ChatSheetState extends State<_ChatSheet> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Chat',
-                      style: GoogleFonts.breeSerif(fontSize: 22, color: p.text),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          chapter == null ? 'Chat' : '${chapter.heading} chat',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.breeSerif(
+                            fontSize: 22,
+                            height: 1.2,
+                            color: p.text,
+                          ),
+                        ),
+                        if (chapter != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2, bottom: 4),
+                            child: Text(
+                              'Everyone here has finished it',
+                              style: GoogleFonts.figtree(
+                                fontSize: 13,
+                                color: p.muted,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
+                  if (chapter != null) _faces(p),
                   IconButton(
                     tooltip: 'Close',
                     icon: Icon(Icons.close, color: p.muted),
@@ -400,7 +486,7 @@ class _ChatSheetState extends State<_ChatSheet> {
               ),
             ),
             Divider(height: 1, color: p.track),
-            Expanded(child: _list(p)),
+            Expanded(child: chapter == null ? _list(p) : _chapterList(p)),
             if (_readOnly)
               Container(
                 width: double.infinity,
@@ -425,7 +511,9 @@ class _ChatSheetState extends State<_ChatSheet> {
                 bookclubId: widget.bookclubId,
                 controller: _input,
                 focus: _focus,
-                hint: 'Say something',
+                hint: chapter == null
+                    ? 'Say something'
+                    : 'Talk about ${chapter.name}',
                 note: _note,
                 onCloseNote: _answering == null
                     ? null
@@ -438,6 +526,177 @@ class _ChatSheetState extends State<_ChatSheet> {
         ),
       ),
     );
+  }
+
+  Widget _faces(ReaderPalette p) {
+    final here = _joins;
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final j in here.skip(math.max(0, here.length - 4)))
+            Align(
+              widthFactor: 0.75,
+              child: PlaceFace(avatar: j.avatar, size: 30, edge: p.bar),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The list, and what floats over it.
+  Widget _chapterList(ReaderPalette p) {
+    final accent = p.accent(context);
+    final arrived = _arrived;
+    final back = Color.alphaBlend(p.text.withOpacity(0.12), p.bar);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: NotificationListener<OverscrollNotification>(
+            onNotification: (n) {
+              if (n.overscroll > 0) _showEarlier(); // pulled past the top
+              return false;
+            },
+            child: _list(p),
+          ),
+        ),
+        if (!_loading && _hidesEarlier)
+          Positioned(
+            top: 8,
+            left: 20,
+            right: 20,
+            child: Center(
+              child: Material(
+                color: back,
+                elevation: 4,
+                shape: StadiumBorder(side: BorderSide(color: p.track)),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: _showEarlier,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.arrow_upward, size: 17, color: accent),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'Everything said in this chapter',
+                            style: GoogleFonts.figtree(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: p.text,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (_down)
+          Positioned(
+            right: 20,
+            bottom: 14,
+            child: Material(
+              color: back,
+              elevation: 4,
+              shape: CircleBorder(side: BorderSide(color: p.track)),
+              child: IconButton(
+                tooltip: 'Back to the latest',
+                icon: Icon(Icons.arrow_downward, size: 20, color: accent),
+                onPressed: () => _scroll.animateTo(
+                  0,
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.easeOutCubic,
+                ),
+              ),
+            ),
+          ),
+        if (arrived != null)
+          Positioned(
+            top: 0,
+            left: 12,
+            right: 12,
+            child: DropNotice(
+              key: ValueKey('${arrived.userId} ${arrived.at}'),
+              avatar: arrived.avatar,
+              title: '${arrived.name} finished ${widget.chapter!.name}',
+              text: '${arrived.name} is in the chat now',
+              palette: p,
+              onGone: () => setState(() => _arrived = null),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _finishedLine(ReaderPalette p, String heading) {
+    final accent = p.accent(context);
+    final line = Expanded(child: Divider(height: 1, color: accent));
+    return Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 12),
+      child: Row(
+        children: [
+          line,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                '$heading finished',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.figtree(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: accent,
+                ),
+              ),
+            ),
+          ),
+          line,
+        ],
+      ),
+    );
+  }
+
+  Widget _joinLine(ReaderPalette p, ChapterJoin j) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(
+      j.mine ? 'You joined' : '${j.name} finished the chapter and joined',
+      textAlign: TextAlign.center,
+      style: GoogleFonts.figtree(fontSize: 13, color: p.muted),
+    ),
+  );
+
+  /// From the bottom up: what was said after the chapter, and who came when.
+  List<Widget Function()> _talk(ReaderPalette p) {
+    final rows = <({DateTime at, Widget Function() row})>[
+      for (final j in _joins) (at: j.joinedAt, row: () => _joinLine(p, j)),
+    ];
+    for (final t in _shown.where((t) => t.afterChapter)) {
+      final messages = _messages[t.id] ?? const <ReaderComment>[];
+      for (final c in messages) {
+        final last = t.id == _sentIn && identical(c, messages.last);
+        rows.add((
+          at: c.createdAt,
+          row: () => _message(p, t, c, key: last ? _mine : null),
+        ));
+      }
+    }
+    rows.sort((a, b) => b.at.compareTo(a.at));
+    return [
+      for (final r in rows) r.row,
+      () => _finishedLine(p, widget.chapter!.heading),
+      if (_hidesEarlier) () => const SizedBox(height: 48), // under its button
+    ];
   }
 
   Widget _list(ReaderPalette p) {
@@ -463,15 +722,33 @@ class _ChatSheetState extends State<_ChatSheet> {
 
     // from the bottom up, as the list is drawn
     final rows = <Widget Function()>[if (ahead > 0) () => _spoilers(p, ahead)];
-    var any = false;
-    for (var i = _shown.length - 1; i >= 0; i--) {
+    final chapter = widget.chapter;
+    if (chapter != null) rows.addAll(_talk(p));
+    final hidden = _hidesEarlier;
+    var any = chapter != null;
+    for (var i = _shown.length - 1; i >= 0 && !hidden; i--) {
       final t = _shown[i];
+      if (chapter != null && t.afterChapter) continue;
       final messages = _messages[t.id] ?? const <ReaderComment>[];
       if (messages.isEmpty) continue;
       any = true;
       for (final c in messages.reversed) {
         final last = t.id == _sentIn && identical(c, messages.last);
         rows.add(() => _message(p, t, c, key: last ? _mine : null));
+      }
+      if (t.afterChapter) {
+        rows.add(
+          () => Semantics(
+            button: true,
+            hint: 'Opens the chapter\'s chat',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => widget.onOpenChapter?.call(t),
+              child: _finishedLine(p, widget.chapterOf?.call(t) ?? 'Chapter'),
+            ),
+          ),
+        );
+        continue;
       }
       if (!t.chatOnly) {
         rows.add(
@@ -512,7 +789,7 @@ class _ChatSheetState extends State<_ChatSheet> {
       }
     }
     if (!any) return _empty(p, ahead);
-    if (_hasMore) {
+    if (_hasMore && !hidden) {
       rows.add(
         () => Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -536,6 +813,12 @@ class _ChatSheetState extends State<_ChatSheet> {
         controller: _scroll,
         reverse: true,
         shrinkWrap: true,
+        // pulling a short one down still asks for what was said before
+        physics: chapter == null
+            ? null
+            : const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
         itemCount: rows.length,
         itemBuilder: (_, i) => rows[i](),

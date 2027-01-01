@@ -27,7 +27,8 @@ class ReaderPageItem {
 class ReaderPage {
   final int chapterIndex;
   final List<ReaderPageItem> items;
-  ReaderPage(this.chapterIndex, this.items);
+  final double height; // of the text as measured, to know what is left under it
+  ReaderPage(this.chapterIndex, this.items, {this.height = double.infinity});
 
   int get startChar => items.first.startChar;
 }

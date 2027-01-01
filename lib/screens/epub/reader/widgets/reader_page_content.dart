@@ -23,6 +23,7 @@ class ReaderPageContent extends StatelessWidget {
   final VoidCallback onTap;
   final ValueChanged<bool> onSelectionActive;
   final Widget footer;
+  final Widget? ending; // fills what the text leaves free
 
   const ReaderPageContent({
     super.key,
@@ -39,6 +40,7 @@ class ReaderPageContent extends StatelessWidget {
     required this.onTap,
     required this.onSelectionActive,
     required this.footer,
+    this.ending,
   });
 
   @override
@@ -70,7 +72,7 @@ class ReaderPageContent extends StatelessWidget {
                 builder: (context, box) {
                   // if a page is ever too tall, shrink it a little
                   // instead of cutting text off
-                  return FittedBox(
+                  final text = FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.topLeft,
                     child: SizedBox(
@@ -98,6 +100,17 @@ class ReaderPageContent extends StatelessWidget {
                         ],
                       ),
                     ),
+                  );
+                  if (ending == null) return text;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: box.maxHeight),
+                        child: text,
+                      ),
+                      Expanded(child: ending!),
+                    ],
                   );
                 },
               ),

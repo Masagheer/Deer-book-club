@@ -5,6 +5,7 @@ class CommentThread {
   final String quote;
   final String createdBy;
   final int count; // comments + replies
+  final bool afterChapter; // the chat for who finished the chapter it ends
 
   const CommentThread({
     required this.id,
@@ -13,7 +14,12 @@ class CommentThread {
     required this.quote,
     required this.createdBy,
     required this.count,
+    this.afterChapter = false,
   });
+
+  /// How that chat is saved: no passage, and no length.
+  static bool endsChapter(int start, int end, String quote) =>
+      start == end && quote.trim().isEmpty;
 
   /// Written in the chat, without choosing a passage. It belongs to the last
   /// paragraph of the writer's page, but the book itself doesn't show it.
@@ -26,6 +32,7 @@ class CommentThread {
         quote: quote,
         createdBy: createdBy,
         count: c,
+        afterChapter: afterChapter,
       );
 }
 

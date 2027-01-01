@@ -40,6 +40,11 @@ class CommentService {
         quote: (m['quote'] as String?) ?? '',
         createdBy: (m['created_by'] as String?) ?? '',
         count: count,
+        afterChapter: CommentThread.endsChapter(
+          m['start_char'] as int,
+          m['end_char'] as int,
+          (m['quote'] as String?) ?? '',
+        ),
       );
     }).toList();
   }
@@ -73,6 +78,7 @@ class CommentService {
       quote: (row['quote'] as String?) ?? '',
       createdBy: (row['created_by'] as String?) ?? '',
       count: 0,
+      afterChapter: CommentThread.endsChapter(start, end, quote),
     );
   }
 
@@ -334,6 +340,13 @@ class CommentService {
   // }
 
   // ---- profiles (names + pictures) ----
+
+  static Future<Map<String, ({String name, String? avatar})>> people(
+    Iterable<String> ids,
+  ) async {
+    await _ensureProfiles(ids);
+    return _profiles;
+  }
 
   static Future<void> _ensureProfiles(Iterable<String> ids) async {
     final missing =

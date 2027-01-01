@@ -28,6 +28,9 @@ import 'reader/widgets/reader_top_bar.dart';
 import 'reader/highlights/note_sheet.dart';
 import 'reader/search/search_page.dart';
 import 'reader/search/search_service.dart';
+import 'reader/chat/book_sections.dart';
+import 'reader/chat/chapter_end.dart';
+import 'reader/chat/chapter_joins.dart';
 import 'reader/chat/chat_button.dart';
 import 'reader/chat/chat_models.dart';
 import 'reader/chat/chat_seen.dart';
@@ -89,6 +92,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       quote: t.quote,
       createdBy: t.createdBy,
       count: t.count,
+      afterChapter: t.afterChapter,
     );
   }
 
@@ -171,7 +175,16 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   // the same comments as one chat
   final ValueNotifier<ChatView> _chat = ValueNotifier(const ChatView([], 0));
   late final ChatSeen _chatSeen = ChatSeen(_bookId);
-  bool _chatOpen = false;
+  // the conversations on screen in a chat, so that they don't count as new
+  bool Function(CommentThread)? _inChat;
+  // the chats after each chapter
+  List<BookSection> _sections = [];
+  final ValueNotifier<ChatView> _chapterChat =
+      ValueNotifier(const ChatView([], 0));
+  BookSection? _chapterOpen;
+  final ValueNotifier<List<ChapterJoin>> _joins = ValueNotifier(const []);
+  final ValueNotifier<ChapterJoin?> _arrived = ValueNotifier(null);
+  RealtimeChannel? _joinChannel;
 
   bool get _personal => widget.book.id == null;
 
@@ -201,6 +214,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
           CommentService.watchBook(_bookId, _scheduleThreadReload);
       _replyChannel = CommentService.watchReplies(_bookId, _onReply);
       _loadPlaces();
+      _joinChannel = ChapterJoin.watch(_bookId, _onJoin);
+      _loadJoins();
     }
   }
 
@@ -213,6 +228,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     _pageController?.dispose();
     _threadReload?.cancel();
     _chat.dispose();
+    _chapterChat.dispose();
+    _joins.dispose();
+    _arrived.dispose();
+    CommentService.stopWatching(_joinChannel);
     CommentService.stopWatching(_commentChannel);
     CommentService.stopWatching(_replyChannel);
     WidgetsBinding.instance.removeObserver(this);
@@ -522,6 +541,13 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       ..sort((a, b) =>
           a.start != b.start ? a.start - b.start : a.id.compareTo(b.id));
     final shown = {for (final t in seen) t.id};
+    final open = _chapterOpen;
+    if (open != null) {
+      _chapterChat.value = ChatView([
+        for (final t in seen)
+          if (_isIn(open, t)) t,
+      ], 0);
+    }
     _chat.value = ChatView(
       seen,
       _threads.fold(0, (n, t) => shown.contains(t.id) ? n : n + t.count),
@@ -531,7 +557,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     await _chatSeen.lower(_threads);
     await _chatSeen.mark([
       for (final t in seen)
-        if (_chatOpen ||
+        if (_inChat?.call(t) == true ||
             // I just started it myself
             (t.createdBy == CommentService.myId && !_chatSeen.knows(t)))
           t,
@@ -557,7 +583,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       end: math.max(start + 1, _map.toClub(last.startChar + last.text.length)),
       thread: _threads
           .where((t) =>
-              t.chatOnly && t.start >= last.startChar && t.start < end)
+              t.chatOnly &&
+              !t.afterChapter &&
+              t.start >= last.startChar &&
+              t.start < end)
           .firstOrNull,
       ahead: page > _reachedPage,
     );
@@ -565,7 +594,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
   Future<void> _openChat() async {
     _hideTimer?.cancel();
-    _chatOpen = true;
+    _inChat = (_) => true;
     _updateChat();
     await showChatSheet(
       context: context,
@@ -577,10 +606,178 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       here: _chatSpot,
       refresh: _loadThreads,
       onOpenThread: (t) => _showThread(thread: t),
+      chapterOf: (t) => _chapterEndingAt(t.start)?.heading ?? 'Chapter',
+      onOpenChapter: (t) async {
+        final s = _chapterEndingAt(t.start);
+        if (s != null) await _openChapter(s);
+      },
       offline: _saved ? _savedData?.comments ?? const {} : null,
     );
-    _chatOpen = false;
+    _inChat = null;
     if (mounted) _restartHideTimer();
+  }
+
+  // ---- the chat after a chapter ----
+
+  Future<void> _loadJoins() async {
+    final joins = await ChapterJoin.load(_bookId);
+    if (mounted && joins != null) setState(() => _joins.value = joins);
+  }
+
+  void _onJoin(ChapterJoin join) {
+    if (!mounted) return;
+    setState(() => _joins.value = [
+          for (final j in _joins.value)
+            if (j.userId != join.userId || j.at != join.at) j,
+          join,
+        ]);
+    _arrived.value = join;
+  }
+
+  /// The chapter that ends at [at] in this copy. Another copy of the book can
+  /// put that a few characters away.
+  BookSection? _chapterEndingAt(int at) {
+    BookSection? best;
+    for (final s in _sections) {
+      if (best == null || (s.end - 1 - at).abs() < (best.end - 1 - at).abs()) {
+        best = s;
+      }
+    }
+    return best;
+  }
+
+  bool _isIn(BookSection s, CommentThread t) => t.afterChapter
+      ? identical(_chapterEndingAt(t.start), s)
+      : t.start >= s.start && t.start < s.end;
+
+  bool _joined(BookSection s, ChapterJoin j) =>
+      identical(_chapterEndingAt(_map.toCopy(j.at)), s);
+
+  Future<void> _openChapter(BookSection s) async {
+    _hideTimer?.cancel();
+    final before = _inChat;
+    final at = _map.toClub(s.end - 1);
+    _chapterOpen = s;
+    _inChat = (t) => _isIn(s, t);
+    _updateChat();
+    // who doesn't show friends where they are isn't announced either
+    if (!_saved && (_places?.showMe ?? true)) {
+      final joined =
+          _joins.value.any((j) => j.mine && _joined(s, j));
+      if (!joined) ChapterJoin.add(_bookId, at).then((_) => _loadJoins());
+    }
+    await showChatSheet(
+      context: context,
+      palette: _settings.palette,
+      bookId: _bookId,
+      bookclubId: widget.book.bookclubId ?? '',
+      view: _chapterChat,
+      pageOf: _pageOf,
+      here: () => (
+        page: Paginator.pageForChar(_pages, s.end - 1),
+        start: at,
+        end: at, // no length: see CommentThread.endsChapter
+        thread: _threads
+            .where((t) => t.afterChapter && _isIn(s, t))
+            .firstOrNull,
+        ahead: false,
+      ),
+      refresh: _loadThreads,
+      onOpenThread: (t) => _showThread(thread: t),
+      chapter: ChapterChat(
+        name: s.name,
+        heading: s.heading,
+        joins: _joins,
+        arrived: _arrived,
+        isHere: (j) => _joined(s, j),
+      ),
+      offline: _saved ? _savedData?.comments ?? const {} : null,
+    );
+    _chapterOpen = null;
+    _inChat = before;
+    if (mounted) _restartHideTimer();
+  }
+
+  /// The chapter that [page] is the last page of, once I've read that far.
+  BookSection? _finishedOn(int page) {
+    if (!_hasChat || _settings.comments == CommentView.hide || _looking) {
+      return null;
+    }
+    // the next page too, so that it is there while the page turns
+    if (page > _reachedPage + 1) return null;
+    for (final s in _sections) {
+      if (Paginator.pageForChar(_pages, s.end - 1) != page) continue;
+      final talked = _threads.any((t) => t.afterChapter && _isIn(s, t));
+      return _saved && !talked ? null : s;
+    }
+    return null;
+  }
+
+  /// Empty space under the text of a chapter's last page.
+  double _roomOn(int page, BookSection s) {
+    final size = _pagedSize;
+    // the next chapter starts on the same page
+    if (size == null || _pageEnd(page) < s.end) return 0;
+    if (!s.last && _pageStart(page + 1) != s.end) return 0;
+    return size.height -
+        ReaderConfig.topPad -
+        ReaderConfig.footerHeight -
+        _pages[page].height;
+  }
+
+  ChapterEnd _chapterEnd(int page, BookSection s) {
+    final here = [
+      for (final j in _joins.value)
+        if (_joined(s, j)) j,
+    ];
+    final others = [
+      for (final j in here)
+        if (!j.mine) j,
+    ];
+    final names = [for (final j in others) j.name];
+    final who = switch (names.length) {
+      0 => null,
+      1 => names[0],
+      2 => '${names[0]} and ${names[1]}',
+      _ => '${names[0]}, ${names[1]} and ${names.length - 2} more',
+    };
+    final talked =
+        _threads.any((t) => t.afterChapter && t.count > 0 && _isIn(s, t));
+    final verb = names.length == 1 ? 'is' : 'are';
+
+    // the friend who is closest to finishing it too
+    final first = Paginator.pageForChar(_pages, s.start);
+    PlacedReader? next;
+    for (final r in _everyone) {
+      final at = r.page;
+      if (r.who.mine || at == null || at < first || at >= page) continue;
+      if (next == null || at > next.page!) next = r;
+    }
+    final left = next == null ? 0 : page - next.page!;
+    return ChapterEnd(
+      palette: _settings.palette,
+      name: s.name,
+      faces: [for (final j in others.take(3)) j.avatar],
+      about: [
+        if (_saved)
+          'Your club talked about it.'
+        else if (who != null)
+          talked ? '$who $verb talking about it.' : '$who $verb in the chat.'
+        else
+          talked
+              ? 'Your club is talking about it.'
+              : 'Be the first to talk about it.',
+        if (next != null)
+          '${next.who.name} has $left ${left == 1 ? 'page' : 'pages'} to go.',
+      ].join(' '),
+      button: _saved
+          ? 'Read the chapter chat'
+          : here.length > others.length
+              ? 'Open the chapter chat'
+              : 'Join the chapter chat',
+      onChat: () => _openChapter(s),
+      onNext: s.last || page == _pages.length - 1 ? null : () => _flip(1),
+    );
   }
 
   // ---- replies to my comments ----
@@ -1078,6 +1275,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       setState(() {
         _chapters = parsed.chapters;
         _toc = parsed.toc;
+        _sections = BookSection.of(parsed.chapters, parsed.toc);
         _parsed = true;
       });
     } on NeedsOwnCopy {
@@ -1280,6 +1478,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _loadThreads();
+      if (_joinChannel != null) _loadJoins();
       if (_pages.isNotEmpty) {
         _clock.seen(
             at: _progressBefore(_looking ? _placePage : _currentPage));
@@ -1566,6 +1765,12 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
               itemCount: _pages.length,
               onPageChanged: _onPageChanged,
               itemBuilder: (context, index) {
+                final chapter = _finishedOn(index);
+                final room = chapter == null ? 0.0 : _roomOn(index, chapter);
+                final ending =
+                    chapter != null && ChapterEnd.fits(context, room)
+                        ? _chapterEnd(index, chapter)
+                        : null;
                 return AnimatedBuilder(
                   animation: controller,
                   builder: (context, child) {
@@ -1612,8 +1817,14 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                       pageIndex: index,
                       pages: _pages,
                       onTap: _cycleFooter,
-                      hint: _commentHint(index, p),
+                      hint: chapter != null && ending == null
+                          ? ChapterPill(
+                              palette: p,
+                              onTap: () => _openChapter(chapter),
+                            )
+                          : _commentHint(index, p),
                     ),
+                    ending: ending,
                   ),
                 );
               },
