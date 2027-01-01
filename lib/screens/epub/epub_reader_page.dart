@@ -18,6 +18,7 @@ import 'reader/reader_config.dart';
 import 'reader/services/epub_loader.dart';
 import 'reader/services/paginator.dart';
 import 'reader/widgets/animated_bar.dart';
+import 'reader/widgets/looking_card.dart';
 import 'reader/widgets/reader_bottom_bar.dart';
 import 'reader/widgets/reader_drawer.dart';
 import 'reader/widgets/reader_footer.dart';
@@ -143,6 +144,12 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   bool get _saved => widget.savedCopy;
   SavedCopyData? _savedData;
   int? _peekReturnPage;
+  // looking at pages past my place, after a jump: nothing counts as read, and
+  // _anchorChar stays at my place
+  bool _looking = false;
+  bool _lookingCard = false; // the whole card, or only the small button
+  bool _jumping = false; // the page is changing without being turned
+  bool _scrubbing = false; // a finger is on the slider
   // comments (shared with the bookclub)
   List<CommentThread> _threads = [];
   RealtimeChannel? _commentChannel;
@@ -499,8 +506,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   ({ReaderReply reply, CommentThread thread})? get _replyNotice {
     if (_pages.isEmpty || !_threadsLoaded) return null;
     for (final r in _replies) {
-      for (final t in _visibleThreads) {
-        if (t.id == r.threadId) return (reply: r, thread: t);
+      for (final t in _threads) {
+        if (t.id == r.threadId && _canSee(t)) return (reply: r, thread: t);
       }
     }
     return null;
@@ -619,7 +626,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       _searchHit = (start: result.start, end: result.end);
       _barsVisible = false;
     });
-    if (page != _currentPage) _pageController?.jumpToPage(page);
+    _jumpTo(page);
   }
 
   // ----------------------------------------------------------------
@@ -693,9 +700,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
   bool _canSee(CommentThread t) => t.start <= _furthest * _totalChars + 1;
 
-  /// Only comments on parts you have already reached.
-  List<CommentThread> get _visibleThreads =>
-      _threads.where(_canSee).toList();
+  /// Only comments on parts you have already reached, and your own.
+  List<CommentThread> get _visibleThreads => _threads
+      .where((t) => _canSee(t) || t.createdBy == CommentService.myId)
+      .toList();
 
   void _tryOpenPending() {
     final id = _pendingThreadId;
@@ -726,7 +734,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     if (page != _currentPage) {
       _peekReturnPage = _currentPage;
       setState(() => _peeking = true);
-      _pageController?.jumpToPage(page);
+      _jumpTo(page);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _showThread(thread: found);
@@ -739,7 +747,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       _peeking = false;
       _peekReturnPage = null;
     });
-    if (page != null) _pageController?.jumpToPage(page);
+    if (page != null) _jumpTo(page);
   }
 
   // ----------------------------------------------------------------
@@ -926,6 +934,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
         // if the settings changed while measuring, go again
         _pagedSize = used.sameLayoutAs(_settings) ? size : null;
         _currentPage = startPage;
+        _looking = false; // measured again, so the book is at my place
         _pageController = PageController(initialPage: startPage);
         _version++;
       });
@@ -980,7 +989,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     // only turning one page forward means the page was read
     _clock.seen(
       at: _progressBefore(index),
-      gained: !_peeking && index == _currentPage + 1
+      gained: !_peeking && !_looking && !_jumping && index == _currentPage + 1
           ? _progressBefore(index) - _progressBefore(_currentPage)
           : 0,
     );
@@ -993,13 +1002,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
         _searchHit = null;
       }
     });
-    // peeking never changes where you'll reopen the book
-    if (!_peeking) {
-      _anchorChar = _pages[index].startChar;
-      _saveProgress();
-    }
-    _trackProgress(index); // only ever moves forward
-    if (_personal && !_saved) _dayLog ??= _recordDay();
+    if (!_scrubbing) _arrive(index, turned: !_jumping);
   }
 
   void _flip(int delta) {
@@ -1017,18 +1020,77 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     );
   }
 
-  void _scrubTo(int page) {
+  /// Any move that isn't turning a page: the slider, a chapter, a search...
+  void _jumpTo(int page) {
     final controller = _pageController;
     if (controller == null || !controller.hasClients) return;
     if (page == _currentPage) return;
-    controller.jumpToPage(page);
+    _jumping = true;
+    controller.jumpToPage(page); // calls _onPageChanged before it returns
+    _jumping = false;
+  }
+
+  void _startScrub() {
+    _hideTimer?.cancel();
+    _scrubbing = true;
+  }
+
+  /// The pages passed on the way don't matter, only where the finger lifts.
+  void _endScrub() {
+    _scrubbing = false;
+    _arrive(_currentPage, turned: false);
+    _restartHideTimer();
+  }
+
+  /// Decides what being on [page] means. Turning pages is reading, and so is
+  /// going back or to the very next page. A jump past that is only looking.
+  void _arrive(int page, {required bool turned}) {
+    final counts = !_saved && !_personal; // others have no shared progress
+    if (counts && (_looking || !turned) && page > _reachedPage + 1) {
+      setState(() {
+        _looking = true;
+        // out of the way while they look around, back at the last page
+        _lookingCard = !turned || page == _pages.length - 1;
+        _peeking = false; // both go back to the same place
+        _peekReturnPage = null;
+      });
+      return;
+    }
+    if (_looking) setState(() => _looking = false);
+
+    // peeking never changes where you'll reopen the book
+    if (!_peeking) {
+      _anchorChar = _pages[page].startChar;
+      _saveProgress();
+    }
+    _trackProgress(page); // only ever moves forward
+    if (_personal && !_saved) _dayLog ??= _recordDay();
+  }
+
+  int get _placePage => Paginator.pageForChar(_pages, _anchorChar);
+
+  /// The last page that has been read.
+  int get _reachedPage => math.max(
+        _placePage,
+        Paginator.pageForChar(_pages, (_furthest * _totalChars).round() - 1),
+      );
+
+  /// "I've read up to here": the page they jumped to becomes their place.
+  void _readUpToHere() {
+    setState(() => _looking = false);
+    _anchorChar = _pages[_currentPage].startChar;
+    _saveProgress();
+    _trackProgress(_currentPage);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _loadThreads();
-      if (_pages.isNotEmpty) _clock.seen(at: _progressBefore(_currentPage));
+      if (_pages.isNotEmpty) {
+        _clock.seen(
+            at: _progressBefore(_looking ? _placePage : _currentPage));
+      }
     }
     if (state == AppLifecycleState.paused) {
       ReadingTimeService.add(_clock.stop());
@@ -1047,6 +1109,12 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     final bool showBar = _barsVisible || _pages.isEmpty;
     final bool bookmarked = _isPageBookmarked(_currentPage);
     final notice = _replyNotice;
+    final looking = _looking && !_scrubbing && _pages.isNotEmpty;
+    final String? pillText = looking && !_lookingCard
+        ? 'Just looking. Your place: page ${_placePage + 1}'
+        : _peeking && _peekReturnPage != null
+            ? 'Back to page ${_peekReturnPage! + 1}'
+            : null;
     final double topInset = MediaQuery.of(context).padding.top;
 
     return PopScope(
@@ -1072,7 +1140,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                 onDeleteHighlight: _deleteHighlight,
                 onOpenPage: (page) {
                   Navigator.pop(context);
-                  _pageController?.jumpToPage(page);
+                  _jumpTo(page);
                 },
               ),
         endDrawerEnableOpenDragGesture: false, // never fights page swipes
@@ -1086,14 +1154,16 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
               ),
             ),
 
-            if (_peeking && _peekReturnPage != null)
+            if (pillText != null)
               Positioned(
-                left: 0,
-                right: 0,
+                left: 12,
+                right: 12,
                 bottom: MediaQuery.of(context).padding.bottom + 84,
                 child: Center(
                   child: GestureDetector(
-                    onTap: _backFromPeek,
+                    onTap: looking
+                        ? () => setState(() => _lookingCard = true)
+                        : _backFromPeek,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
@@ -1107,21 +1177,45 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.undo_rounded,
+                          Icon(
+                              looking
+                                  ? Icons.visibility_outlined
+                                  : Icons.undo_rounded,
                               color: Colors.white, size: 18),
                           const SizedBox(width: 8),
-                          Text(
-                            'Back to page ${_peekReturnPage! + 1}',
-                            style: GoogleFonts.figtree(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
+                          Flexible(
+                            child: Text(
+                              pillText,
+                              style: GoogleFonts.figtree(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
                   ),
+                ),
+              ),
+
+            if (looking && _lookingCard)
+              AnimatedPositioned(
+                duration: ReaderConfig.barAnimation,
+                curve: Curves.easeOutCubic,
+                left: 12,
+                right: 12,
+                bottom: MediaQuery.of(context).padding.bottom +
+                    (showBar
+                        ? ReaderConfig.bottomBarHeight + 12
+                        : ReaderConfig.footerHeight + 8),
+                child: LookingCard(
+                  place: _placePage + 1,
+                  atEnd: _currentPage == _pages.length - 1,
+                  palette: p,
+                  onBack: () => _jumpTo(_placePage),
+                  onReadHere: _readUpToHere,
                 ),
               ),
 
@@ -1168,9 +1262,9 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                   palette: p,
                   currentPage: _currentPage,
                   totalPages: _pages.length,
-                  onScrub: _scrubTo,
-                  onScrubStart: () => _hideTimer?.cancel(),
-                  onScrubEnd: _restartHideTimer,
+                  onScrub: _jumpTo,
+                  onScrubStart: _startScrub,
+                  onScrubEnd: _endScrub,
                 ),
               ),
 
