@@ -169,6 +169,17 @@ void main() {
       await settle(t, times: 10);
       expect(bubble, findsNothing);
       expect(find.byType(CommentHint), findsNothing);
+      // friends go too: above the slider and in the chapter list
+      expect(find.byType(Slider), findsOneWidget);
+      expect(find.byType(PlaceFace), findsNothing);
+      final page = t.state<ScaffoldState>(find.byType(Scaffold).first);
+      page.openEndDrawer();
+      await settle(t, times: 15);
+      expect(find.text('Part 6'), findsOneWidget);
+      expect(find.byType(PlaceFace), findsNothing);
+      expect(find.textContaining('further on'), findsNothing);
+      page.closeEndDrawer();
+      await settle(t, times: 15);
       await replyArrives(t);
       expect(find.byType(ReplyNotice), findsNothing);
     },

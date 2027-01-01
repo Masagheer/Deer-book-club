@@ -1214,9 +1214,11 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     final bool showBar = _barsVisible || _pages.isEmpty;
     final bool bookmarked = _isPageBookmarked(_currentPage);
     final notice = _replyNotice;
+    // "Hide them" is for reading without the club, so friends go as well
     final started = [
-      for (final r in _everyone)
-        if (r.page != null) r,
+      if (_settings.comments != CommentView.hide)
+        for (final r in _everyone)
+          if (r.page != null) r,
     ];
     final friends = [
       for (final r in started)

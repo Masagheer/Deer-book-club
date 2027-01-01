@@ -469,7 +469,7 @@ class _SettingsPopupState extends State<_SettingsPopup> {
         for (final (view, name, about) in const [
           (CommentView.show, 'Show them', 'A line by the text and a bubble to open'),
           (CommentView.hint, 'Just a hint', 'Only a count at the bottom of the page'),
-          (CommentView.hide, 'Hide them', 'Nothing on the page, and no reply notices'),
+          (CommentView.hide, 'Hide them', 'Also hides friends’ pictures and reply notices'),
         ])
           _choice(p, view, name, about),
         const SizedBox(height: 6),
