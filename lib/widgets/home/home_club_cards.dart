@@ -27,6 +27,9 @@ class _Cover extends StatelessWidget {
       );
 }
 
+// The cards of the first homepage (PR 37), kept for reference. The page now
+// uses home_book.dart, home_club_tabs.dart, home_news.dart and home_join.dart.
+
 /// The book one of my clubs reads now, with a button to go on reading.
 class ReadingNowCard extends StatelessWidget {
   final HomeClub club;

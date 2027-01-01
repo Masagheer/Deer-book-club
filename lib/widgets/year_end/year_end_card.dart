@@ -106,46 +106,55 @@ class _YearEndCardsState extends State<YearEndCards>
   }
 }
 
+/// What a round says, by how far it is. [short] is the button for a small row.
+({String title, String line, String button, String short}) yearEndText(
+  YearEndRound round,
+) {
+  final voted = '${round.votedCount} of ${round.members.length} voted';
+  return switch (round.phase) {
+    YearEndPhase.soon => (
+      title: 'Year-end voting opens soon',
+      line: yearEndWhen(round.opensAt),
+      button: 'See schedule',
+      short: 'See',
+    ),
+    YearEndPhase.open => (
+      title: 'Year-end voting is open',
+      line: voted,
+      button: 'Vote now',
+      short: 'Vote',
+    ),
+    YearEndPhase.voted => (
+      title: 'Your vote is in',
+      line: voted,
+      button: 'View premiere',
+      short: 'View',
+    ),
+    YearEndPhase.counting => (
+      title: 'The premiere is next',
+      line: yearEndWhen(round.premiereAt),
+      button: 'View countdown',
+      short: 'View',
+    ),
+    YearEndPhase.live => (
+      title: 'The results are live',
+      line: 'Watch it together',
+      button: 'Join live',
+      short: 'Join',
+    ),
+    YearEndPhase.replay => (
+      title: 'Our ${round.year} in books',
+      line: 'Relive the reveal',
+      button: 'Watch replay',
+      short: 'Watch',
+    ),
+  };
+}
+
 class YearEndCard extends StatelessWidget {
   final YearEndRound round;
   static const height = 156.0;
   const YearEndCard(this.round, {super.key});
-
-  ({String title, String line, String button}) get _text {
-    final voted = '${round.votedCount} of ${round.members.length} voted';
-    return switch (round.phase) {
-      YearEndPhase.soon => (
-        title: 'Year-end voting opens soon',
-        line: yearEndWhen(round.opensAt),
-        button: 'See schedule',
-      ),
-      YearEndPhase.open => (
-        title: 'Year-end voting is open',
-        line: voted,
-        button: 'Vote now',
-      ),
-      YearEndPhase.voted => (
-        title: 'Your vote is in',
-        line: voted,
-        button: 'View premiere',
-      ),
-      YearEndPhase.counting => (
-        title: 'The premiere is next',
-        line: yearEndWhen(round.premiereAt),
-        button: 'View countdown',
-      ),
-      YearEndPhase.live => (
-        title: 'The results are live',
-        line: 'Watch it together',
-        button: 'Join live',
-      ),
-      YearEndPhase.replay => (
-        title: 'Our ${round.year} in books',
-        line: 'Relive the reveal',
-        button: 'Watch replay',
-      ),
-    };
-  }
 
   void _open(BuildContext context) => Navigator.push(
     context,
@@ -154,7 +163,7 @@ class YearEndCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = _text;
+    final t = yearEndText(round);
     final voters = round.members.where((m) => m.voted).toList();
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

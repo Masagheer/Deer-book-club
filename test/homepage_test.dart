@@ -6,12 +6,13 @@ import 'package:deer_bookclub_app/screens/bookclub/bookclub_details_page.dart';
 import 'package:deer_bookclub_app/screens/homepage.dart';
 import 'package:deer_bookclub_app/services/app_theme.dart';
 import 'package:deer_bookclub_app/services/image_cache.dart';
+import 'package:deer_bookclub_app/services/reading_time_service.dart';
 import 'package:deer_bookclub_app/services/safety_service.dart';
-import 'package:deer_bookclub_app/widgets/cards/club_result_card.dart';
 import 'package:deer_bookclub_app/widgets/empty_state.dart';
 import 'package:deer_bookclub_app/widgets/headers/main_header_tab.dart';
-import 'package:deer_bookclub_app/widgets/home/home_club_cards.dart';
+import 'package:deer_bookclub_app/widgets/home/home_club_tabs.dart';
 import 'package:deer_bookclub_app/widgets/popups/bookclub_join_popup.dart';
+import 'package:deer_bookclub_app/widgets/theme/theme_snap.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -100,6 +101,7 @@ final _toJoin = [
       'member_count': 12 - i,
       'interests': ['fantasy', 'mystery'],
       'approval_required': true,
+      if (i == 1) 'request_status': 'pending',
     },
 ];
 
@@ -133,17 +135,29 @@ void main() {
   setUp(() async {
     await FakeBackend.start(); // forgets the last test's answers
     SharedPreferences.setMockInitialValues({});
+    ReadingTimeService.resetQueue();
     _api.answers['get_profiles_basic'] = [
       for (final (i, id) in [myId, layla, omar].indexed)
         {'id': id, 'username': 'reader$i', 'avatar_url': 'pfp${i + 2}'},
     ];
     _api.answers['GET profiles'] = {'id': myId, 'avatar_url': 'pfp2'};
     _api.answers['my_streak_summary'] = {
-      'current': 2,
+      'current': 3,
       'read_today': true,
-      'today': '2026-12-31',
-      'days': ['2026-12-30', '2026-12-31'],
+      'today': '2027-01-01',
+      'days': ['2026-12-27', '2026-12-28', '2026-12-30', '2026-12-31', '2027-01-01'],
     };
+    await ReadingTimeService.setGoal(20);
+    _api.answers['my_reading_seconds_today'] = 12 * 60;
+    String ago(int hours) => DateTime.now()
+        .toUtc().subtract(Duration(hours: hours, minutes: 5)).toIso8601String();
+    _api.answers['GET bookclub_book_progress'] = [
+      for (final (i, id) in [layla, omar].indexed)
+        {'user_id': id, 'bookclub_book_id': 'now', 'finished_at': ago(2 + i)},
+    ];
+    _api.answers['GET comments'] = [
+      for (var i = 0; i < 3; i++) {'book_id': 'now', 'created_at': ago(5 + i)},
+    ];
   });
 
   Future<void> open(WidgetTester t, {double height = 844, bool dark = false}) async {
@@ -157,6 +171,7 @@ void main() {
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: dark ? AppTheme.dark : AppTheme.light,
+        builder: (_, child) => ThemeSnap(child: child!),
         home: const HomePage(),
       ),
     ));
@@ -187,35 +202,55 @@ void main() {
     _api.answers['find_bookclubs'] = _toJoin;
     await open(t, height: 1900);
 
-    final now = t.widget<ReadingNowCard>(find.byType(ReadingNowCard));
-    expect(now.item.book.title, 'House of Hollow');
-    expect(find.text('42%'), findsOneWidget);
-    expect(find.text('Continue reading'), findsOneWidget);
-    expect(find.text('5 members · 3 books read'), findsOneWidget);
-    expect(find.text('2 of 5 finished'), findsOneWidget);
+    // my clubs' books and my own are one row
+    expect(find.text('Currently reading'), findsOneWidget);
+    expect(find.bySemanticsLabel('42% read'), findsOneWidget);
+    expect(find.text('Add a book'), findsOneWidget);
+    // today's circle: 12 of 20 minutes
+    expect(find.text('3 day streak'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('8 more minutes to reach today\'s goal'), findsOneWidget);
+    // the first club is open, with its book and the finished ones
+    expect(find.text('5 members · 2 finished this book'), findsOneWidget);
+    expect(find.text('Reading now'), findsOneWidget);
+    expect(find.text('One Dark Window'), findsOneWidget);
+    // news: the latest first, then what I have to do
+    expect(find.text('reader1 and 1 other finished House of Hollow'),
+        findsOneWidget);
+    expect(find.text('3 new comments on House of Hollow'), findsOneWidget);
+    expect(find.text('2h'), findsOneWidget);
     expect(find.text('Pick the next book'), findsOneWidget); // I own that one
-    // the latest first, whichever club finished it
-    final shelf = t.widget<FinishedShelf>(find.byType(FinishedShelf));
-    expect([for (final (_, b) in shelf.books) b.book.id],
-        ['b5', 'b2', 'b3', 'b4']);
-    expect(find.byIcon(Icons.check_rounded), findsWidgets);
-    expect(find.byType(ClubSpotlightCard), findsWidgets);
+    expect(find.text('Join'), findsNWidgets(2));
+    expect(find.text('Requested'), findsOneWidget);
     expect(find.byType(EmptyState), findsNothing);
     await shot(t, 'full-light');
+
+    await t.tap(find.text('Axe and love').first); // the other club's tab
+    await settle(t);
+    expect(find.text('2 members · between books'), findsOneWidget);
+    expect(find.text('How to Sell a Haunted House'), findsOneWidget);
+    expect(find.text('One Dark Window'), findsNothing);
   });
 
   clubTest('dark mode', (t) async {
     _api.answers['GET bookclub_members'] = _myClubs;
     _api.answers['find_bookclubs'] = _toJoin;
     await open(t, height: 1900, dark: true);
-    expect(find.byType(HomeClubCard), findsNWidgets(2));
+    expect(find.byType(HomeClubTabs), findsOneWidget);
     await shot(t, 'full-dark');
   });
 
   clubTest('nothing yet: next steps, never the sad book', (t) async {
+    _api.answers['my_reading_seconds_today'] = 0;
+    _api.answers['my_streak_summary'] = {
+      'current': 0, 'read_today': false, 'today': '2027-01-01', 'days': [],
+    };
     await open(t);
     expect(find.byType(EmptyState), findsNothing);
-    expect(find.text('Add a book of your own'), findsOneWidget);
+    expect(find.text('Add a book'), findsOneWidget);
+    expect(find.text('Read a page to start a streak'), findsOneWidget);
+    expect(find.byType(HomeClubTabs), findsNothing);
+    expect(find.text('New in your bookclubs'), findsNothing);
     expect(find.text('Start a bookclub'), findsOneWidget);
     await shot(t, 'new-reader');
     // the last card can be scrolled clear of the plus button
@@ -247,11 +282,11 @@ void main() {
   clubTest('the last answer shows when there is no internet', (t) async {
     _api.answers['GET bookclub_members'] = _myClubs;
     await open(t);
-    expect(find.byType(ReadingNowCard), findsOneWidget);
+    expect(find.text('Reading now'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     _api.answers['GET bookclub_members'] = {'not': 'a list'}; // refused
     await open(t);
-    expect(find.byType(ReadingNowCard), findsOneWidget);
+    expect(find.text('Reading now'), findsOneWidget);
   });
 
   clubTest('a suggested club opens the join popup, mine its page', (t) async {
@@ -282,10 +317,28 @@ void main() {
     expect(find.text('Own 0'), findsOneWidget);
     expect(find.text('Own 7'), findsNothing);
     await shot(t, 'own-books');
-    await t.tap(find.text('See all 8'));
+    await t.tap(find.text('See all'));
     await settle(t, times: 5);
     expect(find.text('Own 7'), findsOneWidget);
     expect(find.text('30%'), findsOneWidget); // only the one that was opened
+  });
+
+  clubTest('club books and my own share the row, large text fits', (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    SharedPreferences.setMockInitialValues({
+      'deerbooks_metadata_$myId': [
+        jsonEncode({'path': '/x/$myId/b0.epub', 'title': 'Own 0', 'author': 'Me'}),
+      ],
+    });
+    _api.answers['GET bookclub_members'] = _myClubs;
+    _api.answers['find_bookclubs'] = _toJoin;
+    await open(t, height: 1900);
+    final club = t.getTopLeft(find.text('House of Hollow').first);
+    final own = t.getTopLeft(find.text('Own 0'));
+    expect(own.dy, club.dy);
+    expect(own.dx, greaterThan(club.dx));
+    await shot(t, 'large-text');
   });
 }
 
