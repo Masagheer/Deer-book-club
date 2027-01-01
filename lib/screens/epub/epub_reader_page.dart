@@ -44,6 +44,10 @@ import 'reader/copies/epub_check.dart';
 import 'reader/copies/own_copies.dart';
 import 'reader/copies/own_copy_page.dart';
 import 'reader/copies/text_map.dart';
+import 'reader/history/go_back_sheet.dart';
+import 'reader/history/history_models.dart';
+import 'reader/history/history_service.dart';
+import 'reader/history/moved_bar.dart';
 import 'reader/places/places.dart';
 import 'reader/places/places_sheet.dart';
 import 'reader/progress/progress_service.dart';
@@ -161,6 +165,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   bool _lookingCard = false; // the whole card, or only the small button
   bool _jumping = false; // the page is changing without being turned
   bool _scrubbing = false; // a finger is on the slider
+  // going back to an earlier day
+  _Moved? _moved; // the last time, while it can be undone
+  bool _moving = false; // the new place is being saved
+  Future<void> _saving = Future.value(); // progress on its way to the club
   // comments (shared with the bookclub)
   List<CommentThread> _threads = [];
   RealtimeChannel? _commentChannel;
@@ -187,6 +195,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   RealtimeChannel? _joinChannel;
 
   bool get _personal => widget.book.id == null;
+  bool get _shared => !_personal && !_saved; // my progress is the club's too
 
   String get _bookId {
     if (!_personal) return widget.book.id!;
@@ -221,7 +230,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
   @override
   void dispose() {
-    ReadingTimeService.add(_clock.stop());
+    ReadingTimeService.add(_clock.stop(reached: _shared ? _furthest : null));
     _hideTimer?.cancel();
     _relayoutTimer?.cancel();
     _saveProgress();
@@ -235,6 +244,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     CommentService.stopWatching(_commentChannel);
     CommentService.stopWatching(_replyChannel);
     WidgetsBinding.instance.removeObserver(this);
+    _keepMove();
     _flushProgress();
     super.dispose();
   }
@@ -937,7 +947,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   Future<void> _exitReader() async {
     if (_exiting) return;
     _exiting = true;
-    ReadingTimeService.add(_clock.stop()); // the ad isn't reading
+    ReadingTimeService.add(_clock.stop(reached: _shared ? _furthest : null)); // the ad isn't reading
     try {
       if (!_saved && !_personal) await _flushProgress();
 
@@ -1061,6 +1071,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
     Future<void> _flushProgress() async {
       if (_saved || !_parsed) return; // never opened: nothing was read
+      if (_moving) return; // would put the old progress back
       _progressTimer?.cancel();
       final clubId = widget.book.bookclubId;
       if (clubId == null || clubId.isEmpty) return;
@@ -1068,11 +1079,14 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
       final value = _furthest;
       try {
-        await ProgressService.save(
+        final save = ProgressService.save(
           bookId: _bookId,
           bookclubId: clubId,
           progress: _clubProgress(value),
         );
+        _saving = save.catchError((_) {});
+        await save;
+        if (_moving || value > _furthest) return; // went back since
         _uploaded = value;
         if (value >= 0.999) _finishedPending = true; // rating waits until you leave
         // if (value >= 0.999) _promptRating();
@@ -1468,10 +1482,161 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
 
   /// "I've read up to here": the page they jumped to becomes their place.
   void _readUpToHere() {
+    final before = _furthest;
+    ReadingTimeService.add(_clock.stop(reached: before));
     setState(() => _looking = false);
     _anchorChar = _pages[_currentPage].startChar;
     _saveProgress();
     _trackProgress(_currentPage);
+    ReadingTimeService.add(_clock.moved(from: before, reached: _furthest));
+    _clock.seen(at: _progressBefore(_currentPage));
+  }
+
+  // ---- the History tab ----
+
+  Future<BookHistory?> _loadHistory() async {
+    await Future<void>.value(); // the side menu is still being built
+    await _keepMove(); // so that it is in the list
+    if (!mounted) return null;
+    setState(() {});
+    final data = await HistoryService.load(
+      _bookId,
+      now: _clock.soFar(reached: _furthest),
+    );
+    if (data == null || !mounted || _pages.isEmpty) return null;
+    return BookHistory.of(data, _HistoryPages(this));
+  }
+
+  Future<void> _openDay(BookHistory history, HistoryRow row) async {
+    final navigator = Navigator.of(context); // closes the side menu
+    if (row.page == _reachedPage) {
+      // where I am now
+      navigator.pop();
+      _jumpTo(row.page);
+      return;
+    }
+    final choice = await showGoBackSheet(
+      context: context,
+      palette: _settings.palette,
+      row: row,
+      progress: _furthest,
+      open: history.open,
+      comments: _settings.comments != CommentView.hide,
+    );
+    if (choice == null || !mounted) return;
+    navigator.pop();
+    if (choice == GoBackChoice.go) {
+      await _goBackTo(row, history.finishedAt);
+    } else if (row.page > _reachedPage) {
+      _jumpTo(row.page); // the card there offers the way back
+    } else if (row.page != _currentPage) {
+      setState(() {
+        _peekReturnPage = _looking ? _placePage : _currentPage;
+        _peeking = true;
+      });
+      _jumpTo(row.page);
+    }
+  }
+
+  Future<void> _goBackTo(HistoryRow row, DateTime? finishedAt) async {
+    final before = _Moved(
+      page: row.page,
+      anchor: _anchorChar,
+      furthest: _furthest,
+      finishedAt: finishedAt,
+      finishedPending: _finishedPending,
+    );
+    final done = await _moveTo(
+      anchor: _pages[row.page].startChar,
+      progress: row.part,
+      // finished again at the same time as before, if it ever was
+      finishedAt: row.part >= 0.999 ? finishedAt ?? row.at : null,
+    );
+    if (!done || !mounted) return;
+    setState(() {
+      _finishedPending = false;
+      before.entry = _clock.moved(from: before.furthest, reached: _furthest);
+      _moved = before;
+    });
+    if (before.furthest >= 0.999) {
+      // ask for a rating again at the real end
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('rating_asked_$_bookId');
+    }
+  }
+
+  Future<void> _undoMove() async {
+    final before = _moved;
+    if (before == null) return;
+    setState(() => _moved = null);
+    final done = await _moveTo(
+      anchor: before.anchor,
+      progress: before.furthest,
+      finishedAt: before.finishedAt,
+    );
+    if (!mounted) return;
+    setState(() {
+      if (done) {
+        _finishedPending = before.finishedPending;
+      } else {
+        _moved = before;
+      }
+    });
+  }
+
+  /// It can't be undone any more, so it goes into the history.
+  Future<void> _keepMove() async {
+    final entry = _moved?.entry;
+    _moved = null;
+    if (entry != null) await ReadingTimeService.add(entry);
+  }
+
+  /// Saves my place there first, and only then moves the book.
+  Future<bool> _moveTo({
+    required int anchor,
+    required double progress,
+    DateTime? finishedAt,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    ReadingTimeService.add(_clock.stop(reached: _furthest));
+    _progressTimer?.cancel();
+    _moving = true;
+    String? problem;
+    try {
+      await _saving; // or an older save could come after this one
+      final moved = await ProgressService.move(
+        bookId: _bookId,
+        progress: _clubProgress(progress),
+        finishedAt: finishedAt,
+      );
+      if (!moved) {
+        problem = 'Your club finished this book, so your progress stays.';
+      }
+    } catch (e) {
+      debugPrint('PROGRESS MOVE ERROR: $e');
+      problem = 'Your place couldn’t move. Check your connection.';
+    }
+    _moving = false;
+    if (!mounted) return false;
+    if (problem != null) {
+      messenger.showSnackBar(SnackBar(content: Text(problem)));
+      _clock.seen(at: _progressBefore(_currentPage));
+      return false;
+    }
+    setState(() {
+      _furthest = progress;
+      _uploaded = progress;
+      _anchorChar = anchor;
+      _looking = false;
+      _peeking = false;
+      _peekReturnPage = null;
+      _searchHit = null;
+    });
+    _jumpTo(_placePage);
+    _saveProgress();
+    _clock.seen(at: _progressBefore(_placePage));
+    _updateChat();
+    return true;
   }
 
   @override
@@ -1485,7 +1650,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       }
     }
     if (state == AppLifecycleState.paused) {
-      ReadingTimeService.add(_clock.stop());
+      ReadingTimeService.add(_clock.stop(reached: _shared ? _furthest : null));
       _flushProgress();
     }
   }
@@ -1544,6 +1709,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                 onDeleteBookmark: _deleteBookmark,
                 onDeleteHighlight: _deleteHighlight,
                 everyone: started,
+                loadHistory: _shared ? _loadHistory : null,
+                onHistory: _openDay,
                 onPlaces: () {
                   Navigator.pop(context);
                   _showPlaces();
@@ -1627,6 +1794,28 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                   palette: p,
                   onBack: () => _jumpTo(_placePage),
                   onReadHere: _readUpToHere,
+                ),
+              ),
+
+            if (_moved case final moved? when !looking)
+              AnimatedPositioned(
+                duration: ReaderConfig.barAnimation,
+                curve: Curves.easeOutCubic,
+                left: 12,
+                right: 12,
+                bottom: MediaQuery.of(context).padding.bottom +
+                    (showBar
+                        ? bottomBar + 12
+                        : ReaderConfig.footerHeight + 8),
+                child: MovedBar(
+                  key: ObjectKey(moved),
+                  page: moved.page + 1,
+                  palette: p,
+                  onUndo: _undoMove,
+                  onGone: () {
+                    _keepMove();
+                    setState(() {});
+                  },
                 ),
               ),
 
@@ -1834,4 +2023,42 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
       },
     );
   }
+}
+
+/// My place before I went back to an earlier day.
+class _Moved {
+  final int page; // where I went
+  final int anchor;
+  final double furthest;
+  final DateTime? finishedAt;
+  final bool finishedPending;
+  Map<String, dynamic>? entry; // for the history, once it can't be undone
+
+  _Moved({
+    required this.page,
+    required this.anchor,
+    required this.furthest,
+    required this.finishedAt,
+    required this.finishedPending,
+  });
+}
+
+class _HistoryPages implements HistoryPages {
+  final _EpubReaderPageState _reader;
+  _HistoryPages(this._reader);
+
+  @override
+  int get count => _reader._pages.length;
+
+  @override
+  int endingAt(double part) => _reader._pageAt(part);
+
+  @override
+  int startingAt(double part) => part <= 0
+      ? 0
+      : Paginator.pageForChar(
+          _reader._pages, (part * _reader._totalChars).round() + 1);
+
+  @override
+  double partOf(int page) => _reader._progressOfPage(page);
 }
