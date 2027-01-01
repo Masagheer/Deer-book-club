@@ -34,6 +34,7 @@ class _YearEndPageState extends State<YearEndPage> {
   bool _loading = true;
   bool _failed = false;
   bool _justVoted = false;
+  int _place = 0; // the slide I stopped at in the recap
 
   @override
   void initState() {
@@ -50,8 +51,10 @@ class _YearEndPageState extends State<YearEndPage> {
   Future<void> _load({bool startRecap = false}) async {
     YearEndRound? round;
     var failed = false;
+    var place = 0;
     try {
       round = await YearEndService.load(widget.clubId);
+      if (round != null) place = await YearEndService.loadPlace(round);
     } catch (e) {
       debugPrint('YEAR-END LOAD ERROR: $e');
       failed = true;
@@ -60,7 +63,10 @@ class _YearEndPageState extends State<YearEndPage> {
     setState(() {
       _loading = false;
       _failed = failed;
-      if (!failed) _round = round;
+      if (!failed) {
+        _round = round;
+        _place = place;
+      }
     });
     if (round == null) return;
     if (ModalRoute.of(context)?.isCurrent ?? true) _goLive(round);
@@ -88,7 +94,8 @@ class _YearEndPageState extends State<YearEndPage> {
     return result;
   }
 
-  void _watch() => _leaveLobbyFor(RecapPlayer(round: _round!));
+  void _watch({bool again = false}) =>
+      _leaveLobbyFor(RecapPlayer(round: _round!, start: again ? 0 : _place));
 
   Future<void> _vote() async {
     final done = await _leaveLobbyFor<bool>(BallotPage(round: _round!));
@@ -432,10 +439,19 @@ class _YearEndPageState extends State<YearEndPage> {
           children: [if (live) _hereNow(), _voters(r)],
           bottom: [
             GradientButton(
-              label: live ? 'Join live' : 'Watch the recap',
+              label: _place > 0
+                  ? 'Continue the recap'
+                  : live
+                  ? 'Join live'
+                  : 'Watch the recap',
               enabled: r.recap != null,
               onPressed: _watch,
             ),
+            if (_place > 0 && r.recap != null)
+              YearEndLink(
+                'Start from the beginning',
+                onTap: () => _watch(again: true),
+              ),
             _setupLink(r),
           ],
         );
