@@ -41,4 +41,27 @@ class ProgressService {
       onConflict: 'bookclub_book_id,user_id',
     );
   }
+
+  /// Puts my progress back to an earlier point, or forward again with
+  /// [finishedAt] as it was. False when the club's book is closed, which
+  /// leaves everything as it is.
+  static Future<bool> move({
+    required String bookId,
+    required double progress,
+    DateTime? finishedAt,
+  }) async {
+    final rows = await _db
+        .from('bookclub_book_progress')
+        .update({
+          'progress': progress.clamp(0.0, 1.0),
+          'finished_at': finishedAt?.toUtc().toIso8601String(),
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('bookclub_book_id', bookId)
+        .eq('user_id', _db.auth.currentUser!.id)
+        .select('progress')
+        .timeout(const Duration(seconds: 10));
+    if (rows.isEmpty) return false;
+    return ((rows.first['progress'] as num) - progress).abs() < 0.0001;
+  }
 }

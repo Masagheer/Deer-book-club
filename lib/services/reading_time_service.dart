@@ -39,16 +39,42 @@ class ReadingClock {
     if (!gap.isNegative) _read += gap > idleAfter ? idleAfter : gap;
   }
 
-  /// Ends the session. Null when it was too short to be reading.
-  Map<String, dynamic>? stop() {
+  /// Ends the session. Null when it was too short to be reading. [reached] is
+  /// my progress in the book now.
+  Map<String, dynamic>? stop({double? reached}) {
     _count();
-    final seconds = _read.inSeconds;
-    final from = _from;
-    final gained = _gained;
+    final session = _session(reached);
     _lastSeen = null;
     _read = Duration.zero;
     _from = null;
     _gained = 0;
+    return session;
+  }
+
+  /// The session up to now, which goes on.
+  Map<String, dynamic>? soFar({double? reached}) {
+    if (_lastSeen == null) return null;
+    _count();
+    _lastSeen = _now();
+    return _session(reached);
+  }
+
+  /// My place was moved to [reached] without reading.
+  Map<String, dynamic> moved({required double from, required double reached}) =>
+      {
+        'id': const Uuid().v4(),
+        'book_id': bookId,
+        'ended_at': _now().toUtc().toIso8601String(),
+        'seconds': 1, // the database wants some time
+        'from_progress': from,
+        'to_progress': from,
+        'reached': reached,
+        'jumped': true,
+      };
+
+  Map<String, dynamic>? _session(double? reached) {
+    final seconds = _read.inSeconds;
+    final from = _from;
     if (seconds < 5) return null;
     return {
       'id': const Uuid().v4(),
@@ -56,7 +82,8 @@ class ReadingClock {
       'ended_at': _now().toUtc().toIso8601String(),
       'seconds': seconds,
       'from_progress': from,
-      'to_progress': from == null ? null : (from + gained).clamp(0.0, 1.0),
+      'to_progress': from == null ? null : (from + _gained).clamp(0.0, 1.0),
+      if (reached != null) 'reached': reached,
     };
   }
 }
@@ -65,6 +92,10 @@ class ReadingClock {
 class ReadingTimeService {
   static SupabaseClient get _db => Supabase.instance.client;
   static Future<void> _queue = Future.value(); // one at a time
+
+  /// A test that ends while something is being sent would block the next one.
+  @visibleForTesting
+  static void resetQueue() => _queue = Future.value();
 
   static const _maxKept = 1000;
   static const _batch = 100;

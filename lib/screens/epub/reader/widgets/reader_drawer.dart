@@ -5,6 +5,8 @@ import '../bookmarks/bookmarks.dart';
 import '../bookmarks/bookmarks_list.dart';
 import '../highlights/highlights.dart';
 import '../highlights/highlights_list.dart';
+import '../history/history_list.dart';
+import '../history/history_models.dart';
 import '../models/reader_models.dart';
 import '../models/reader_settings.dart';
 import '../places/places.dart';
@@ -23,6 +25,9 @@ class ReaderDrawer extends StatefulWidget {
   final void Function(ReaderHighlight) onDeleteHighlight;
   final List<PlacedReader> everyone;
   final VoidCallback? onPlaces;
+  // my reading days; only club books have them
+  final Future<BookHistory?> Function()? loadHistory;
+  final void Function(BookHistory history, HistoryRow row)? onHistory;
 
   const ReaderDrawer({
     super.key,
@@ -38,6 +43,8 @@ class ReaderDrawer extends StatefulWidget {
     required this.onDeleteHighlight,
     this.everyone = const [],
     this.onPlaces,
+    this.loadHistory,
+    this.onHistory,
   });
 
   @override
@@ -73,6 +80,13 @@ class _ReaderDrawerState extends State<ReaderDrawer> {
           onDelete: widget.onDeleteBookmark,
         );
         break;
+      case 3:
+        body = HistoryList(
+          palette: p,
+          load: widget.loadHistory!,
+          onOpen: widget.onHistory!,
+        );
+        break;
       default:
         body = HighlightsList(
           palette: p,
@@ -99,6 +113,7 @@ class _ReaderDrawerState extends State<ReaderDrawer> {
                 _tabButton(p, 'Chapters', 0),
                 _tabButton(p, 'Bookmarks', 1),
                 _tabButton(p, 'Highlights', 2),
+                if (widget.loadHistory != null) _tabButton(p, 'History', 3),
               ],
             ),
             Divider(height: 1, color: p.track),
@@ -115,7 +130,7 @@ class _ReaderDrawerState extends State<ReaderDrawer> {
       child: InkWell(
         onTap: () => setState(() => _tab = index),
         child: Padding(
-          padding: const EdgeInsets.only(top: 18),
+          padding: const EdgeInsets.fromLTRB(4, 18, 4, 0),
           child: Column(
             children: [
               FittedBox(
