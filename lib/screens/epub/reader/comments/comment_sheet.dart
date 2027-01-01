@@ -161,11 +161,14 @@ class _CommentSheetState extends State<_CommentSheet> {
       if (m.type == 'sticker') {
         await _send(override: m); // stickers send straight away
       } else {
-        setState(() => _pending = m);
+        setState(() {
+          _pending = m;
+          _error = null;
+        });
       }
     } catch (e) {
       debugPrint('ATTACH ERROR: $e');
-      if (mounted) setState(() => _error = 'Could not add that picture.');
+      if (mounted) setState(() => _error = attachErrorMessage(e));
     }
   }
 

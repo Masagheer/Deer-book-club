@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -14,7 +15,7 @@ import 'package:deer_bookclub_app/widgets/Fields/app_search_bar.dart';
 
 /// A picture waiting to be sent with a comment.
 class PendingMedia {
-  final File? file; // from the gallery, uploaded when you send
+  final File? file; // from the camera or gallery, uploaded when you send
   final String? url; // already hosted (GIPHY, a link, a sticker)
   final String type; // image | gif | sticker
   final String ext;
@@ -29,9 +30,12 @@ class PendingMedia {
 
 const List<String> _okExt = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
-Future<File?> _pickFile({required bool shrink}) async {
+Future<File?> _pickFile({
+  required bool shrink,
+  ImageSource source = ImageSource.gallery,
+}) async {
   final x = await ImagePicker().pickImage(
-    source: ImageSource.gallery,
+    source: source,
     // GIFs are left untouched by the plugin, so they keep moving
     maxWidth: shrink ? 1600 : null,
     imageQuality: shrink ? 85 : null,
@@ -42,6 +46,21 @@ Future<File?> _pickFile({required bool shrink}) async {
 String _extOf(String path) {
   final e = path.split('.').last.toLowerCase();
   return _okExt.contains(e) ? e : 'jpg';
+}
+
+/// What to tell the reader when a picture could not be added.
+String attachErrorMessage(Object error) {
+  if (error is PlatformException) {
+    switch (error.code) {
+      case 'camera_access_denied':
+      case 'camera_access_restricted':
+        return 'The camera is turned off for Deer Bookclub. '
+            'You can allow it in your phone settings.';
+      case 'no_available_camera':
+        return 'No camera was found on this device.';
+    }
+  }
+  return 'Could not add that picture.';
 }
 
 /// Opens the attach menu and returns what the user chose (or null).
@@ -68,16 +87,21 @@ Future<PendingMedia?> pickAttachment({
       return SafeArea(
         left: false,
         right: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            tile(Icons.photo_outlined, 'Photo or GIF from gallery', 'gallery'),
-            tile(Icons.gif_box_outlined, 'Search GIFs', 'giphy'),
-            tile(Icons.link, 'GIF or image link', 'link'),
-            tile(Icons.emoji_emotions_outlined, 'Stickers', 'sticker'),
-            const SizedBox(height: 8),
-          ],
+        // scrolls when the phone is sideways and the menu is taller than it
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              tile(Icons.photo_camera_outlined, 'Take a photo', 'camera'),
+              tile(
+                  Icons.photo_outlined, 'Photo or GIF from gallery', 'gallery'),
+              tile(Icons.gif_box_outlined, 'Search GIFs', 'giphy'),
+              tile(Icons.link, 'GIF or image link', 'link'),
+              tile(Icons.emoji_emotions_outlined, 'Stickers', 'sticker'),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       );
     },
@@ -86,6 +110,11 @@ Future<PendingMedia?> pickAttachment({
   if (choice == null || !context.mounted) return null;
 
   switch (choice) {
+    case 'camera':
+      final f = await _pickFile(shrink: true, source: ImageSource.camera);
+      if (f == null) return null;
+      return PendingMedia(file: f, type: 'image', ext: _extOf(f.path));
+
     case 'gallery':
       final f = await _pickFile(shrink: true);
       if (f == null) return null;
