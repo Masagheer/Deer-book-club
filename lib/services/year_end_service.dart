@@ -153,6 +153,30 @@ class YearEndService {
         : await p.setString(_draftKey(r), jsonEncode(votes));
   }
 
+  // ───────────── where I stopped in the recap ─────────────
+
+  static String _placeKey(YearEndRound r) =>
+      'yearend_place_${_uid}_${r.clubId}_${r.year}';
+
+  /// The slide I was on when I left, 0 if I haven't started. A new premiere
+  /// starts from the beginning.
+  static Future<int> loadPlace(YearEndRound r) async {
+    final saved = (await SharedPreferences.getInstance())
+        .getString(_placeKey(r))
+        ?.split(' ');
+    if (saved == null || saved.first != _premiere(r)) return 0;
+    return int.parse(saved.last);
+  }
+
+  static Future<void> savePlace(YearEndRound r, int slide) async =>
+      (await SharedPreferences.getInstance()).setString(
+        _placeKey(r),
+        '${_premiere(r)} $slide',
+      );
+
+  static String _premiere(YearEndRound r) =>
+      '${r.premiereAt.millisecondsSinceEpoch}';
+
   // ───────────── page counts and genres ─────────────
 
   static final _lookedUp = <String>{};

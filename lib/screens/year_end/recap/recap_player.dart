@@ -14,6 +14,7 @@ import 'package:deer_bookclub_app/screens/year_end/recap/recap_slides.dart';
 import 'package:deer_bookclub_app/screens/year_end/recap/recap_story.dart';
 import 'package:deer_bookclub_app/services/share_origin.dart';
 import 'package:deer_bookclub_app/services/year_end_live.dart';
+import 'package:deer_bookclub_app/services/year_end_service.dart';
 import 'package:deer_bookclub_app/widgets/layout/step_page.dart' show showNote;
 import 'package:deer_bookclub_app/widgets/year_end/avatar_pile.dart';
 import 'package:deer_bookclub_app/widgets/year_end/book_cover.dart';
@@ -25,7 +26,13 @@ import 'package:deer_bookclub_app/widgets/year_end/flip_book.dart';
 class RecapPlayer extends StatefulWidget {
   final YearEndRound round;
   final bool live; // false for the sample
-  const RecapPlayer({super.key, required this.round, this.live = true});
+  final int start; // the slide to open on
+  const RecapPlayer({
+    super.key,
+    required this.round,
+    this.live = true,
+    this.start = 0,
+  });
 
   @override
   State<RecapPlayer> createState() => _RecapPlayerState();
@@ -44,7 +51,7 @@ class _RecapPlayerState extends State<RecapPlayer>
   final _floating = <_Floating>[];
   YearEndLive? _live;
   StreamSubscription<String>? _reactions;
-  int _page = 0;
+  late int _page = widget.start.clamp(0, _slides.length - 1);
   int _run = 0; // a new number starts every animation again
   bool _sharing = false;
   bool _loaded = false;
@@ -337,10 +344,14 @@ class _RecapPlayerState extends State<RecapPlayer>
                     key: ValueKey(_run),
                     controller: _book,
                     count: _slides.length,
+                    initialPage: _page,
                     paper: (i) => _looks[i].shape,
                     onPageChanged: (p) {
                       setState(() => _page = p);
                       _start();
+                      if (widget.live) {
+                        YearEndService.savePlace(widget.round, p);
+                      }
                     },
                     itemBuilder: (_, i) {
                       final view = RecapSlideView(

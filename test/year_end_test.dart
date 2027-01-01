@@ -10,6 +10,7 @@ import 'package:deer_bookclub_app/screens/year_end/setup_page.dart';
 import 'package:deer_bookclub_app/screens/year_end/year_end_page.dart';
 import 'package:deer_bookclub_app/services/reading_time_service.dart';
 import 'package:deer_bookclub_app/widgets/buttons/gradient_button.dart';
+import 'package:deer_bookclub_app/widgets/year_end/flip_book.dart';
 import 'package:deer_bookclub_app/widgets/year_end/year_end_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -554,6 +555,53 @@ void main() {
     await t.tap(find.text('Watch again'));
     await settle(t);
     expect(find.text('Share'), findsNothing);
+    await close(t);
+  });
+
+  testWidgets('the recap opens where I left it', (t) async {
+    final s = api.answers['yearend_state'] = {
+      ...state(
+        closes: const Duration(days: -2),
+        premiere: const Duration(days: -1),
+      ),
+      'recap': sampleRound(roundOf(state())).recap,
+    };
+    int page() => t.widget<FlipBook>(find.byType(FlipBook)).initialPage;
+    Future<void> tap(String label) async {
+      await t.tap(find.text(label));
+      await settle(t);
+    }
+
+    await show(t, const YearEndPage(clubId: clubId));
+    expect(find.text('Start from the beginning'), findsNothing);
+    await tap('Watch the recap');
+    for (var i = 0; i < 3; i++) {
+      await t.tapAt(const Offset(300, 360));
+      await settle(t);
+    }
+    final left = page();
+    expect(left, greaterThan(1));
+    await t.tap(find.byTooltip('Close'));
+    await settle(t);
+
+    // also after the app was closed
+    await close(t);
+    await show(t, const YearEndPage(clubId: clubId));
+    await tap('Continue the recap');
+    expect(page(), left);
+    await t.tap(find.byTooltip('Close'));
+    await settle(t);
+    await tap('Start from the beginning');
+    expect(page(), 0);
+    await close(t);
+
+    // a new premiere is a new recap
+    s['premiere_at'] = DateTime.now()
+        .toUtc()
+        .subtract(const Duration(hours: 5))
+        .toIso8601String();
+    await show(t, const YearEndPage(clubId: clubId));
+    expect(find.text('Watch the recap'), findsOneWidget);
     await close(t);
   });
 
