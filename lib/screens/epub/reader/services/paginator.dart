@@ -46,7 +46,7 @@ class Paginator {
 
       void flush() {
         if (items.isEmpty) return;
-        pages.add(ReaderPage(c, items));
+        pages.add(ReaderPage(c, items, height: used));
         items = [];
         used = 0;
       }
@@ -144,6 +144,7 @@ class Paginator {
           items.add(ReaderPageItem(chunk, block.heading, blockStart + consumed,
               center: block.center,
               continues: !block.heading && !block.center));
+          used += acc;
           flush();
 
           final rest = remaining.substring(end);

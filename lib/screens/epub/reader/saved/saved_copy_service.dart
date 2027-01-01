@@ -476,6 +476,8 @@ class SavedCopyService {
         quote: (t['quote'] as String?) ?? '',
         createdBy: '',
         count: comments.length,
+        afterChapter: CommentThread.endsChapter(t['start'] as int,
+            t['end'] as int, (t['quote'] as String?) ?? ''),
       ));
     }
     return SavedCopyData(threads, byThread);
