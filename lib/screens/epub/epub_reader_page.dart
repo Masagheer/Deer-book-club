@@ -30,6 +30,7 @@ import 'reader/search/search_service.dart';
 import 'reader/comments/comment_models.dart';
 import 'reader/comments/comment_service.dart';
 import 'reader/comments/comment_sheet.dart';
+import 'reader/comments/reply_notice.dart';
 import 'reader/copies/epub_check.dart';
 import 'reader/copies/own_copies.dart';
 import 'reader/copies/own_copy_page.dart';
@@ -146,6 +147,10 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   List<CommentThread> _threads = [];
   RealtimeChannel? _commentChannel;
   Timer? _threadReload;
+  // answers to my comments that came in while reading, shown one at a time
+  final List<ReaderReply> _replies = [];
+  RealtimeChannel? _replyChannel;
+  String? _openThread; // whose comments are on screen now
 
   bool get _personal => widget.book.id == null;
 
@@ -173,6 +178,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     if (!_saved && !_personal) {
       _commentChannel =
           CommentService.watchBook(_bookId, _scheduleThreadReload);
+      _replyChannel = CommentService.watchReplies(_bookId, _onReply);
     }
   }
 
@@ -185,6 +191,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     _pageController?.dispose();
     _threadReload?.cancel();
     CommentService.stopWatching(_commentChannel);
+    CommentService.stopWatching(_replyChannel);
     WidgetsBinding.instance.removeObserver(this);
     _flushProgress();
     super.dispose();
@@ -420,6 +427,7 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
   Future<void> _showThread({
     CommentThread? thread,
     ({int start, int end, String quote})? draft,
+    ReaderReply? reply, // opened from its notice
   }) async {
     final clubId = widget.book.bookclubId ?? '';
     if (!_saved && clubId.isEmpty) {
@@ -430,12 +438,15 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     }
 
     _hideTimer?.cancel();
+    _openThread = thread?.id;
     await showCommentSheet(
       context: context,
       palette: _settings.palette,
       bookId: _bookId,
       bookclubId: clubId,
       thread: thread,
+      subtitle: reply == null ? null : _whereIs(thread!),
+      newComment: reply?.commentId,
       draft: draft == null
           ? null
           : (
@@ -463,10 +474,56 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     //   thread: thread,
     //   draft: draft,
     // );
+    _openThread = null;
     if (mounted) {
       _loadThreads(); // refresh icons and counts
       _restartHideTimer();
     }
+  }
+
+  // ---- replies to my comments ----
+
+  void _onReply(ReaderReply reply) {
+    // already looking at that conversation, where it just appeared
+    if (!mounted || reply.threadId == _openThread) return;
+    setState(() {
+      // of several answers waiting in one conversation, only the latest shows
+      for (var i = _replies.length - 1; i > 0; i--) {
+        if (_replies[i].threadId == reply.threadId) _replies.removeAt(i);
+      }
+      _replies.add(reply);
+    });
+  }
+
+  /// The reply to tell about now, if the book is open and its thread is known.
+  ({ReaderReply reply, CommentThread thread})? get _replyNotice {
+    if (_pages.isEmpty || !_threadsLoaded) return null;
+    for (final r in _replies) {
+      for (final t in _visibleThreads) {
+        if (t.id == r.threadId) return (reply: r, thread: t);
+      }
+    }
+    return null;
+  }
+
+  int _pageOf(CommentThread t) => Paginator.pageForChar(_pages, t.start);
+
+  String _whereIs(CommentThread t) {
+    final page = _pageOf(t);
+    return page == _currentPage
+        ? 'Page ${page + 1}'
+        : 'Page ${page + 1}. Your book stays on page ${_currentPage + 1}';
+  }
+
+  /// Opens the conversation over the page being read; the book doesn't move.
+  void _viewReply(ReaderReply reply, CommentThread thread) {
+    final seen = [
+      for (final r in _replies)
+        if (r.threadId == thread.id) r.id,
+    ];
+    setState(() => _replies.removeWhere((r) => r.threadId == thread.id));
+    CommentService.markRepliesRead(seen);
+    _showThread(thread: thread, reply: reply);
   }
 
   Future<void>? _dayLog;
@@ -989,6 +1046,8 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
     // keep the bars up while the book is still loading
     final bool showBar = _barsVisible || _pages.isEmpty;
     final bool bookmarked = _isPageBookmarked(_currentPage);
+    final notice = _replyNotice;
+    final double topInset = MediaQuery.of(context).padding.top;
 
     return PopScope(
       canPop: false,
@@ -1112,6 +1171,26 @@ class _EpubReaderPageState extends State<EpubReaderPage> with WidgetsBindingObse
                   onScrub: _scrubTo,
                   onScrubStart: () => _hideTimer?.cancel(),
                   onScrubEnd: _restartHideTimer,
+                ),
+              ),
+
+            // under the top bar while that is showing
+            if (notice != null)
+              AnimatedPositioned(
+                duration: ReaderConfig.barAnimation,
+                curve: Curves.easeOutCubic,
+                top: showBar
+                    ? topInset + ReaderConfig.topBarHeight + 8
+                    : math.max(20, topInset + 8),
+                left: 12,
+                right: 12,
+                child: ReplyNotice(
+                  key: ValueKey(notice.reply.id),
+                  reply: notice.reply,
+                  page: _pageOf(notice.thread) + 1,
+                  palette: p,
+                  onView: () => _viewReply(notice.reply, notice.thread),
+                  onGone: () => setState(() => _replies.remove(notice.reply)),
                 ),
               ),
 

@@ -17,7 +17,9 @@ import 'package:deer_bookclub_app/services/image_cache.dart';
 
 
 /// Opens the comments for a passage. Pass an existing [thread], or a
-/// [draft] for a passage nobody has commented on yet.
+/// [draft] for a passage nobody has commented on yet. [subtitle] goes under
+/// the title, and the comment with the id [newComment] is scrolled to and
+/// softly marked.
 Future<void> showCommentSheet({
   required BuildContext context,
   required ReaderPalette palette,
@@ -27,6 +29,8 @@ Future<void> showCommentSheet({
   ({int start, int end, String quote})? draft,
   bool readOnly = false,
   List<ReaderComment>? offline,
+  String? subtitle,
+  String? newComment,
 }) {
   return showModalBottomSheet(
     context: context,
@@ -40,6 +44,8 @@ Future<void> showCommentSheet({
       draft: draft,
       readOnly: readOnly,
       offline: offline,
+      subtitle: subtitle,
+      newComment: newComment,
     ),
   );
 }
@@ -52,6 +58,8 @@ class _CommentSheet extends StatefulWidget {
   final ({int start, int end, String quote})? draft;
   final bool readOnly;
   final List<ReaderComment>? offline;
+  final String? subtitle;
+  final String? newComment;
 
   const _CommentSheet({
     required this.palette,
@@ -61,6 +69,8 @@ class _CommentSheet extends StatefulWidget {
     required this.draft,
     required this.readOnly,
     required this.offline,
+    this.subtitle,
+    this.newComment,
   });
 
   @override
@@ -81,6 +91,7 @@ class _CommentSheetState extends State<_CommentSheet> {
   PendingMedia? _pending;
   RealtimeChannel? _channel;
   Timer? _reload;
+  final GlobalKey _newRow = GlobalKey();
 
   String get _quote => _thread?.quote ?? widget.draft?.quote ?? '';
 
@@ -129,11 +140,13 @@ class _CommentSheetState extends State<_CommentSheet> {
     try {
       final list = await CommentService.loadComments(t.id);
       if (!mounted) return;
+      final first = _loading;
       setState(() {
         _comments = list;
         _loading = false;
         _error = null;
       });
+      if (first) _showNewComment();
     } catch (e) {
       debugPrint('COMMENTS LOAD ERROR: $e');
       if (!mounted) return;
@@ -142,6 +155,30 @@ class _CommentSheetState extends State<_CommentSheet> {
         _error = 'Could not load comments. Check your connection.';
       });
     }
+  }
+
+  /// Scrolls to [_CommentSheet.newComment]. Rows further down aren't built
+  /// yet, so this goes one screen at a time until the row is there.
+  void _showNewComment() {
+    if (!_comments.any((c) => c.id == widget.newComment)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final row = _newRow.currentContext;
+      if (row != null) {
+        Scrollable.ensureVisible(
+          row,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+        return;
+      }
+      final at = _scroll.position;
+      if (at.pixels >= at.maxScrollExtent) return;
+      _scroll.jumpTo(
+          math.min(at.pixels + at.viewportDimension, at.maxScrollExtent));
+      _showNewComment();
+    });
   }
 
   // ----------------------------------------------------------------
@@ -405,12 +442,28 @@ class _CommentSheetState extends State<_CommentSheet> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Comments',
-                      style: GoogleFonts.breeSerif(
-                        fontSize: 22,
-                        color: p.text,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Comments',
+                          style: GoogleFonts.breeSerif(
+                            fontSize: 22,
+                            color: p.text,
+                          ),
+                        ),
+                        if (widget.subtitle != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text(
+                              widget.subtitle!,
+                              style: GoogleFonts.figtree(
+                                fontSize: 13,
+                                color: p.muted,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   IconButton(
@@ -527,7 +580,15 @@ class _CommentSheetState extends State<_CommentSheet> {
         endIndent: 20,
         color: p.track.withOpacity(0.6),
       ),
-      itemBuilder: (_, i) => _tile(p, rows[i].c, rows[i].reply),
+      itemBuilder: (_, i) {
+        final tile = _tile(p, rows[i].c, rows[i].reply);
+        if (rows[i].c.id != widget.newComment) return tile;
+        return ColoredBox(
+          key: _newRow,
+          color: p.accent(context).withOpacity(0.08),
+          child: tile,
+        );
+      },
     );
   }
 

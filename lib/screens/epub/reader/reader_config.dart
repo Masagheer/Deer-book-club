@@ -25,4 +25,7 @@ class ReaderConfig {
   static const double bottomBarHeight = 64;
   static const Duration barAnimation = Duration(milliseconds: 260);
   static const Duration barAutoHide = Duration(seconds: 5);
+
+  // how long "Hana replied to you" stays (a usual message stays 4 seconds)
+  static const Duration replyNoticeTime = Duration(seconds: 8);
 }

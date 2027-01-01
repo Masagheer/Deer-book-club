@@ -55,6 +55,32 @@ class ReaderComment {
   bool get hasMedia => mediaUrl != null && mediaUrl!.isNotEmpty;
 }
 
+/// Someone's answer to one of my comments, from its notification.
+class ReaderReply {
+  final String id; // of the notification
+  final String threadId;
+  final String commentId;
+  final String name;
+  final String? avatar;
+  final String text;
+
+  const ReaderReply({
+    required this.id,
+    required this.threadId,
+    required this.commentId,
+    required this.name,
+    required this.avatar,
+    required this.text,
+  });
+
+  /// In quotes, unless it only says what was sent.
+  String get preview =>
+      const {'', 'Sent a sticker', 'Sent a GIF', 'Sent a picture'}
+              .contains(text)
+          ? text
+          : '“$text”';
+}
+
 class Sticker {
   final String id;
   final String url;
