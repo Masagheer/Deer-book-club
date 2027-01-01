@@ -1,56 +1,9 @@
 import 'package:deer_bookclub_app/screens/epub/reader/comments/reply_notice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'support/club_page.dart';
 import 'support/reader.dart';
-
-/// What the live updates send when a notification is written.
-Future<void> _arrives(
-  WidgetTester t, {
-  String id = 'n1',
-  String type = 'book_reply',
-  String thread = 't1',
-  String book = bookId,
-  String text = 'I was holding my breath too',
-}) async {
-  final channel = Supabase.instance.client
-      .getChannels()
-      // ignore: invalid_use_of_internal_member
-      .firstWhere((c) => c.topic.contains('book-replies'));
-  channel.trigger('insert', {
-    'data': {
-      'schema': 'public',
-      'table': 'notifications',
-      'commit_timestamp': '2027-01-01T12:00:00Z',
-      'type': 'INSERT',
-      'errors': null,
-      'columns': [
-        for (final c in [
-          'id',
-          'type',
-          'thread_id',
-          'book_id',
-          'comment_id',
-          'sender_id',
-          'comment_text',
-        ])
-          {'name': c, 'type': 'text'},
-      ],
-      'record': {
-        'id': id,
-        'type': type,
-        'thread_id': thread,
-        'book_id': book,
-        'comment_id': 'c12',
-        'sender_id': hana,
-        'comment_text': text,
-      },
-    },
-  });
-  await settle(t, times: 10);
-}
 
 void main() {
   loadReaderFonts();
@@ -59,7 +12,7 @@ void main() {
     readerTest('View reply opens it over my page (dark: $dark)', dark: dark, (
       t,
     ) async {
-      await _arrives(t);
+      await replyArrives(t);
       expect(find.text('Hana replied to you'), findsOneWidget);
       final where = t.widget<Text>(find.textContaining('holding my breath'));
       expect(
@@ -91,7 +44,7 @@ void main() {
   readerTest('it stays 8 seconds, and waits while something covers it', (
     t,
   ) async {
-    await _arrives(t);
+    await replyArrives(t);
     await t.pump(const Duration(seconds: 5));
     showDialog<void>(
       context: t.element(find.byType(PageView)),
@@ -109,9 +62,9 @@ void main() {
   });
 
   readerTest('a swipe up removes it, and the next one follows', (t) async {
-    await _arrives(t);
-    await _arrives(t, id: 'n2', text: 'older');
-    await _arrives(t, id: 'n3', text: 'Sent a sticker');
+    await replyArrives(t);
+    await replyArrives(t, id: 'n2', text: 'older');
+    await replyArrives(t, id: 'n3', text: 'Sent a sticker');
     expect(find.byType(ReplyNotice), findsOneWidget);
     await t.fling(find.byType(ReplyNotice), const Offset(0, -200), 1500);
     await settle(t, times: 20);
@@ -123,18 +76,18 @@ void main() {
   });
 
   readerTest('says nothing about other things', (t) async {
-    await _arrives(t, type: 'book_comment');
-    await _arrives(t, book: 'another-book');
-    await _arrives(t, thread: 't2'); // a part I haven't reached
-    await _arrives(t, thread: 'gone');
+    await replyArrives(t, type: 'book_comment');
+    await replyArrives(t, book: 'another-book');
+    await replyArrives(t, thread: 't2'); // a part I haven't reached
+    await replyArrives(t, thread: 'gone');
     expect(find.byType(ReplyNotice), findsNothing);
   });
 
   readerTest('not while that conversation is open', (t) async {
-    await _arrives(t);
+    await replyArrives(t);
     await t.tap(find.text('View reply'));
     await settle(t);
-    await _arrives(t, id: 'n2');
+    await replyArrives(t, id: 'n2');
     await t.tap(find.byIcon(Icons.close));
     await settle(t);
     expect(find.byType(ReplyNotice), findsNothing);
@@ -148,7 +101,7 @@ void main() {
       addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
       await t.tapAt(const Offset(160, 300)); // shows the bars
       await settle(t, times: 10);
-      await _arrives(t);
+      await replyArrives(t);
       expect(t.takeException(), isNull);
       expect(t.getTopLeft(find.byType(ReplyNotice)).dy, greaterThan(30 + 56));
       await shot(t, 'small');
