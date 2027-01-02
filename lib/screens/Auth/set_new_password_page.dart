@@ -39,8 +39,8 @@ class _SetNewPasswordState extends State<SetNewPassword> {
 
   bool validatePassword() {
     setState(() {
-      passwordError = passwordController.text.length < 6
-          ? "Password must be at least 6 characters"
+      passwordError = passwordController.text.length < 8
+          ? "Password must be at least 8 characters"
           : null;
     });
     return passwordError == null;

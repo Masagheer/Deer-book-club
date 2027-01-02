@@ -188,7 +188,7 @@ class _AuthPageState extends State<AuthPage>
   }
 
   String? _newPasswordValidation(String pw) {
-    if (pw.length < 6) return 'Password must be at least 6 characters';
+    if (pw.length < 8) return 'Password must be at least 8 characters';
     if (pw.length > 72) return 'Password must be 72 characters or less';
     return null;
   }
