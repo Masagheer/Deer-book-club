@@ -77,8 +77,8 @@ class _SignPageState extends State<SignUpPage> {
       }
 
       final pw = passwordController.text;
-      if (pw.length < 6) {
-        passwordError = "Password must be at least 6 characters";
+      if (pw.length < 8) {
+        passwordError = "Password must be at least 8 characters";
       } else if (pw.length > 72) {
         passwordError = "Password must be 72 characters or less";
       } else {
